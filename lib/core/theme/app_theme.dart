@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 import 'text_styles.dart';
 import 'tokens.dart';
@@ -120,7 +121,9 @@ ButtonStyle primaryActionButtonStyle({required ColorScheme scheme}) {
     minimumSize: const Size(double.infinity, kPrimaryButtonMinHeight),
     shape: const StadiumBorder(),
     elevation: 4,
-    shadowColor: scheme.primary.withValues(alpha: kPrimaryButtonShadowAlpha / 255),
+    shadowColor: scheme.primary.withValues(
+      alpha: kPrimaryButtonShadowAlpha / 255,
+    ),
   );
 }
 
@@ -129,18 +132,18 @@ ButtonStyle primaryActionButtonStyle({required ColorScheme scheme}) {
 // ---------------------------------------------------------------------------
 
 CardThemeData _cardTheme(ColorScheme scheme) => CardThemeData(
-      color: scheme.surface,
-      elevation: 0,
-      shape: _cardShape,
-      margin: EdgeInsets.zero,
-    );
+  color: scheme.surface,
+  elevation: 0,
+  shape: _cardShape,
+  margin: EdgeInsets.zero,
+);
 
 ChipThemeData _chipTheme(ColorScheme scheme) => ChipThemeData(
-      backgroundColor: scheme.surfaceContainerHighest,
-      shape: const StadiumBorder(),
-      labelStyle: AppTextStyles.label,
-      side: BorderSide.none,
-    );
+  backgroundColor: scheme.surfaceContainerHighest,
+  shape: const StadiumBorder(),
+  labelStyle: AppTextStyles.label,
+  side: BorderSide.none,
+);
 
 BottomSheetThemeData _bottomSheetTheme(ColorScheme scheme) =>
     BottomSheetThemeData(
@@ -170,38 +173,37 @@ OutlinedButtonThemeData _outlinedButtonTheme(ColorScheme scheme) =>
       ),
     );
 
-TextButtonThemeData _textButtonTheme(ColorScheme scheme) =>
-    TextButtonThemeData(
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, kMinTouchTarget),
-        shape: _buttonShape,
-      ),
-    );
+TextButtonThemeData _textButtonTheme(ColorScheme scheme) => TextButtonThemeData(
+  style: TextButton.styleFrom(
+    minimumSize: const Size(0, kMinTouchTarget),
+    shape: _buttonShape,
+  ),
+);
 
 InputDecorationTheme _inputTheme(ColorScheme scheme) => InputDecorationTheme(
-      filled: true,
-      fillColor: scheme.surfaceContainerHighest,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
-        borderSide: BorderSide(color: scheme.primary),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
-        borderSide: BorderSide(color: scheme.error),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
-        borderSide: BorderSide(color: scheme.error),
-      ),
-    );
+  filled: true,
+  fillColor: scheme.surfaceContainerHighest,
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
+    borderSide: BorderSide.none,
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
+    borderSide: BorderSide.none,
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
+    borderSide: BorderSide(color: scheme.primary),
+  ),
+  errorBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
+    borderSide: BorderSide(color: scheme.error),
+  ),
+  focusedErrorBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(kRadiusButton)),
+    borderSide: BorderSide(color: scheme.error),
+  ),
+);
 
 NavigationBarThemeData _navBarTheme(ColorScheme scheme) =>
     NavigationBarThemeData(
@@ -223,9 +225,15 @@ final ThemeData darkTheme = _build(Brightness.dark);
 
 ThemeData _build(Brightness brightness) {
   final scheme = brightness == Brightness.light ? _lightScheme : _darkScheme;
-  final appColors = brightness == Brightness.light ? AppColors.light : AppColors.dark;
-  final textColor = brightness == Brightness.light ? kLightTextPrimary : kDarkTextPrimary;
-  final background = brightness == Brightness.light ? kLightBackground : kDarkBackground;
+  final appColors = brightness == Brightness.light
+      ? AppColors.light
+      : AppColors.dark;
+  final textColor = brightness == Brightness.light
+      ? kLightTextPrimary
+      : kDarkTextPrimary;
+  final background = brightness == Brightness.light
+      ? kLightBackground
+      : kDarkBackground;
 
   return ThemeData(
     useMaterial3: true,

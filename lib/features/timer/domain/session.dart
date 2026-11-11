@@ -70,7 +70,9 @@ final class Session {
     return Session(
       id: id ?? this.id,
       projectId: projectId ?? this.projectId,
-      subjectId: identical(subjectId, _unset) ? this.subjectId : subjectId as String?,
+      subjectId: identical(subjectId, _unset)
+          ? this.subjectId
+          : subjectId as String?,
       startedAt: startedAt ?? this.startedAt,
       endedAt: identical(endedAt, _unset) ? this.endedAt : endedAt as int?,
       status: status ?? this.status,
@@ -113,8 +115,19 @@ final class Session {
   int get hashCode {
     // Deterministic fold over the segments (List.hashCode is identity-based,
     // but equal sessions must produce equal hash codes).
-    int hash = Object.hash(id, projectId, subjectId, startedAt, endedAt,
-        status, source, note, needsReview, createdAt, updatedAt);
+    int hash = Object.hash(
+      id,
+      projectId,
+      subjectId,
+      startedAt,
+      endedAt,
+      status,
+      source,
+      note,
+      needsReview,
+      createdAt,
+      updatedAt,
+    );
     for (final Segment segment in segments) {
       hash = Object.hash(hash, segment);
     }

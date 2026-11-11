@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'tokens.dart';
 
 /// A [ThemeExtension] that carries semantic colors not present in [ColorScheme].
@@ -35,11 +36,7 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   @override
-  AppColors copyWith({
-    Color? success,
-    Color? warning,
-    Color? textSecondary,
-  }) {
+  AppColors copyWith({Color? success, Color? warning, Color? textSecondary}) {
     return AppColors(
       success: success ?? this.success,
       warning: warning ?? this.warning,

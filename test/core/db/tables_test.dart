@@ -17,7 +17,9 @@ void main() {
   Future<String> seedProject(String name, {bool archived = false}) async {
     final id = 'p-$name';
     const now = 1731312000000;
-    await db.into(db.projects).insert(
+    await db
+        .into(db.projects)
+        .insert(
           ProjectsCompanion.insert(
             id: id,
             name: name,
@@ -36,7 +38,9 @@ void main() {
     const now = 1731312000000;
 
     const subjectId = 's-1';
-    await db.into(db.subjects).insert(
+    await db
+        .into(db.subjects)
+        .insert(
           SubjectsCompanion.insert(
             id: subjectId,
             projectId: projectId,
@@ -47,7 +51,9 @@ void main() {
         );
 
     const sessionId = 'sess-1';
-    await db.into(db.sessions).insert(
+    await db
+        .into(db.sessions)
+        .insert(
           SessionsCompanion.insert(
             id: sessionId,
             projectId: projectId,
@@ -60,7 +66,9 @@ void main() {
           ),
         );
 
-    await db.into(db.sessionSegments).insert(
+    await db
+        .into(db.sessionSegments)
+        .insert(
           SessionSegmentsCompanion.insert(
             id: 'seg-1',
             sessionId: sessionId,
@@ -70,7 +78,9 @@ void main() {
             updatedAt: now,
           ),
         );
-    await db.into(db.sessionSegments).insert(
+    await db
+        .into(db.sessionSegments)
+        .insert(
           SessionSegmentsCompanion.insert(
             id: 'seg-2',
             sessionId: sessionId,
@@ -80,9 +90,9 @@ void main() {
           ),
         );
 
-    final project = await (db.select(db.projects)
-          ..where((t) => t.id.equals(projectId)))
-        .getSingle();
+    final project = await (db.select(
+      db.projects,
+    )..where((t) => t.id.equals(projectId))).getSingle();
     expect(project.name, 'Math');
     expect(project.color, 0xFF000000);
     expect(project.icon, 'book');
@@ -91,9 +101,9 @@ void main() {
     expect(project.createdAt, now);
     expect(project.updatedAt, now);
 
-    final subject = await (db.select(db.subjects)
-          ..where((t) => t.id.equals(subjectId)))
-        .getSingle();
+    final subject = await (db.select(
+      db.subjects,
+    )..where((t) => t.id.equals(subjectId))).getSingle();
     expect(subject.projectId, projectId);
     expect(subject.name, 'Calculus');
     expect(subject.color, isNull);
@@ -101,9 +111,9 @@ void main() {
     expect(subject.createdAt, now);
     expect(subject.updatedAt, now);
 
-    final session = await (db.select(db.sessions)
-          ..where((t) => t.id.equals(sessionId)))
-        .getSingle();
+    final session = await (db.select(
+      db.sessions,
+    )..where((t) => t.id.equals(sessionId))).getSingle();
     expect(session.projectId, projectId);
     expect(session.subjectId, subjectId);
     expect(session.startedAt, 1731312000123);
@@ -115,10 +125,11 @@ void main() {
     expect(session.createdAt, now);
     expect(session.updatedAt, now);
 
-    final segments = await (db.select(db.sessionSegments)
-          ..where((t) => t.sessionId.equals(sessionId))
-          ..orderBy([(t) => OrderingTerm.asc(t.startAt)]))
-        .get();
+    final segments =
+        await (db.select(db.sessionSegments)
+              ..where((t) => t.sessionId.equals(sessionId))
+              ..orderBy([(t) => OrderingTerm.asc(t.startAt)]))
+            .get();
     expect(segments, hasLength(2));
     expect(segments[0].startAt, 1731312000123);
     expect(segments[0].endAt, 1731312005000);
@@ -130,18 +141,20 @@ void main() {
     expect(segments[1].updatedAt, now);
 
     // Raw stored strings must be the exact uppercase values.
-    final raw =
-        await db.customSelect('SELECT status, source FROM sessions').get();
+    final raw = await db
+        .customSelect('SELECT status, source FROM sessions')
+        .get();
     expect(raw.single.data['status'], 'RUNNING');
     expect(raw.single.data['source'], 'TIMER');
   });
-
 
   test('millisecond precision survives a round trip', () async {
     final projectId = await seedProject('Focus');
     const ts = 1731312000123;
 
-    await db.into(db.sessions).insert(
+    await db
+        .into(db.sessions)
+        .insert(
           SessionsCompanion.insert(
             id: 'sess-ms',
             projectId: projectId,
@@ -152,7 +165,9 @@ void main() {
             updatedAt: ts,
           ),
         );
-    await db.into(db.sessionSegments).insert(
+    await db
+        .into(db.sessionSegments)
+        .insert(
           SessionSegmentsCompanion.insert(
             id: 'seg-ms',
             sessionId: 'sess-ms',
@@ -162,12 +177,12 @@ void main() {
           ),
         );
 
-    final session = await (db.select(db.sessions)
-          ..where((t) => t.id.equals('sess-ms')))
-        .getSingle();
-    final segment = await (db.select(db.sessionSegments)
-          ..where((t) => t.id.equals('seg-ms')))
-        .getSingle();
+    final session = await (db.select(
+      db.sessions,
+    )..where((t) => t.id.equals('sess-ms'))).getSingle();
+    final segment = await (db.select(
+      db.sessionSegments,
+    )..where((t) => t.id.equals('seg-ms'))).getSingle();
     expect(session.startedAt, ts);
     expect(segment.startAt, ts);
   });
@@ -175,7 +190,9 @@ void main() {
   test('boolean defaults are false; nullable columns accept null', () async {
     final projectId = await seedProject('Defaults');
 
-    await db.into(db.projects).insert(
+    await db
+        .into(db.projects)
+        .insert(
           ProjectsCompanion.insert(
             id: 'p2',
             name: 'NoDefaultsGiven',
@@ -185,14 +202,16 @@ void main() {
             updatedAt: 1,
           ),
         );
-    final p2 =
-        await (db.select(db.projects)..where((t) => t.id.equals('p2')))
-            .getSingle();
+    final p2 = await (db.select(
+      db.projects,
+    )..where((t) => t.id.equals('p2'))).getSingle();
     expect(p2.isArchived, isFalse);
     expect(p2.isDefault, isFalse);
 
     const subjectId = 's-defaults';
-    await db.into(db.subjects).insert(
+    await db
+        .into(db.subjects)
+        .insert(
           SubjectsCompanion.insert(
             id: subjectId,
             projectId: projectId,
@@ -201,13 +220,15 @@ void main() {
             updatedAt: 1,
           ),
         );
-    final subject = await (db.select(db.subjects)
-          ..where((t) => t.id.equals(subjectId)))
-        .getSingle();
+    final subject = await (db.select(
+      db.subjects,
+    )..where((t) => t.id.equals(subjectId))).getSingle();
     expect(subject.color, isNull);
     expect(subject.isArchived, isFalse);
 
-    await db.into(db.sessions).insert(
+    await db
+        .into(db.sessions)
+        .insert(
           SessionsCompanion.insert(
             id: 'sess-defaults',
             projectId: projectId,
@@ -218,13 +239,12 @@ void main() {
             updatedAt: 5,
           ),
         );
-    final session = await (db.select(db.sessions)
-          ..where((t) => t.id.equals('sess-defaults')))
-        .getSingle();
+    final session = await (db.select(
+      db.sessions,
+    )..where((t) => t.id.equals('sess-defaults'))).getSingle();
     expect(session.subjectId, isNull);
     expect(session.endedAt, isNull);
     expect(session.note, isNull);
     expect(session.needsReview, isFalse);
   });
 }
-

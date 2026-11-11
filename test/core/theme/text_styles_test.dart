@@ -19,9 +19,11 @@ void main() {
       final ff = AppTextStyles.timer.fontFeatures;
       expect(
         ff,
-        contains(predicate<FontFeature>(
-          (f) => f.feature == 'tnum' || f.toString().contains('tnum'),
-        )),
+        contains(
+          predicate<FontFeature>(
+            (f) => f.feature == 'tnum' || f.toString().contains('tnum'),
+          ),
+        ),
       );
     });
     test('Bangla fallback present', () {

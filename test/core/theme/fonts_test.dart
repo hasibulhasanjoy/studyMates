@@ -19,11 +19,17 @@ void main() {
   for (final (family, weight, assetPath) in _expectedFonts) {
     test('$family weight $weight — file exists and is non-empty', () {
       final file = File('$projectRoot/$assetPath');
-      expect(file.existsSync(), isTrue,
-          reason: 'Font file missing: $assetPath');
+      expect(
+        file.existsSync(),
+        isTrue,
+        reason: 'Font file missing: $assetPath',
+      );
       final length = file.lengthSync();
-      expect(length, greaterThan(0),
-          reason: 'Font file is zero-byte: $assetPath');
+      expect(
+        length,
+        greaterThan(0),
+        reason: 'Font file is zero-byte: $assetPath',
+      );
     });
   }
 

@@ -17,7 +17,9 @@ void main() {
 
   Future<String> project(String name) async {
     final id = 'p-$name';
-    await db.into(db.projects).insert(
+    await db
+        .into(db.projects)
+        .insert(
           ProjectsCompanion.insert(
             id: id,
             name: name,
@@ -32,7 +34,9 @@ void main() {
 
   Future<String> subject(String projectId) async {
     const id = 's-1';
-    await db.into(db.subjects).insert(
+    await db
+        .into(db.subjects)
+        .insert(
           SubjectsCompanion.insert(
             id: id,
             projectId: projectId,
@@ -46,7 +50,9 @@ void main() {
 
   Future<String> session(String projectId, {String? subjectId}) async {
     const id = 'sess-1';
-    await db.into(db.sessions).insert(
+    await db
+        .into(db.sessions)
+        .insert(
           SessionsCompanion.insert(
             id: id,
             projectId: projectId,
@@ -62,7 +68,9 @@ void main() {
   }
 
   Future<void> segment(String sessionId, {int? endAt}) async {
-    await db.into(db.sessionSegments).insert(
+    await db
+        .into(db.sessionSegments)
+        .insert(
           SessionSegmentsCompanion.insert(
             id: 'seg-$sessionId-$endAt',
             sessionId: sessionId,
@@ -96,25 +104,30 @@ void main() {
     );
   });
 
-  test('RESTRICT: deleting subject referenced by session is rejected', () async {
-    final pid = await project('PSubjSess');
-    final sid = await subject(pid);
-    await session(pid, subjectId: sid);
-    await expectLater(
-      (db.delete(db.subjects)..where((t) => t.id.equals(sid))).go(),
-      throwsA(isA<Exception>()),
-    );
-  });
+  test(
+    'RESTRICT: deleting subject referenced by session is rejected',
+    () async {
+      final pid = await project('PSubjSess');
+      final sid = await subject(pid);
+      await session(pid, subjectId: sid);
+      await expectLater(
+        (db.delete(db.subjects)..where((t) => t.id.equals(sid))).go(),
+        throwsA(isA<Exception>()),
+      );
+    },
+  );
 
-  test('RESTRICT: deleting project with no sessions and no subjects succeeds',
-      () async {
-    final pid = await project('PAlone');
-    await (db.delete(db.projects)..where((t) => t.id.equals(pid))).go();
-    expect(
-      await (db.select(db.projects)..where((t) => t.id.equals(pid))).get(),
-      isEmpty,
-    );
-  });
+  test(
+    'RESTRICT: deleting project with no sessions and no subjects succeeds',
+    () async {
+      final pid = await project('PAlone');
+      await (db.delete(db.projects)..where((t) => t.id.equals(pid))).go();
+      expect(
+        await (db.select(db.projects)..where((t) => t.id.equals(pid))).get(),
+        isEmpty,
+      );
+    },
+  );
 
   test('CASCADE: deleting session deletes its segments', () async {
     final pid = await project('PSessDel');
@@ -123,15 +136,17 @@ void main() {
     await segment(sid, endAt: 10);
 
     await (db.delete(db.sessions)..where((t) => t.id.equals(sid))).go();
-    final remaining = await (db.select(db.sessionSegments)
-          ..where((t) => t.sessionId.equals(sid)))
-        .get();
+    final remaining = await (db.select(
+      db.sessionSegments,
+    )..where((t) => t.sessionId.equals(sid))).get();
     expect(remaining, isEmpty);
   });
 
   test('Foreign keys really on: bad project_id fails', () async {
     await expectLater(
-      db.into(db.sessions).insert(
+      db
+          .into(db.sessions)
+          .insert(
             SessionsCompanion.insert(
               id: 'bad-sess',
               projectId: 'nonexistent',

@@ -20,9 +20,13 @@ void main() {
     void checkIndex(String table, String pattern) {
       final names = indexesByKey[table] ?? [];
       final has = names.any((n) => n.contains(pattern));
-      expect(has, isTrue,
-          reason: "Missing index on '$table' matching '$pattern'. "
-              'Found: $names');
+      expect(
+        has,
+        isTrue,
+        reason:
+            "Missing index on '$table' matching '$pattern'. "
+            'Found: $names',
+      );
     }
 
     checkIndex('projects', 'lower_unique');

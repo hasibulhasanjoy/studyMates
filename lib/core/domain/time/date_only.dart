@@ -7,17 +7,14 @@ import 'zone_rules.dart';
 /// [DateOnly] and instants through a [ZoneRules].
 final class DateOnly implements Comparable<DateOnly> {
   const DateOnly(this.year, this.month, this.day)
-      : assert(year >= 1),
-        assert(month >= 1 && month <= 12),
-        assert(day >= 1 && day <= 31);
+    : assert(year >= 1),
+      assert(month >= 1 && month <= 12),
+      assert(day >= 1 && day <= 31);
 
   /// The date part of a wall-clock [DateTime] (any `isUtc`; only the
   /// calendar fields are read).
-  factory DateOnly.fromWallClock(DateTime wallClock) => DateOnly(
-        wallClock.year,
-        wallClock.month,
-        wallClock.day,
-      );
+  factory DateOnly.fromWallClock(DateTime wallClock) =>
+      DateOnly(wallClock.year, wallClock.month, wallClock.day);
 
   final int year;
   final int month;

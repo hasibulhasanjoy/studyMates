@@ -35,9 +35,9 @@ void main() {
       await db1.doWhenOpened((executor) async {});
       await db1.close();
 
-      final generals = await (db2.select(db2.projects)
-            ..where((t) => t.name.equals('General')))
-          .get();
+      final generals = await (db2.select(
+        db2.projects,
+      )..where((t) => t.name.equals('General'))).get();
       expect(generals, hasLength(1));
       expect(generals.first.isDefault, isTrue);
     } finally {

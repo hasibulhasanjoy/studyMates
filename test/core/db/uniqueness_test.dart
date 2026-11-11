@@ -15,7 +15,9 @@ void main() {
   Future<String> seedProject(String name, {bool archived = false}) async {
     final id = 'p-$name';
     const now = 1731312000000;
-    await db.into(db.projects).insert(
+    await db
+        .into(db.projects)
+        .insert(
           ProjectsCompanion.insert(
             id: id,
             name: name,
@@ -26,18 +28,16 @@ void main() {
           ),
         );
     if (archived) {
-      await (db.update(db.projects)..where((t) => t.id.equals(id)))
-          .write(ProjectsCompanion(isArchived: const Value(true)));
+      await (db.update(db.projects)..where((t) => t.id.equals(id))).write(
+        ProjectsCompanion(isArchived: const Value(true)),
+      );
     }
     return id;
   }
 
   test('project names differing only by case are rejected', () async {
     await seedProject('BCS');
-    await expectLater(
-      seedProject('bcs'),
-      throwsA(isA<Exception>()),
-    );
+    await expectLater(seedProject('bcs'), throwsA(isA<Exception>()));
   });
 
   test('subject uniqueness is per project and case-insensitive', () async {
@@ -46,7 +46,9 @@ void main() {
     const now = 1;
 
     Future<void> insertSubject(String id, String projectId, String name) {
-      return db.into(db.subjects).insert(
+      return db
+          .into(db.subjects)
+          .insert(
             SubjectsCompanion.insert(
               id: id,
               projectId: projectId,
@@ -69,9 +71,6 @@ void main() {
 
   test('uniqueness includes archived rows', () async {
     await seedProject('History', archived: true);
-    await expectLater(
-      seedProject('history'),
-      throwsA(isA<Exception>()),
-    );
+    await expectLater(seedProject('history'), throwsA(isA<Exception>()));
   });
 }

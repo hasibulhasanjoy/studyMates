@@ -16,7 +16,9 @@ enum ValidationCode {
   eOverlap('E_OVERLAP', 'This overlaps your session on {date}, {start}-{end}.'),
   eNoTime('E_NO_TIME', 'The session must keep some studied time.'),
   eActiveExists(
-      'E_ACTIVE_EXISTS', 'Finish or discard your current session first.'),
+    'E_ACTIVE_EXISTS',
+    'Finish or discard your current session first.',
+  ),
   eNameEmpty('E_NAME_EMPTY', 'Enter a name of 1 to 40 characters.'),
   eNameTaken('E_NAME_TAKEN', 'This name already exists.'),
   eHasSessions('E_HAS_SESSIONS', 'This has study logs. Archive it instead.'),

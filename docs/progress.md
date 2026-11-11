@@ -9,7 +9,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-03 Design tokens and themes
 - [x] T-04 Drift schema v1 and database setup
 - [x] T-05 Pure time and validation logic
-- [ ] T-06 Settings repository
+- [x] T-06 Settings repository
 - [ ] T-07 App shell and navigation skeleton
 
 ## Phase 1: Projects and Subjects

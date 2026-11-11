@@ -26,8 +26,9 @@ final class DeviceZone implements ZoneRules {
 
   @override
   DateTime toWallClock(int utcMs) {
-    final DateTime local =
-        DateTime.fromMillisecondsSinceEpoch(utcMs); // local wall clock
+    final DateTime local = DateTime.fromMillisecondsSinceEpoch(
+      utcMs,
+    ); // local wall clock
     // Rebuild the same fields in a UTC carrier so downstream code can do
     // plain Duration arithmetic on them without DST surprises.
     return DateTime.utc(
@@ -45,8 +46,12 @@ final class DeviceZone implements ZoneRules {
   int fromWallClock(DateOnly date, int minuteOfDay) {
     assert(minuteOfDay >= 0 && minuteOfDay <= 1439, 'minuteOfDay out of range');
     // Interpreted in the device local zone; a DST gap resolves forward.
-    return DateTime(date.year, date.month, date.day, minuteOfDay ~/ 60,
-            minuteOfDay % 60)
-        .millisecondsSinceEpoch;
+    return DateTime(
+      date.year,
+      date.month,
+      date.day,
+      minuteOfDay ~/ 60,
+      minuteOfDay % 60,
+    ).millisecondsSinceEpoch;
   }
 }

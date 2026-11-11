@@ -50,7 +50,9 @@ QueryExecutor openAppConnection() {
 
 /// The single app database instance provided to the widget tree via
 /// [appDatabaseProvider].
-@DriftDatabase(tables: [Projects, Subjects, Sessions, SessionSegments, Settings])
+@DriftDatabase(
+  tables: [Projects, Subjects, Sessions, SessionSegments, Settings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -59,30 +61,30 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
-          await m.createAll();
-          await _seedDefaultProject();
-        },
-        onUpgrade: (m, from, to) async {
-          // Step-by-step migration skeleton. Each future schema version adds
-          // exactly one sequential step here, guarded by its starting
-          // version, so upgrades run one step at a time:
-          //
-          //   if (from < 2) {
-          //     // v1 -> v2 changes.
-          //   }
-          //   if (from < 3) {
-          //     // v2 -> v3 changes.
-          //   }
-          //
-          // Nothing to do at schema version 1.
-        },
-        beforeOpen: (details) async {
-          // Foreign keys must be enabled per connection; this runs for every
-          // executor (app, in-memory tests) outside a transaction.
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onCreate: (m) async {
+      await m.createAll();
+      await _seedDefaultProject();
+    },
+    onUpgrade: (m, from, to) async {
+      // Step-by-step migration skeleton. Each future schema version adds
+      // exactly one sequential step here, guarded by its starting
+      // version, so upgrades run one step at a time:
+      //
+      //   if (from < 2) {
+      //     // v1 -> v2 changes.
+      //   }
+      //   if (from < 3) {
+      //     // v2 -> v3 changes.
+      //   }
+      //
+      // Nothing to do at schema version 1.
+    },
+    beforeOpen: (details) async {
+      // Foreign keys must be enabled per connection; this runs for every
+      // executor (app, in-memory tests) outside a transaction.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 
   Future<void> _seedDefaultProject() async {
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;

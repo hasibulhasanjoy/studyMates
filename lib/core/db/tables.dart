@@ -14,8 +14,7 @@ class Projects extends Table {
   TextColumn get name => text()();
   IntColumn get color => integer()();
   TextColumn get icon => text()();
-  BoolColumn get isArchived =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
@@ -33,12 +32,11 @@ class Projects extends Table {
 )
 class Subjects extends Table {
   TextColumn get id => text()();
-  TextColumn get projectId => text().references(Projects, #id,
-      onDelete: KeyAction.restrict)();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.restrict)();
   TextColumn get name => text()();
   IntColumn get color => integer().nullable()();
-  BoolColumn get isArchived =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -52,17 +50,19 @@ class Subjects extends Table {
 @TableIndex(name: 'idx_sessions_status', columns: {#status})
 class Sessions extends Table {
   TextColumn get id => text()();
-  TextColumn get projectId => text().references(Projects, #id,
-      onDelete: KeyAction.restrict)();
-  TextColumn get subjectId => text().nullable().references(Subjects, #id,
-      onDelete: KeyAction.restrict)();
+  TextColumn get projectId =>
+      text().references(Projects, #id, onDelete: KeyAction.restrict)();
+  TextColumn get subjectId => text().nullable().references(
+    Subjects,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
   IntColumn get startedAt => integer()();
   IntColumn get endedAt => integer().nullable()();
   TextColumn get status => text().map(const SessionStatusConverter())();
   TextColumn get source => text().map(const SessionSourceConverter())();
   TextColumn get note => text().nullable()();
-  BoolColumn get needsReview =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get needsReview => boolean().withDefault(const Constant(false))();
   IntColumn get createdAt => integer()();
   IntColumn get updatedAt => integer()();
 
@@ -72,13 +72,15 @@ class Sessions extends Table {
 
 /// Timed segments of a session (spec §7.1). `endAt` null means open.
 @DataClassName('SegmentRow')
-@TableIndex(name: 'idx_session_segments_session_start',
-    columns: {#sessionId, #startAt})
+@TableIndex(
+  name: 'idx_session_segments_session_start',
+  columns: {#sessionId, #startAt},
+)
 @TableIndex(name: 'idx_session_segments_start_at', columns: {#startAt})
 class SessionSegments extends Table {
   TextColumn get id => text()();
-  TextColumn get sessionId => text().references(Sessions, #id,
-      onDelete: KeyAction.cascade)();
+  TextColumn get sessionId =>
+      text().references(Sessions, #id, onDelete: KeyAction.cascade)();
   IntColumn get startAt => integer()();
   IntColumn get endAt => integer().nullable()();
   IntColumn get createdAt => integer()();
@@ -99,4 +101,3 @@ class Settings extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
-

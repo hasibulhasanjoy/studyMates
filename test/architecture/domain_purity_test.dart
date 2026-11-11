@@ -17,9 +17,11 @@ List<Directory> _domainDirectories(Directory lib) {
   return lib
       .listSync(recursive: true, followLinks: false)
       .whereType<Directory>()
-      .where((Directory d) => d.uri.pathSegments
-          .where((String s) => s.isNotEmpty)
-          .last == 'domain')
+      .where(
+        (Directory d) =>
+            d.uri.pathSegments.where((String s) => s.isNotEmpty).last ==
+            'domain',
+      )
       .toList();
 }
 
@@ -47,7 +49,8 @@ void main() {
     expect(
       offenders,
       isEmpty,
-      reason: 'Domain files must not import Flutter. Offending lines:\n'
+      reason:
+          'Domain files must not import Flutter. Offending lines:\n'
           '${offenders.join('\n')}',
     );
   });

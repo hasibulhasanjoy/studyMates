@@ -14,9 +14,15 @@ abstract final class StudyDay {
   /// fields, and takes the calendar date. Because [ZoneRules.toWallClock]
   /// carries the fields in a UTC `DateTime`, plain [Duration] subtraction is
   /// safe even across daylight-saving changes.
-  static DateOnly studyDayOf(int startedAtMs, int dayStartMinutes, ZoneRules zone) {
-    assert(dayStartMinutes >= 0 && dayStartMinutes <= 1439,
-        'dayStartMinutes out of range');
+  static DateOnly studyDayOf(
+    int startedAtMs,
+    int dayStartMinutes,
+    ZoneRules zone,
+  ) {
+    assert(
+      dayStartMinutes >= 0 && dayStartMinutes <= 1439,
+      'dayStartMinutes out of range',
+    );
     final DateTime wall = zone.toWallClock(startedAtMs);
     final DateTime shifted = wall.subtract(Duration(minutes: dayStartMinutes));
     return DateOnly.fromWallClock(shifted);
@@ -33,8 +39,10 @@ abstract final class StudyDay {
     int dayStartMinutes,
     ZoneRules zone,
   ) {
-    assert(dayStartMinutes >= 0 && dayStartMinutes <= 1439,
-        'dayStartMinutes out of range');
+    assert(
+      dayStartMinutes >= 0 && dayStartMinutes <= 1439,
+      'dayStartMinutes out of range',
+    );
     final int start = zone.fromWallClock(date, dayStartMinutes);
     final int end = zone.fromWallClock(date.addDays(1), dayStartMinutes);
     return (start: start, end: end);

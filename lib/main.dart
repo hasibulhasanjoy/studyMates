@@ -35,9 +35,7 @@ class StudyMatesApp extends ConsumerWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: themeMode,
-      home: const Scaffold(
-        body: Center(child: Text('StudyMates')),
-      ),
+      home: const Scaffold(body: Center(child: Text('StudyMates'))),
     );
   }
 }

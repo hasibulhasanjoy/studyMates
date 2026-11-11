@@ -6,6 +6,7 @@ import 'package:studymates/features/timer/domain/segment.dart';
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/session_validator.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
+
 import '../../../../test/support/tz_zone_rules.dart';
 
 /// UTC epoch ms helper on 2026-11-10 (a Tuesday).
@@ -35,14 +36,9 @@ Session otherSession({
     needsReview: false,
     createdAt: startedAt,
     updatedAt: startedAt,
-    segments: segments ??
-        <Segment>[
-          Segment(
-            id: 'seg-$id',
-            startAt: startedAt,
-            endAt: endedAt,
-          ),
-        ],
+    segments:
+        segments ??
+        <Segment>[Segment(id: 'seg-$id', startAt: startedAt, endAt: endedAt)],
   );
 }
 
@@ -53,25 +49,25 @@ void main() {
   setUpAll(() {
     tzdata.initializeTimeZones();
     utcValidator = SessionValidator(TzZoneRules(tz.UTC));
-    dhakaValidator = SessionValidator(TzZoneRules(tz.getLocation('Asia/Dhaka')));
+    dhakaValidator = SessionValidator(
+      TzZoneRules(tz.getLocation('Asia/Dhaka')),
+    );
   });
 
   group('validateSegments', () {
     test('valid single closed segment returns null', () {
       expect(
-        utcValidator.validateSegments(
-          <Segment>[seg('s1', at(8, 0), at(9, 0))],
-          at(10, 0),
-        ),
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(8, 0), at(9, 0)),
+        ], at(10, 0)),
         isNull,
       );
     });
 
     test('endAt == startAt -> E_END_BEFORE_START (strict after)', () {
-      final ValidationError? e = utcValidator.validateSegments(
-        <Segment>[seg('s1', at(8, 0), at(8, 0))],
-        at(10, 0),
-      );
+      final ValidationError? e = utcValidator.validateSegments(<Segment>[
+        seg('s1', at(8, 0), at(8, 0)),
+      ], at(10, 0));
       expect(e, isNotNull);
       expect(e!.code, ValidationCode.eEndBeforeStart);
       expect(e.message, 'End time must be after start time.');
@@ -79,22 +75,19 @@ void main() {
 
     test('endAt < startAt -> E_END_BEFORE_START', () {
       expect(
-        utcValidator
-            .validateSegments(
-              <Segment>[seg('s1', at(9, 0), at(8, 0))],
-              at(10, 0),
-            )!
-            .code,
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(9, 0), at(8, 0)),
+        ], at(10, 0))!.code,
         ValidationCode.eEndBeforeStart,
       );
     });
 
     test('overlapping segments -> E_SEGMENT_ORDER', () {
       // [8:00-9:00], [8:30-9:30]: second starts before first ends.
-      final ValidationError? e = utcValidator.validateSegments(
-        <Segment>[seg('s1', at(8, 0), at(9, 0)), seg('s2', at(8, 30), at(9, 30))],
-        at(10, 0),
-      );
+      final ValidationError? e = utcValidator.validateSegments(<Segment>[
+        seg('s1', at(8, 0), at(9, 0)),
+        seg('s2', at(8, 30), at(9, 30)),
+      ], at(10, 0));
       expect(e, isNotNull);
       expect(e!.code, ValidationCode.eSegmentOrder);
       expect(
@@ -106,52 +99,50 @@ void main() {
 
     test('touching segments are allowed', () {
       expect(
-        utcValidator.validateSegments(
-          <Segment>[seg('s1', at(8, 0), at(9, 0)), seg('s2', at(9, 0), at(10, 0))],
-          at(11, 0),
-        ),
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(8, 0), at(9, 0)),
+          seg('s2', at(9, 0), at(10, 0)),
+        ], at(11, 0)),
         isNull,
       );
     });
 
     test('open segment that is not last -> E_SEGMENT_ORDER', () {
       expect(
-        utcValidator
-            .validateSegments(
-              <Segment>[seg('s1', at(8, 0), null), seg('s2', at(9, 0), at(10, 0))],
-              at(11, 0),
-            )!
-            .code,
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(8, 0), null),
+          seg('s2', at(9, 0), at(10, 0)),
+        ], at(11, 0))!.code,
         ValidationCode.eSegmentOrder,
       );
     });
 
-    test('allowOpenLast: false with an open last segment -> E_SEGMENT_ORDER',
-        () {
-      expect(
-        utcValidator
-            .validateSegments(
-              <Segment>[seg('s1', at(8, 0), null)],
-              at(9, 0),
-              allowOpenLast: false,
-            )!
-            .code,
-        ValidationCode.eSegmentOrder,
-      );
-    });
+    test(
+      'allowOpenLast: false with an open last segment -> E_SEGMENT_ORDER',
+      () {
+        expect(
+          utcValidator
+              .validateSegments(
+                <Segment>[seg('s1', at(8, 0), null)],
+                at(9, 0),
+                allowOpenLast: false,
+              )!
+              .code,
+          ValidationCode.eSegmentOrder,
+        );
+      },
+    );
 
     test('time exactly now is valid; now + 1 is E_FUTURE', () {
       expect(
-        utcValidator.validateSegments(
-          <Segment>[seg('s1', at(8, 0), at(9, 0))],
-          at(9, 0),
-        ),
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(8, 0), at(9, 0)),
+        ], at(9, 0)),
         isNull,
       );
-      final ValidationError? e = utcValidator.validateSegments(
-        <Segment>[seg('s1', at(8, 0), at(9, 0, 1))],
-        at(9, 0),
-      );
+      final ValidationError? e = utcValidator.validateSegments(<Segment>[
+        seg('s1', at(8, 0), at(9, 0, 1)),
+      ], at(9, 0));
       expect(e, isNotNull);
       expect(e!.code, ValidationCode.eFuture);
       expect(e.message, 'Time cannot be in the future.');
@@ -159,12 +150,9 @@ void main() {
 
     test('start in the future -> E_FUTURE', () {
       expect(
-        utcValidator
-            .validateSegments(
-              <Segment>[seg('s1', at(10, 1), null)],
-              at(10, 0),
-            )!
-            .code,
+        utcValidator.validateSegments(<Segment>[
+          seg('s1', at(10, 1), null),
+        ], at(10, 0))!.code,
         ValidationCode.eFuture,
       );
     });
@@ -175,17 +163,19 @@ void main() {
       otherSession(id: 'other', startedAt: at(8, 0), endedAt: at(9, 0)),
     ];
 
-    test('candidate 8:30-9:30 overlaps -> E_OVERLAP with conflictingSession',
-        () {
-      final ValidationError? e = utcValidator.validateNoOverlap(
-        segments: <Segment>[seg('c1', at(8, 30), at(9, 30))],
-        others: others,
-        nowMs: at(10, 0),
-      );
-      expect(e, isNotNull);
-      expect(e!.code, ValidationCode.eOverlap);
-      expect(e.conflictingSession!.id, 'other');
-    });
+    test(
+      'candidate 8:30-9:30 overlaps -> E_OVERLAP with conflictingSession',
+      () {
+        final ValidationError? e = utcValidator.validateNoOverlap(
+          segments: <Segment>[seg('c1', at(8, 30), at(9, 30))],
+          others: others,
+          nowMs: at(10, 0),
+        );
+        expect(e, isNotNull);
+        expect(e!.code, ValidationCode.eOverlap);
+        expect(e.conflictingSession!.id, 'other');
+      },
+    );
 
     test('candidate 9:00-10:00 touches and is valid', () {
       expect(
@@ -381,7 +371,10 @@ void main() {
     });
 
     test('41 chars -> E_NAME_EMPTY; 40 chars valid', () {
-      expect(SessionValidator.validateName('a' * 41)!.code, ValidationCode.eNameEmpty);
+      expect(
+        SessionValidator.validateName('a' * 41)!.code,
+        ValidationCode.eNameEmpty,
+      );
       expect(SessionValidator.validateName('a' * 40), isNull);
     });
 
@@ -410,20 +403,32 @@ void main() {
 
   group('all 9 message templates match spec §15', () {
     test('templates are exactly the §15 table', () {
-      expect(ValidationCode.eEndBeforeStart.template,
-          'End time must be after start time.');
+      expect(
+        ValidationCode.eEndBeforeStart.template,
+        'End time must be after start time.',
+      );
       expect(ValidationCode.eFuture.template, 'Time cannot be in the future.');
-      expect(ValidationCode.eOverlap.template,
-          'This overlaps your session on {date}, {start}-{end}.');
-      expect(ValidationCode.eNoTime.template,
-          'The session must keep some studied time.');
-      expect(ValidationCode.eActiveExists.template,
-          'Finish or discard your current session first.');
-      expect(ValidationCode.eNameEmpty.template,
-          'Enter a name of 1 to 40 characters.');
+      expect(
+        ValidationCode.eOverlap.template,
+        'This overlaps your session on {date}, {start}-{end}.',
+      );
+      expect(
+        ValidationCode.eNoTime.template,
+        'The session must keep some studied time.',
+      );
+      expect(
+        ValidationCode.eActiveExists.template,
+        'Finish or discard your current session first.',
+      );
+      expect(
+        ValidationCode.eNameEmpty.template,
+        'Enter a name of 1 to 40 characters.',
+      );
       expect(ValidationCode.eNameTaken.template, 'This name already exists.');
-      expect(ValidationCode.eHasSessions.template,
-          'This has study logs. Archive it instead.');
+      expect(
+        ValidationCode.eHasSessions.template,
+        'This has study logs. Archive it instead.',
+      );
       expect(
         ValidationCode.eSegmentOrder.template,
         'Segments must be in order and must not overlap, '
@@ -444,10 +449,12 @@ void main() {
         'eSegmentOrder': 'E_SEGMENT_ORDER',
       };
       for (final ValidationCode code in ValidationCode.values) {
-        expect(code.code, expected[code.name],
-            reason: '${code.name} identifier mismatch');
+        expect(
+          code.code,
+          expected[code.name],
+          reason: '${code.name} identifier mismatch',
+        );
       }
     });
   });
 }
-

@@ -73,7 +73,10 @@ void main() {
 
     test('lerps textSecondary between light and dark', () {
       final result = AppColors.light.lerp(AppColors.dark, 0.5);
-      expect(result.textSecondary, Color.lerp(kLightTextSecondary, kDarkTextSecondary, 0.5));
+      expect(
+        result.textSecondary,
+        Color.lerp(kLightTextSecondary, kDarkTextSecondary, 0.5),
+      );
     });
 
     test('returns self when other is null', () {

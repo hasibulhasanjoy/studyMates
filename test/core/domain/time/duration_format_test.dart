@@ -45,17 +45,11 @@ void main() {
     });
 
     test('5045s -> "01:24:05"', () {
-      expect(
-        formatDurationClock(const Duration(seconds: 5045)),
-        '01:24:05',
-      );
+      expect(formatDurationClock(const Duration(seconds: 5045)), '01:24:05');
     });
 
     test('100h -> "100:00:00" (hours exceed two digits)', () {
-      expect(
-        formatDurationClock(const Duration(hours: 100)),
-        '100:00:00',
-      );
+      expect(formatDurationClock(const Duration(hours: 100)), '100:00:00');
     });
 
     test('pads minutes and seconds', () {

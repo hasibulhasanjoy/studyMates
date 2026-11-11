@@ -3,11 +3,7 @@
 /// A pause is the gap between two segments; paused time is never stored as
 /// such. `endAt == null` marks the single open segment of a running session.
 final class Segment {
-  const Segment({
-    required this.id,
-    required this.startAt,
-    required this.endAt,
-  });
+  const Segment({required this.id, required this.startAt, required this.endAt});
 
   final String id;
 
@@ -44,6 +40,5 @@ final class Segment {
   int get hashCode => Object.hash(id, startAt, endAt);
 
   @override
-  String toString() =>
-      'Segment($id, $startAt -> ${endAt ?? 'open'})';
+  String toString() => 'Segment($id, $startAt -> ${endAt ?? 'open'})';
 }

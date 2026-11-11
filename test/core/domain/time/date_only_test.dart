@@ -44,21 +44,39 @@ void main() {
     });
 
     test('addDays across a month end', () {
-      expect(const DateOnly(2026, 2, 28).addDays(1), const DateOnly(2026, 3, 1));
-      expect(const DateOnly(2026, 3, 1).addDays(-1), const DateOnly(2026, 2, 28));
+      expect(
+        const DateOnly(2026, 2, 28).addDays(1),
+        const DateOnly(2026, 3, 1),
+      );
+      expect(
+        const DateOnly(2026, 3, 1).addDays(-1),
+        const DateOnly(2026, 2, 28),
+      );
     });
 
     test('addDays across a year end', () {
-      expect(const DateOnly(2026, 12, 31).addDays(1), const DateOnly(2027, 1, 1));
-      expect(const DateOnly(2027, 1, 1).addDays(-1), const DateOnly(2026, 12, 31));
+      expect(
+        const DateOnly(2026, 12, 31).addDays(1),
+        const DateOnly(2027, 1, 1),
+      );
+      expect(
+        const DateOnly(2027, 1, 1).addDays(-1),
+        const DateOnly(2026, 12, 31),
+      );
     });
 
     test('addDays across the US daylight-saving dates (UTC math is immune)', () {
       // 2026-03-08 is the US spring-forward day; 2026-11-01 the fall-back day.
       expect(const DateOnly(2026, 3, 7).addDays(1), const DateOnly(2026, 3, 8));
       expect(const DateOnly(2026, 3, 8).addDays(1), const DateOnly(2026, 3, 9));
-      expect(const DateOnly(2026, 10, 31).addDays(1), const DateOnly(2026, 11, 1));
-      expect(const DateOnly(2026, 11, 1).addDays(1), const DateOnly(2026, 11, 2));
+      expect(
+        const DateOnly(2026, 10, 31).addDays(1),
+        const DateOnly(2026, 11, 1),
+      );
+      expect(
+        const DateOnly(2026, 11, 1).addDays(1),
+        const DateOnly(2026, 11, 2),
+      );
     });
 
     test('fromWallClock takes only the calendar fields', () {

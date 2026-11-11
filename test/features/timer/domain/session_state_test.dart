@@ -13,10 +13,10 @@ Segment seg(String id, int start, int? end) =>
 void main() {
   group('deriveSessionState (I3, I4)', () {
     test('running: one open segment, it is the last one', () {
-      final SessionStatus state = deriveSessionState(
-        <Segment>[seg('s1', at(8, 0), at(8, 40)), seg('s2', at(9, 0), null)],
-        null,
-      );
+      final SessionStatus state = deriveSessionState(<Segment>[
+        seg('s1', at(8, 0), at(8, 40)),
+        seg('s2', at(9, 0), null),
+      ], null);
       expect(state, SessionStatus.running);
     });
 
@@ -28,18 +28,18 @@ void main() {
     });
 
     test('paused: no open segment, ended_at null', () {
-      final SessionStatus state = deriveSessionState(
-        <Segment>[seg('s1', at(8, 0), at(8, 40)), seg('s2', at(9, 0), at(9, 30))],
-        null,
-      );
+      final SessionStatus state = deriveSessionState(<Segment>[
+        seg('s1', at(8, 0), at(8, 40)),
+        seg('s2', at(9, 0), at(9, 30)),
+      ], null);
       expect(state, SessionStatus.paused);
     });
 
     test('completed: no open segment, ended_at == last.end_at', () {
-      final SessionStatus state = deriveSessionState(
-        <Segment>[seg('s1', at(8, 0), at(8, 40)), seg('s2', at(9, 0), at(9, 30))],
-        at(9, 30),
-      );
+      final SessionStatus state = deriveSessionState(<Segment>[
+        seg('s1', at(8, 0), at(8, 40)),
+        seg('s2', at(9, 0), at(9, 30)),
+      ], at(9, 30));
       expect(state, SessionStatus.completed);
     });
 
@@ -59,10 +59,10 @@ void main() {
 
     test('open segment that is not last throws', () {
       expect(
-        () => deriveSessionState(
-          <Segment>[seg('s1', at(8, 0), null), seg('s2', at(9, 0), at(9, 30))],
-          null,
-        ),
+        () => deriveSessionState(<Segment>[
+          seg('s1', at(8, 0), null),
+          seg('s2', at(9, 0), at(9, 30)),
+        ], null),
         throwsA(
           isA<InvariantViolation>().having(
             (InvariantViolation e) => e.message,
@@ -75,20 +75,17 @@ void main() {
 
     test('ended_at set with an open segment throws', () {
       expect(
-        () => deriveSessionState(
-          <Segment>[seg('s1', at(8, 0), null)],
-          at(9, 0),
-        ),
+        () =>
+            deriveSessionState(<Segment>[seg('s1', at(8, 0), null)], at(9, 0)),
         throwsA(isA<InvariantViolation>()),
       );
     });
 
     test('ended_at != last.end_at throws (I4)', () {
       expect(
-        () => deriveSessionState(
-          <Segment>[seg('s1', at(8, 0), at(9, 0))],
-          at(9, 5),
-        ),
+        () => deriveSessionState(<Segment>[
+          seg('s1', at(8, 0), at(9, 0)),
+        ], at(9, 5)),
         throwsA(
           isA<InvariantViolation>().having(
             (InvariantViolation e) => e.message,
@@ -101,10 +98,10 @@ void main() {
 
     test('two open segments throw', () {
       expect(
-        () => deriveSessionState(
-          <Segment>[seg('s1', at(8, 0), null), seg('s2', at(9, 0), null)],
-          null,
-        ),
+        () => deriveSessionState(<Segment>[
+          seg('s1', at(8, 0), null),
+          seg('s2', at(9, 0), null),
+        ], null),
         throwsA(isA<InvariantViolation>()),
       );
     });
