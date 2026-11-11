@@ -20,7 +20,7 @@ void main() {
       expect(
         ff,
         contains(predicate<FontFeature>(
-          (f) => f.tag == 'tnum' || f.toString().contains('tnum'),
+          (f) => f.feature == 'tnum' || f.toString().contains('tnum'),
         )),
       );
     });

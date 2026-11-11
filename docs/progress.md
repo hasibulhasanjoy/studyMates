@@ -6,8 +6,8 @@ Update this file after every ticket. Do not edit the other docs to record progre
 
 - [x] T-01 Scaffold the Flutter project
 - [x] T-02 Packages and folder structure
-- [ ] T-03 Design tokens and themes
-- [ ] T-04 Drift schema v1 and database setup
+- [x] T-03 Design tokens and themes
+- [x] T-04 Drift schema v1 and database setup
 - [ ] T-05 Pure time and validation logic
 - [ ] T-06 Settings repository
 - [ ] T-07 App shell and navigation skeleton
@@ -74,4 +74,3 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - **T-02:** `android/app/build.gradle.kts` pins `compileSdk = 37` and enables `isCoreLibraryDesugaringEnabled = true` with `desugar_jdk_libs:2.1.4`, as required by `flutter_local_notifications` 23.x. `minSdk` and `targetSdk` are unchanged from T-01 (26 / Flutter default). Revisit when `flutter_local_notifications` lowers its `compileSdk` floor.
 - **T-02:** `android/gradle.properties` sets `kotlin.incremental=false`. The Kotlin incremental compiler crashes on this machine because the project (`D:`) and the pub cache (`C:`) are on different drives ("this and base files have different roots"). Windows-only workaround; harmless elsewhere, but remove it if you settle on a single drive.
 - **T-02:** `claude.ps1` in the repo root is ignored via `.gitignore` and is not part of the build.
-
