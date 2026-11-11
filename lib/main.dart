@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/theme.dart';
+
 void main() {
   runApp(const ProviderScope(child: StudyMatesApp()));
 }
 
 /// Root widget for the app.
 ///
-/// This is the scaffold only: theming arrives in T-03, and real screens from
-/// T-07 onwards.
-class StudyMatesApp extends StatelessWidget {
+/// Screens arrive in T-07 onwards; only theming and ProviderScope live here.
+class StudyMatesApp extends ConsumerWidget {
   const StudyMatesApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    return MaterialApp(
       title: 'StudyMates',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: themeMode,
+      home: const Scaffold(
         body: Center(child: Text('StudyMates')),
       ),
     );

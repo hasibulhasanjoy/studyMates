@@ -1,0 +1,153 @@
+// Design tokens — the ONLY file in lib/ allowed to contain Color(0x...) literals
+// or raw spacing/radius/size magic numbers.
+import 'package:flutter/material.dart';
+
+// ---------------------------------------------------------------------------
+// Color palette — light theme
+// ---------------------------------------------------------------------------
+
+const Color kLightPrimary = Color(0xFF5B5BD6);
+const Color kLightOnPrimary = Color(0xFFFFFFFF);
+const Color kLightPrimaryContainer = Color(0xFFE4E4FF);
+const Color kLightTertiary = Color(0xFFF2A93B); // amber accent
+const Color kLightBackground = Color(0xFFF7F7FB);
+const Color kLightSurface = Color(0xFFFFFFFF);
+const Color kLightSurfaceVariant = Color(0xFFECECF5);
+const Color kLightOutline = Color(0xFFD6D6E4);
+const Color kLightTextPrimary = Color(0xFF1A1B2E);
+const Color kLightTextSecondary = Color(0xFF6B6C85);
+const Color kLightSuccess = Color(0xFF2FA37A);
+const Color kLightWarning = Color(0xFFE08A1E);
+const Color kLightError = Color(0xFFD64550);
+
+// Derived — clearly marked, not in the spec palette table
+const Color kLightOnPrimaryContainer = Color(0xFF1B1B4B); // derived
+const Color kLightOnTertiary = Color(0xFF1A1B2E); // derived (both themes)
+const Color kLightOnError = Color(0xFFFFFFFF); // derived
+
+// Secondary roles reuse primary (derived)
+const Color kLightSecondary = kLightPrimary;
+const Color kLightOnSecondary = kLightOnPrimary;
+const Color kLightSecondaryContainer = kLightPrimaryContainer;
+const Color kLightOnSecondaryContainer = kLightOnPrimaryContainer;
+
+// ---------------------------------------------------------------------------
+// Color palette — dark theme
+// ---------------------------------------------------------------------------
+
+const Color kDarkPrimary = Color(0xFF9A9AF5);
+const Color kDarkOnPrimary = Color(0xFF1B1B4B);
+const Color kDarkPrimaryContainer = Color(0xFF3A3A9E);
+const Color kDarkTertiary = Color(0xFFFFC766); // amber accent
+const Color kDarkBackground = Color(0xFF0F1020);
+const Color kDarkSurface = Color(0xFF181A2E);
+const Color kDarkSurfaceVariant = Color(0xFF232640);
+const Color kDarkOutline = Color(0xFF34375A);
+const Color kDarkTextPrimary = Color(0xFFECECF8);
+const Color kDarkTextSecondary = Color(0xFFA3A5C4);
+const Color kDarkSuccess = Color(0xFF5FD3A8);
+const Color kDarkWarning = Color(0xFFFFB04D);
+const Color kDarkError = Color(0xFFFF8A92);
+
+// Derived — clearly marked
+const Color kDarkOnPrimaryContainer = Color(0xFFE4E4FF); // derived
+const Color kDarkOnTertiary = Color(0xFF1A1B2E); // derived (both themes)
+const Color kDarkOnError = Color(0xFF1A1B2E); // derived
+
+// Secondary roles reuse primary (derived)
+const Color kDarkSecondary = kDarkPrimary;
+const Color kDarkOnSecondary = kDarkOnPrimary;
+const Color kDarkSecondaryContainer = kDarkPrimaryContainer;
+const Color kDarkOnSecondaryContainer = kDarkOnPrimaryContainer;
+
+// ---------------------------------------------------------------------------
+// Subject colors (10 fixed, same in both themes)
+// ---------------------------------------------------------------------------
+
+/// An ordered list of the 10 subject colors.
+/// Index 0 = Indigo, 1 = Teal, 2 = Coral, 3 = Amber, 4 = Sky,
+/// 5 = Rose, 6 = Lime, 7 = Violet, 8 = Slate, 9 = Orange.
+const List<Color> kSubjectColors = [
+  Color(0xFF5B5BD6), // Indigo
+  Color(0xFF2BB5A0), // Teal
+  Color(0xFFF2705E), // Coral
+  Color(0xFFF2A93B), // Amber
+  Color(0xFF4DA3F0), // Sky
+  Color(0xFFE5619A), // Rose
+  Color(0xFF8BC34A), // Lime
+  Color(0xFF9B6BE0), // Violet
+  Color(0xFF6B7A99), // Slate
+  Color(0xFFF28A3B), // Orange
+];
+
+/// Named accessors for subject colors.
+const Color kSubjectIndigo = Color(0xFF5B5BD6);
+const Color kSubjectTeal = Color(0xFF2BB5A0);
+const Color kSubjectCoral = Color(0xFFF2705E);
+const Color kSubjectAmber = Color(0xFFF2A93B);
+const Color kSubjectSky = Color(0xFF4DA3F0);
+const Color kSubjectRose = Color(0xFFE5619A);
+const Color kSubjectLime = Color(0xFF8BC34A);
+const Color kSubjectViolet = Color(0xFF9B6BE0);
+const Color kSubjectSlate = Color(0xFF6B7A99);
+const Color kSubjectOrange = Color(0xFFF28A3B);
+
+// ---------------------------------------------------------------------------
+// Spacing
+// ---------------------------------------------------------------------------
+
+const double kSpace4 = 4;
+const double kSpace8 = 8;
+const double kSpace12 = 12;
+const double kSpace16 = 16;
+const double kSpace24 = 24;
+const double kSpace32 = 32;
+
+/// The standard horizontal padding on every screen.
+const double kScreenPaddingH = 20;
+
+// ---------------------------------------------------------------------------
+// Radii
+// ---------------------------------------------------------------------------
+
+const double kRadiusCard = 20;
+const double kRadiusButton = 14;
+const double kRadiusBottomSheet = 28;
+
+/// Chip shape is a stadium (fully rounded); use [StadiumBorder].
+
+// ---------------------------------------------------------------------------
+// Touch target
+// ---------------------------------------------------------------------------
+
+/// Minimum touch target size in logical pixels.
+const double kMinTouchTarget = 48;
+
+// ---------------------------------------------------------------------------
+// Button sizes
+// ---------------------------------------------------------------------------
+
+/// Minimum height for the large primary-action pill button.
+const double kPrimaryButtonMinHeight = 64;
+
+/// Alpha value (0–255) for the soft shadow on the primary action button.
+const int kPrimaryButtonShadowAlpha = 40;
+
+// ---------------------------------------------------------------------------
+// Motion
+// ---------------------------------------------------------------------------
+
+const Duration kDurationFast = Duration(milliseconds: 200);
+const Duration kDurationNormal = Duration(milliseconds: 300);
+const Curve kCurveDefault = Curves.easeOut;
+
+// ---------------------------------------------------------------------------
+// Font families
+// ---------------------------------------------------------------------------
+
+const String kFontPlusJakartaSans = 'PlusJakartaSans';
+const String kFontInter = 'Inter';
+const String kFontNotoSansBengali = 'NotoSansBengali';
+
+/// Every text style includes this as its fontFamilyFallback so Bangla text renders.
+const List<String> kFontFallback = [kFontNotoSansBengali];
