@@ -8,7 +8,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-02 Packages and folder structure
 - [x] T-03 Design tokens and themes
 - [x] T-04 Drift schema v1 and database setup
-- [ ] T-05 Pure time and validation logic
+- [x] T-05 Pure time and validation logic
 - [ ] T-06 Settings repository
 - [ ] T-07 App shell and navigation skeleton
 
@@ -74,3 +74,14 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - **T-02:** `android/app/build.gradle.kts` pins `compileSdk = 37` and enables `isCoreLibraryDesugaringEnabled = true` with `desugar_jdk_libs:2.1.4`, as required by `flutter_local_notifications` 23.x. `minSdk` and `targetSdk` are unchanged from T-01 (26 / Flutter default). Revisit when `flutter_local_notifications` lowers its `compileSdk` floor.
 - **T-02:** `android/gradle.properties` sets `kotlin.incremental=false`. The Kotlin incremental compiler crashes on this machine because the project (`D:`) and the pub cache (`C:`) are on different drives ("this and base files have different roots"). Windows-only workaround; harmless elsewhere, but remove it if you settle on a single drive.
 - **T-02:** `claude.ps1` in the repo root is ignored via `.gitignore` and is not part of the build.
+- **T-05:** Dev dependency `timezone: 0.11.2` pinned for test-only zone/timezone support (ZoneRules abstraction).
+- **T-05:** `ZoneRules` interface + `DeviceZone` (device local time) in `lib/core/domain/time/`, and `TzZoneRules` in `test/support/` using `package:timezone`. All local-time conversion goes through `ZoneRules`.
+- **T-05:** New validation code `E_SEGMENT_ORDER` added (spec §15 has no code for misordered/overlapping segments).
+- **T-05:** Touching segment endpoints do NOT overlap (strict `<` comparison in I6 overlap check).
+- **T-05:** `E_FUTURE` triggers only for times strictly after `now` (equal to now is valid).
+- **T-05:** `formatDurationShort` truncates (floors) seconds to whole minutes; exact hour shows `1h 0m`.
+- **T-05:** `formatDurationClock` zero-pads hours to 2 digits (so `00:00:00`, `01:24:05`, but `100:00:00` for 100+ hours).
+- **T-05:** `pausedDuration` uses `last.effectiveEnd(nowMs)` — last segment's own `endAt` when closed, not `nowMs` (per spec formula: "last end, or nowMs if last is open").
+- **T-05:** Domain tests use `late` zone variables initialized inside `setUpAll` to avoid top-level variable initializer ordering issues (Dart runs top-level variables before `setUpAll`).
+- **T-05:** `DateOnly` uses `DateTime.utc(y, m, d + n)` in `addDays` so it is immune to DST.
+
