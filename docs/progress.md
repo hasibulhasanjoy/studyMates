@@ -5,7 +5,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 ## Phase 0: Foundation
 
 - [x] T-01 Scaffold the Flutter project
-- [ ] T-02 Packages and folder structure
+- [x] T-02 Packages and folder structure
 - [ ] T-03 Design tokens and themes
 - [ ] T-04 Drift schema v1 and database setup
 - [ ] T-05 Pure time and validation logic
@@ -71,4 +71,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 (Write anything that differs from the specs here, with the ticket ID.)
 
 - **T-01:** `android/app/build.gradle.kts` pins `ndkVersion = "30.0.16248370"` instead of `flutter.ndkVersion` (28.2.13676358). On this build machine the 28.2 NDK is a broken stub (only a `.installer` folder, no `source.properties`) and `sdkmanager` cannot fetch packages, so Gradle failed at configuration time. Restore `ndkVersion = flutter.ndkVersion` once the Android SDK is repaired.
+- **T-02:** `android/app/build.gradle.kts` pins `compileSdk = 37` and enables `isCoreLibraryDesugaringEnabled = true` with `desugar_jdk_libs:2.1.4`, as required by `flutter_local_notifications` 23.x. `minSdk` and `targetSdk` are unchanged from T-01 (26 / Flutter default). Revisit when `flutter_local_notifications` lowers its `compileSdk` floor.
+- **T-02:** `android/gradle.properties` sets `kotlin.incremental=false`. The Kotlin incremental compiler crashes on this machine because the project (`D:`) and the pub cache (`C:`) are on different drives ("this and base files have different roots"). Windows-only workaround; harmless elsewhere, but remove it if you settle on a single drive.
+- **T-02:** `claude.ps1` in the repo root is ignored via `.gitignore` and is not part of the build.
 

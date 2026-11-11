@@ -6,13 +6,17 @@ plugins {
 
 android {
     namespace = "com.hasibul.studymates"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23.x requires compileSdk 37 at a minimum
+    // (this does not change minSdk or targetSdk).
+    compileSdk = 37
     // Pinned to the NDK installed on the build machine; the Flutter default
     // (28.2.13676358) is a broken stub here and sdkmanager cannot fetch it.
     // Restore `ndkVersion = flutter.ndkVersion` once the Android SDK is repaired.
     ndkVersion = "30.0.16248370"
 
     compileOptions {
+        // Required by flutter_local_notifications (core library desugaring).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -44,6 +48,11 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+dependencies {
+    // Version asked for by the flutter_local_notifications 23.0.1 README.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

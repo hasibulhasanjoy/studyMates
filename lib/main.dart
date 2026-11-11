@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
-  runApp(const StudyMatesApp());
+  runApp(const ProviderScope(child: StudyMatesApp()));
 }
 
 /// Root widget for the app.
 ///
-/// This is the T-01 scaffold only: the provider scope and folder structure
-/// arrive in T-02, theming in T-03, and real screens from T-07 onwards.
+/// This is the scaffold only: theming arrives in T-03, and real screens from
+/// T-07 onwards.
 class StudyMatesApp extends StatelessWidget {
   const StudyMatesApp({super.key});
 
