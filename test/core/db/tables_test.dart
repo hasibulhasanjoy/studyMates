@@ -13,14 +13,14 @@ void main() {
     addTearDown(db.close);
   });
 
-  /// Creates a project and returns its id.
-  Future<String> seedProject(String name, {bool archived = false}) async {
+  /// Creates a plan and returns its id.
+  Future<String> seedPlan(String name, {bool archived = false}) async {
     final id = 'p-$name';
     const now = 1731312000000;
     await db
-        .into(db.projects)
+        .into(db.plans)
         .insert(
-          ProjectsCompanion.insert(
+          PlansCompanion.insert(
             id: id,
             name: name,
             color: 0xFF000000,
@@ -33,8 +33,8 @@ void main() {
     return id;
   }
 
-  test('insert and read back project, subject, session, segments', () async {
-    final projectId = await seedProject('Math');
+  test('insert and read back plan, subject, session, segments', () async {
+    final planId = await seedPlan('Math');
     const now = 1731312000000;
 
     const subjectId = 's-1';
@@ -43,7 +43,7 @@ void main() {
         .insert(
           SubjectsCompanion.insert(
             id: subjectId,
-            projectId: projectId,
+            planId: planId,
             name: 'Calculus',
             createdAt: now,
             updatedAt: now,
@@ -56,7 +56,7 @@ void main() {
         .insert(
           SessionsCompanion.insert(
             id: sessionId,
-            projectId: projectId,
+            planId: planId,
             subjectId: const Value(subjectId),
             startedAt: 1731312000123,
             status: SessionStatus.running,
@@ -90,21 +90,21 @@ void main() {
           ),
         );
 
-    final project = await (db.select(
-      db.projects,
-    )..where((t) => t.id.equals(projectId))).getSingle();
-    expect(project.name, 'Math');
-    expect(project.color, 0xFF000000);
-    expect(project.icon, 'book');
-    expect(project.isArchived, isFalse);
-    expect(project.isDefault, isFalse);
-    expect(project.createdAt, now);
-    expect(project.updatedAt, now);
+    final plan = await (db.select(
+      db.plans,
+    )..where((t) => t.id.equals(planId))).getSingle();
+    expect(plan.name, 'Math');
+    expect(plan.color, 0xFF000000);
+    expect(plan.icon, 'book');
+    expect(plan.isArchived, isFalse);
+    expect(plan.isDefault, isFalse);
+    expect(plan.createdAt, now);
+    expect(plan.updatedAt, now);
 
     final subject = await (db.select(
       db.subjects,
     )..where((t) => t.id.equals(subjectId))).getSingle();
-    expect(subject.projectId, projectId);
+    expect(subject.planId, planId);
     expect(subject.name, 'Calculus');
     expect(subject.color, isNull);
     expect(subject.isArchived, isFalse);
@@ -114,7 +114,7 @@ void main() {
     final session = await (db.select(
       db.sessions,
     )..where((t) => t.id.equals(sessionId))).getSingle();
-    expect(session.projectId, projectId);
+    expect(session.planId, planId);
     expect(session.subjectId, subjectId);
     expect(session.startedAt, 1731312000123);
     expect(session.endedAt, isNull);
@@ -149,7 +149,7 @@ void main() {
   });
 
   test('millisecond precision survives a round trip', () async {
-    final projectId = await seedProject('Focus');
+    final planId = await seedPlan('Focus');
     const ts = 1731312000123;
 
     await db
@@ -157,7 +157,7 @@ void main() {
         .insert(
           SessionsCompanion.insert(
             id: 'sess-ms',
-            projectId: projectId,
+            planId: planId,
             startedAt: ts,
             status: SessionStatus.paused,
             source: SessionSource.manual,
@@ -188,12 +188,12 @@ void main() {
   });
 
   test('boolean defaults are false; nullable columns accept null', () async {
-    final projectId = await seedProject('Defaults');
+    final planId = await seedPlan('Defaults');
 
     await db
-        .into(db.projects)
+        .into(db.plans)
         .insert(
-          ProjectsCompanion.insert(
+          PlansCompanion.insert(
             id: 'p2',
             name: 'NoDefaultsGiven',
             color: 1,
@@ -203,7 +203,7 @@ void main() {
           ),
         );
     final p2 = await (db.select(
-      db.projects,
+      db.plans,
     )..where((t) => t.id.equals('p2'))).getSingle();
     expect(p2.isArchived, isFalse);
     expect(p2.isDefault, isFalse);
@@ -214,7 +214,7 @@ void main() {
         .insert(
           SubjectsCompanion.insert(
             id: subjectId,
-            projectId: projectId,
+            planId: planId,
             name: 'Plain',
             createdAt: 1,
             updatedAt: 1,
@@ -231,7 +231,7 @@ void main() {
         .insert(
           SessionsCompanion.insert(
             id: 'sess-defaults',
-            projectId: projectId,
+            planId: planId,
             startedAt: 5,
             status: SessionStatus.completed,
             source: SessionSource.timer,

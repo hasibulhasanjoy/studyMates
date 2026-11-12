@@ -8,14 +8,14 @@ import 'package:studymates/core/theme/tokens.dart';
 import 'db_test_utils.dart';
 
 void main() {
-  test('fresh database seeds exactly one default General project', () async {
+  test('fresh database seeds exactly one default General plan', () async {
     final db = openMemoryDb();
     addTearDown(db.close);
 
-    final projects = await db.select(db.projects).get();
-    expect(projects, hasLength(1));
+    final plans = await db.select(db.plans).get();
+    expect(plans, hasLength(1));
 
-    final p = projects.single;
+    final p = plans.single;
     expect(p.name, 'General');
     expect(p.isDefault, isTrue);
     expect(p.isArchived, isFalse);
@@ -36,7 +36,7 @@ void main() {
       await db1.close();
 
       final generals = await (db2.select(
-        db2.projects,
+        db2.plans,
       )..where((t) => t.name.equals('General'))).get();
       expect(generals, hasLength(1));
       expect(generals.first.isDefault, isTrue);
@@ -59,7 +59,7 @@ void main() {
     expect(db.schemaVersion, 1);
   });
 
-  test('defaultProjectColorArgb equals the Indigo theme token', () {
-    expect(defaultProjectColorArgb, kSubjectIndigo.toARGB32());
+  test('defaultPlanColorArgb equals the Indigo theme token', () {
+    expect(defaultPlanColorArgb, kSubjectIndigo.toARGB32());
   });
 }

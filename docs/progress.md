@@ -11,12 +11,13 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-05 Pure time and validation logic
 - [x] T-06 Settings repository
 - [x] T-07 App shell and navigation skeleton
+- [x] T-07b Rename Project to Plan in the existing code
 
-## Phase 1: Projects and Subjects
+## Phase 1: Plans and Subjects
 
-- [ ] T-08 Project and subject repositories
+- [ ] T-08 Plan and subject repositories
 - [ ] T-09 Library screen and Add/Edit sheet
-- [ ] T-10 Project Detail and Subject Detail
+- [ ] T-10 Plan Detail and Subject Detail
 
 ## Phase 2: Timer core
 
@@ -92,4 +93,5 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - **T-07:** Fixed `settings_action.dart` to use `GoRouter.of(context).push()` instead of `context.push()` extension method.
 - **T-07:** Added `<void>` type argument to `showModalBottomSheet` calls in focus_screen.dart, today_screen.dart, project_subject_edit_sheet.dart, subject_picker_sheet.dart.
 - **T-07:** Updated widget test to check for placeholder text instead of app title.
+- **T-07b:** Test renames: `seedProject` → `seedPlan`, `db.projects` → `db.plans`, `ProjectsCompanion` → `PlansCompanion`, all `projectId`/`project_id` → `planId`/`plan_id`, `lastProjectId` → `lastPlanId`, test descriptions and comment "project" → "plan". One test in `app_settings_test.dart` expected `'last_project_id'` as the key value — updated to `'last_plan_id'` to match the renamed key.
 

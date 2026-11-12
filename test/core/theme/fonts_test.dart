@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Each entry: (family, weight, asset path relative to project root)
+/// Each entry: (family, weight, asset path relative to app root)
 const _expectedFonts = [
   ('PlusJakartaSans', 600, 'assets/fonts/PlusJakartaSans-SemiBold.ttf'),
   ('PlusJakartaSans', 700, 'assets/fonts/PlusJakartaSans-Bold.ttf'),
@@ -14,11 +14,11 @@ const _expectedFonts = [
 ];
 
 void main() {
-  final projectRoot = Directory.current.path;
+  final appRoot = Directory.current.path;
 
   for (final (family, weight, assetPath) in _expectedFonts) {
     test('$family weight $weight — file exists and is non-empty', () {
-      final file = File('$projectRoot/$assetPath');
+      final file = File('$appRoot/$assetPath');
       expect(
         file.existsSync(),
         isTrue,
@@ -40,7 +40,7 @@ void main() {
       'assets/fonts/OFL-NotoSansBengali.txt',
     ];
     for (final path in expectedOfls) {
-      final file = File('$projectRoot/$path');
+      final file = File('$appRoot/$path');
       expect(file.existsSync(), isTrue, reason: 'OFL missing: $path');
     }
   });

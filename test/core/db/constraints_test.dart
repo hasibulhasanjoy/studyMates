@@ -15,12 +15,12 @@ void main() {
 
   const now = 1731312000000;
 
-  Future<String> project(String name) async {
+  Future<String> plan(String name) async {
     final id = 'p-$name';
     await db
-        .into(db.projects)
+        .into(db.plans)
         .insert(
-          ProjectsCompanion.insert(
+          PlansCompanion.insert(
             id: id,
             name: name,
             color: 0xFF000000,
@@ -32,14 +32,14 @@ void main() {
     return id;
   }
 
-  Future<String> subject(String projectId) async {
+  Future<String> subject(String planId) async {
     const id = 's-1';
     await db
         .into(db.subjects)
         .insert(
           SubjectsCompanion.insert(
             id: id,
-            projectId: projectId,
+            planId: planId,
             name: 'Calculus',
             createdAt: now,
             updatedAt: now,
@@ -48,14 +48,14 @@ void main() {
     return id;
   }
 
-  Future<String> session(String projectId, {String? subjectId}) async {
+  Future<String> session(String planId, {String? subjectId}) async {
     const id = 'sess-1';
     await db
         .into(db.sessions)
         .insert(
           SessionsCompanion.insert(
             id: id,
-            projectId: projectId,
+            planId: planId,
             subjectId: Value(subjectId),
             startedAt: now,
             status: SessionStatus.running,
@@ -82,24 +82,24 @@ void main() {
         );
   }
 
-  test('RESTRICT: deleting project with sessions is rejected', () async {
-    final pid = await project('PSess');
+  test('RESTRICT: deleting plan with sessions is rejected', () async {
+    final pid = await plan('PSess');
     await session(pid);
     await expectLater(
-      (db.delete(db.projects)..where((t) => t.id.equals(pid))).go(),
+      (db.delete(db.plans)..where((t) => t.id.equals(pid))).go(),
       throwsA(isA<Exception>()),
     );
     expect(
-      await (db.select(db.projects)..where((t) => t.id.equals(pid))).get(),
+      await (db.select(db.plans)..where((t) => t.id.equals(pid))).get(),
       isNotEmpty,
     );
   });
 
-  test('RESTRICT: deleting project with subjects is rejected', () async {
-    final pid = await project('PSubj');
+  test('RESTRICT: deleting plan with subjects is rejected', () async {
+    final pid = await plan('PSubj');
     await subject(pid);
     await expectLater(
-      (db.delete(db.projects)..where((t) => t.id.equals(pid))).go(),
+      (db.delete(db.plans)..where((t) => t.id.equals(pid))).go(),
       throwsA(isA<Exception>()),
     );
   });
@@ -107,7 +107,7 @@ void main() {
   test(
     'RESTRICT: deleting subject referenced by session is rejected',
     () async {
-      final pid = await project('PSubjSess');
+      final pid = await plan('PSubjSess');
       final sid = await subject(pid);
       await session(pid, subjectId: sid);
       await expectLater(
@@ -118,19 +118,19 @@ void main() {
   );
 
   test(
-    'RESTRICT: deleting project with no sessions and no subjects succeeds',
+    'RESTRICT: deleting plan with no sessions and no subjects succeeds',
     () async {
-      final pid = await project('PAlone');
-      await (db.delete(db.projects)..where((t) => t.id.equals(pid))).go();
+      final pid = await plan('PAlone');
+      await (db.delete(db.plans)..where((t) => t.id.equals(pid))).go();
       expect(
-        await (db.select(db.projects)..where((t) => t.id.equals(pid))).get(),
+        await (db.select(db.plans)..where((t) => t.id.equals(pid))).get(),
         isEmpty,
       );
     },
   );
 
   test('CASCADE: deleting session deletes its segments', () async {
-    final pid = await project('PSessDel');
+    final pid = await plan('PSessDel');
     final sid = await session(pid);
     await segment(sid);
     await segment(sid, endAt: 10);
@@ -142,14 +142,14 @@ void main() {
     expect(remaining, isEmpty);
   });
 
-  test('Foreign keys really on: bad project_id fails', () async {
+  test('Foreign keys really on: bad plan_id fails', () async {
     await expectLater(
       db
           .into(db.sessions)
           .insert(
             SessionsCompanion.insert(
               id: 'bad-sess',
-              projectId: 'nonexistent',
+              planId: 'nonexistent',
               startedAt: now,
               status: SessionStatus.running,
               source: SessionSource.timer,

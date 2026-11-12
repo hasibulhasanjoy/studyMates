@@ -29,7 +29,7 @@ void main() {
       );
     }
 
-    checkIndex('projects', 'lower_unique');
+    checkIndex('plans', 'lower_unique');
     checkIndex('subjects', 'lower_unique');
     checkIndex('sessions', 'started_at');
     checkIndex('sessions', 'status');

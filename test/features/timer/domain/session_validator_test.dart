@@ -26,7 +26,7 @@ Session otherSession({
 }) {
   return Session(
     id: id,
-    projectId: 'p1',
+    planId: 'p1',
     subjectId: null,
     startedAt: startedAt,
     endedAt: endedAt,

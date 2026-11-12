@@ -1,6 +1,6 @@
 # StudyMates: MVP Implementation Tickets
 
-Version 1.1 | 11 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.1 and `02-theme-and-ui.md` v1.1.
+Version 1.2 | 12 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.2 and `02-theme-and-ui.md` v1.2.
 
 Build the tickets **in the order listed**. Each ticket depends only on earlier ones, so there is never a choice to make about what comes next. Tick each one off in `docs/progress.md`.
 
@@ -16,8 +16,8 @@ Build the tickets **in the order listed**. Each ticket depends only on earlier o
 
 | Phase | Tickets | Done when |
 | --- | --- | --- |
-| Phase 0: Foundation | T-01 to T-07 | App runs, themed, database created, three-tab shell with every screen reachable. |
-| Phase 1: Projects and Subjects | T-08 to T-10 | You can create BCS > English, archive it, and the delete rules behave. |
+| Phase 0: Foundation | T-01 to T-07, T-07b | App runs, themed, database created, three-tab shell with every screen reachable. |
+| Phase 1: Plans and Subjects | T-08 to T-10 | You can create BCS > English, archive it, and the delete rules behave. |
 | Phase 2: Timer core | T-11 to T-16 | Killing the app mid-session keeps the correct elapsed time and pauses are excluded. |
 | Phase 3: Notification | T-17 to T-18 | Pause and Stop work from the notification with the app killed. |
 | Phase 4: Logs and editing | T-19 to T-23 | Edit dry runs A and B pass. |
@@ -37,7 +37,7 @@ These were resolved before the tickets were written. Both spec files already con
 | Visual design | Func spec said stock Material 3, no custom design system; UI spec defines a full theme. | UI spec wins. Func spec line replaced. |
 | Active session in Today total | UI spec included a running session; func spec excludes active sessions. | Excluded until completed. UI spec line changed. |
 | User name on Today | UI spec greeted by name; the app has no accounts. | No name. Gear icon on every tab replaces the profile icon. |
-| Subject color | UI spec: subjects can override the project color; schema had no column. | Added nullable `color` to `subjects` in schema v1. |
+| Subject color | UI spec: subjects can override the plan color; schema had no column. | Added nullable `color` to `subjects` in schema v1. |
 | Dashboard ranges and cards | Func spec had Custom range and four cards; UI spec has Day, Week, Month and its own cards. | UI spec wins. Month heatmap promoted from SHOULD to MUST. |
 | Relaunch while running | UI spec prompted on every relaunch; func spec shows a banner only past the threshold. | Restore silently; banner only past the threshold. |
 | Export format | UI spec said CSV or JSON; func spec says CSV. | CSV only. |
@@ -78,7 +78,7 @@ These were resolved before the tickets were written. Both spec files already con
 **Tasks**
 
 1. Add dependencies: `flutter_riverpod`, `drift`, `drift_flutter`, `go_router`, `fl_chart`, `flutter_local_notifications`, `uuid`, `intl`, `share_plus`, `wakelock_plus`, `path_provider`, `package_info_plus`. Dev: `drift_dev`, `build_runner`, `mocktail`. Pin the versions in `pubspec.yaml`.
-2. Create the feature-first structure of §6: `lib/core/` and `lib/features/{projects,timer,logs,recovery,dashboard,settings,onboarding}/{data,domain,presentation}`.
+2. Create the feature-first structure of §6: `lib/core/` and `lib/features/{plans,timer,logs,recovery,dashboard,settings,onboarding}/{data,domain,presentation}`.
 3. Wrap the app in `ProviderScope`.
 4. Add a small test that fails if any file under a `domain/` folder imports `package:flutter`.
 
@@ -114,17 +114,17 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Tables `projects`, `subjects` (with the nullable `color` column), `sessions`, `session_segments`, `settings` exactly as §7.1. UUID text primary keys, `created_at` and `updated_at` everywhere, UTC epoch milliseconds for every timestamp.
-2. Indexes from §7.1. Unique indexes on `lower(name)` for projects and on `(project_id, lower(name))` for subjects. Foreign keys RESTRICT or CASCADE as specified.
+1. Tables `plans`, `subjects` (with the nullable `color` column), `sessions`, `session_segments`, `settings` exactly as §7.1. UUID text primary keys, `created_at` and `updated_at` everywhere, UTC epoch milliseconds for every timestamp.
+2. Indexes from §7.1. Unique indexes on `lower(name)` for plans and on `(plan_id, lower(name))` for subjects. Foreign keys RESTRICT or CASCADE as specified.
 3. Open the database with `drift_flutter`, enable `PRAGMA foreign_keys = ON` and WAL mode. The `AppDatabase` constructor takes an executor so tests can use an in-memory database and T-18 can open a second connection.
 4. `schemaVersion = 1` with a migration strategy skeleton.
-5. On first creation seed the project General (`is_default = true`, color Indigo `#5B5BD6`, icon key `book`).
+5. On first creation seed the plan General (`is_default = true`, color Indigo `#5B5BD6`, icon key `book`).
 
 **Done when**
 
 - Database is created on a device and General exists
-- In-memory test inserts project, subject, session and segments
-- Deleting a project that has a session is rejected (RESTRICT)
+- In-memory test inserts plan, subject, session and segments
+- Deleting a plan that has a session is rejected (RESTRICT)
 
 ### T-05 · Pure time and validation logic
 
@@ -153,7 +153,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Typed accessors with defaults: `day_start_minutes` 0, `unfinished_threshold_hours` 8, `auto_stop_hours` 0, `min_session_seconds` 60, `last_project_id`, `last_subject_id`, `theme_mode` system, `keep_screen_on` true, `onboarding_done` false.
+1. Typed accessors with defaults: `day_start_minutes` 0, `unfinished_threshold_hours` 8, `auto_stop_hours` 0, `min_session_seconds` 60, `last_plan_id`, `last_subject_id`, `theme_mode` system, `keep_screen_on` true, `onboarding_done` false.
 2. Range checks (`day_start_minutes` 0 to 1439).
 3. Riverpod stream providers so screens react to changes.
 4. Decision, already made: study-day grouping is computed at read time from `started_at` and the current `day_start_minutes`, so changing it regroups all history. Never store a day key.
@@ -182,61 +182,83 @@ These were resolved before the tickets were written. Both spec files already con
 - Every screen is reachable from where UI §3 says it should be
 - Tab state survives switching tabs
 
+### T-07b · Rename Project to Plan in the existing code
+
+**Spec:** 01-functional-spec.md §7.1, §6 (v1.2 rename); 02-theme-and-ui.md (v1.2 rename)  
+**Depends on:** T-07
+
+The owner renamed the parent level from Project to Plan after Phase 0 was built. The specs already use the new name. This ticket brings the Phase 0 code in line before Phase 1 builds on it. It changes names only, no behavior.
+
+**Tasks**
+
+1. Schema (T-04): rename the table `projects` to `plans`, and the column `project_id` to `plan_id` in `subjects` and `sessions`, including foreign keys, index names and the General seed. Stay on `schemaVersion = 1`: nothing has been released, so no migration is needed. Regenerate with `dart run build_runner build --delete-conflicting-outputs` and uninstall the app from the device or emulator so the old database file is removed. If the owner has real logged data to keep, stop and ask before doing this.
+2. Settings (T-06): rename the key `last_project_id` to `last_plan_id`, with its accessor and provider.
+3. Code names: rename the folder `lib/features/projects/` to `lib/features/plans/`, and rename files, classes, providers, route constants and variables that contain `project` or `Project` (for example `ProjectDetailScreen` becomes `PlanDetailScreen`, `project_subject_edit_sheet.dart` becomes `plan_subject_edit_sheet.dart`).
+4. Visible text: change any placeholder or UI string that says Project to Plan.
+5. Tests: update names and expectations in existing tests.
+6. Leave unchanged: the Flutter project itself, `--project-name studymates`, and the word project where it means the codebase.
+
+**Done when**
+
+- A case-insensitive search for `project` in `lib/` and `test/` finds nothing
+- `flutter analyze` is clean, all tests pass, the app runs and the General plan exists
+- Committed as `T-07b: rename Project to Plan`
+
 ---
 
-## Phase 1: Projects and Subjects
+## Phase 1: Plans and Subjects
 
 **Source:** Func spec §18 phase 1  
 **Phase done when:** You can create BCS > English, archive it, and the delete rules behave.
 
-### T-08 · Project and subject repositories
+### T-08 · Plan and subject repositories
 
-**Spec:** 01-functional-spec.md FR-PRJ-1 to 6, FR-SUB-1 to 6, I7, §15  
+**Spec:** 01-functional-spec.md FR-PLN-1 to 6, FR-SUB-1 to 6, I7, §15  
 **Depends on:** T-05, T-06
 
 **Tasks**
 
 1. Repository interfaces in `domain/`, Drift implementations in `data/`, exposed through Riverpod with watch streams.
-2. Names: trimmed, 1 to 40 characters. Project names unique case-insensitively across archived ones too. Subject names unique within a project. Errors E_NAME_EMPTY and E_NAME_TAKEN.
-3. Rename, archive, unarchive. General can be renamed but not deleted or archived (FR-PRJ-6).
-4. Delete only with zero sessions, otherwise E_HAS_SESSIONS (offer archive). Deleting a project deletes its subjects, in one transaction.
+2. Names: trimmed, 1 to 40 characters. Plan names unique case-insensitively across archived ones too. Subject names unique within a plan. Errors E_NAME_EMPTY and E_NAME_TAKEN.
+3. Rename, archive, unarchive. General can be renamed but not deleted or archived (FR-PLN-6).
+4. Delete only with zero sessions, otherwise E_HAS_SESSIONS (offer archive). Deleting a plan deletes its subjects, in one transaction.
 5. A session may have no subject (FR-SUB-5).
-6. Move a subject to another project (S): update `project_id` on its sessions in one transaction, reject a name conflict.
-7. Helper `subjectDisplayColor(projectColor, subjectOverride)`: the project color (a lighter or darker shade) unless the subject has its own color (UI §2.2).
+6. Move a subject to another plan (S): update `plan_id` on its sessions in one transaction, reject a name conflict.
+7. Helper `subjectDisplayColor(planColor, subjectOverride)`: the plan color (a lighter or darker shade) unless the subject has its own color (UI §2.2).
 
 **Done when**
 
-- Repository tests (in-memory Drift) cover uniqueness, delete and archive rules, the default project, I7
+- Repository tests (in-memory Drift) cover uniqueness, delete and archive rules, the default plan, I7
 
 ### T-09 · Library screen and Add/Edit sheet
 
-**Spec:** 02-theme-and-ui.md §5.10, §2.2; 01-functional-spec.md FR-SET-5, FR-PRJ-2  
+**Spec:** 02-theme-and-ui.md §5.10, §2.2; 01-functional-spec.md FR-SET-5, FR-PLN-2  
 **Depends on:** T-07, T-08
 
 **Tasks**
 
-1. Library (opened from Settings): project cards with color, name, subject count. Total time shows `0m` until T-32. FAB to add a project. Archived items behind a toggle.
-2. Add/Edit bottom sheet: name, color picker with the 10 swatches, parent project (subjects only), Archive. Inline errors with the §15 messages.
+1. Library (opened from Settings): plan cards with color, name, subject count. Total time shows `0m` until T-32. FAB to add a plan. Archived items behind a toggle.
+2. Add/Edit bottom sheet: name, color picker with the 10 swatches, parent plan (subjects only), Archive. Inline errors with the §15 messages.
 3. Deleting something with history is blocked and Archive is offered.
 
 **Done when**
 
-- You can create the project BCS from the UI, rename it, archive it, and a delete attempt on General is refused
+- You can create the plan BCS from the UI, rename it, archive it, and a delete attempt on General is refused
 
-### T-10 · Project Detail and Subject Detail
+### T-10 · Plan Detail and Subject Detail
 
 **Spec:** 02-theme-and-ui.md §5.10  
 **Depends on:** T-09
 
 **Tasks**
 
-1. Project Detail: list of subjects, add subject, edit, archive.
-2. Subject Detail: edit, archive, move to another project (S).
+1. Plan Detail: list of subjects, add subject, edit, archive.
+2. Subject Detail: edit, archive, move to another plan (S).
 3. Totals, sparkline and recent sessions are placeholders until T-32.
 
 **Done when**
 
-- Library to Project to Subject navigation works and you can create BCS > English
+- Library to Plan to Subject navigation works and you can create BCS > English
 
 ---
 
@@ -252,8 +274,8 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. `TimerRepository` with `start(projectId, subjectId?)`, `pause`, `resume`, `stop(note?, stopAt)`, `discard`. Each runs in one database transaction and enforces the invariants. Invalid transitions throw and change nothing.
-2. `start` creates the session (source TIMER) with an open segment and saves the last used project and subject. It is rejected with E_ACTIVE_EXISTS when an active session exists.
+1. `TimerRepository` with `start(planId, subjectId?)`, `pause`, `resume`, `stop(note?, stopAt)`, `discard`. Each runs in one database transaction and enforces the invariants. Invalid transitions throw and change nothing.
+2. `start` creates the session (source TIMER) with an open segment and saves the last used plan and subject. It is rejected with E_ACTIVE_EXISTS when an active session exists.
 3. `stop` takes the stop instant from the caller (needed by the Stop Summary sheet, T-15). Stopping a PAUSED session uses the end of the last segment.
 4. `watchActiveSession()` stream.
 5. Query: completed sessions with their segments whose `started_at` lies in an instant range (used by Today, Log and Stats).
@@ -287,13 +309,13 @@ These were resolved before the tickets were written. Both spec files already con
 **Tasks**
 
 1. Bottom sheet (radius 28) with a search field and a Recent row of 3 or 4 chips.
-2. Subjects grouped under collapsible project headers with project color. Project totals are placeholders until T-32.
+2. Subjects grouped under collapsible plan headers with plan color. Plan totals are placeholders until T-32.
 3. Only non-archived items. Include a No subject choice.
 4. + New subject opens the Add sheet of T-09 and returns the new selection.
 
 **Done when**
 
-- Picking returns project and optional subject; the last used pair is pre-selected
+- Picking returns plan and optional subject; the last used pair is pre-selected
 
 ### T-14 · Today screen
 
@@ -304,7 +326,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 1. Greeting by time of day (no user name), date, gear icon.
 2. Today card: 40sp amber total of completed sessions whose `started_at` is in the current study day (including ones that ended after the boundary, excluding active sessions). Thin stacked bar by subject color.
-3. Start card: remembered Project > Subject chip (opens the picker) and the large Start pill. Start creates the session and pushes the Focus Screen. Light haptic on Start.
+3. Start card: remembered Plan > Subject chip (opens the picker) and the large Start pill. Start creates the session and pushes the Focus Screen. Light haptic on Start.
 4. When a session is active the card becomes Session running, HH:MM:SS, Open (opens the Focus Screen).
 5. Today's sessions list and the empty state `No sessions yet today. Ready when you are.`
 
@@ -320,7 +342,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Full-screen: minimize (X or back), Project > Subject, ring (static for now), 64sp tabular timer, a line like `Started 8:00 AM · Paused 25m`, Pause or Resume and Stop pills at least 64 high, optional note field.
+1. Full-screen: minimize (X or back), Plan > Subject, ring (static for now), 64sp tabular timer, a line like `Started 8:00 AM · Paused 25m`, Pause or Resume and Stop pills at least 64 high, optional note field.
 2. Paused state: ring dimmed, label Paused, primary button Resume.
 3. Keep the screen awake with `wakelock_plus` while open, controlled by `keep_screen_on` (default on).
 4. Haptics: light on Start, Pause, Resume; medium on Stop.
@@ -339,7 +361,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Bar above the bottom nav on Log and Stats while a session is running or paused: project > subject and the time. Soft shadow.
+1. Bar above the bottom nav on Log and Stats while a session is running or paused: plan > subject and the time. Soft shadow.
 2. Tap opens the Focus Screen.
 
 **Done when**
@@ -361,7 +383,7 @@ These were resolved before the tickets were written. Both spec files already con
 **Tasks**
 
 1. Channel `study_timer`, low importance, no sound.
-2. RUNNING: ongoing notification with the chronometer on and `when = now - elapsedMs`; title `Studying: Project > Subject`; actions Pause and Stop.
+2. RUNNING: ongoing notification with the chronometer on and `when = now - elapsedMs`; title `Studying: Plan > Subject`; actions Pause and Stop.
 3. PAUSED: ongoing, no chronometer, text `Paused` and the elapsed time; actions Resume and Stop.
 4. Update it on every state change from the UI. Remove it on completion or discard.
 5. Tapping opens the Focus Screen when a session is active, otherwise Today.
@@ -405,7 +427,7 @@ These were resolved before the tickets were written. Both spec files already con
 **Tasks**
 
 1. List grouped by `studyDayOf(started_at)`, newest first. Day header shows the date and the day total.
-2. Row: color dot (subject display color), `Project > Subject`, `8:00 – 10:15 · 1h 40m` (first start to last end, active duration).
+2. Row: color dot (subject display color), `Plan > Subject`, `8:00 – 10:15 · 1h 40m` (first start to last end, active duration).
 3. Badges MANUAL and NEEDS REVIEW (S). A session with an open last segment, or an active one, shows a warning badge `Still running or missing end` and is not counted in the day total.
 4. FAB (+) goes to the manual add screen (T-22). Tapping a row opens Session Detail.
 5. Lazy loading for long histories. Filter chips are added in T-33.
@@ -457,7 +479,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Reuse the Session Detail screen with empty fields: project (default last used), optional subject, one segment with start and end, note.
+1. Reuse the Session Detail screen with empty fields: plan (default last used), optional subject, one segment with start and end, note.
 2. Save creates a COMPLETED session, source MANUAL, one segment.
 3. Overlap with another session or with an active session `[started_at, now]` gives E_OVERLAP. Future time gives E_FUTURE.
 
@@ -551,8 +573,8 @@ These were resolved before the tickets were written. Both spec files already con
 **Tasks**
 
 1. Range to instants with `studyDayRange`: Day is the selected study day, Week is 7 study days ending on the selected date, Month is the calendar month.
-2. Repository query: COMPLETED sessions with `started_at` in `[rangeStart, rangeEnd)` with segments, project and subject. Never query the whole table.
-3. Pure `StatsCalculator`: group by `studyDayOf`, total, session count, studied days, average per studied day, best day, longest session, per-day stack by project, project totals, subject totals per project with No subject for null.
+2. Repository query: COMPLETED sessions with `started_at` in `[rangeStart, rangeEnd)` with segments, plan and subject. Never query the whole table.
+3. Pure `StatsCalculator`: group by `studyDayOf`, total, session count, studied days, average per studied day, best day, longest session, per-day stack by plan, plan totals, subject totals per plan with No subject for null.
 
 **Done when**
 
@@ -568,7 +590,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 1. Segmented control Day, Week, Month with previous and next arrows and a date label. Selected date resets to today on a cold start.
 2. Summary cards: Day shows total and session count; Week shows Total, Daily average, Best day; Month shows the month total.
-3. Breakdown list Project then Subject with time and percentage bars. Tapping a project drills into its subjects, including a No subject bucket.
+3. Breakdown list Plan then Subject with time and percentage bars. Tapping a plan drills into its subjects, including a No subject bucket.
 4. Friendly empty states. Pending banner. Everything updates reactively after start, stop, edit and delete.
 
 **Done when**
@@ -583,7 +605,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. `fl_chart` stacked bar chart, one bar per study day, stacked by project color. Rounded bar tops, soft grid lines, tooltip on tap, Label 13sp axes.
+1. `fl_chart` stacked bar chart, one bar per study day, stacked by plan color. Rounded bar tops, soft grid lines, tooltip on tap, Label 13sp axes.
 2. Tapping a bar opens Day Detail.
 
 **Done when**
@@ -626,8 +648,8 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Library project cards show total time. Project Detail shows total, subject totals and a small 7-day sparkline. Subject Detail shows total and recent sessions.
-2. Subject Picker shows project totals.
+1. Library plan cards show total time. Plan Detail shows total, subject totals and a small 7-day sparkline. Subject Detail shows total and recent sessions.
+2. Subject Picker shows plan totals.
 3. All numbers come from the StatsCalculator providers.
 
 **Done when**
@@ -648,8 +670,8 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Log: chips All, Project, Subject and a date-range chip.
-2. Stats: filter by project or subject.
+1. Log: chips All, Plan, Subject and a date-range chip.
+2. Stats: filter by plan or subject.
 
 **Done when**
 
@@ -665,7 +687,7 @@ These were resolved before the tickets were written. Both spec files already con
 1. Day starts at: time picker (default 12:00 AM), hint `Sessions count toward the day they start.`, and a confirmation `This will regroup your existing history.` when changed.
 2. Theme System, Light, Dark applied immediately. Keep screen on during focus.
 3. Unfinished threshold (S), auto-stop hours (S, off by default), minimum session seconds (S).
-4. Manage Projects and Subjects opens the Library. About shows the app version (`package_info_plus`).
+4. Manage Plans and Subjects opens the Library. About shows the app version (`package_info_plus`).
 
 **Done when**
 
@@ -679,7 +701,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Columns exactly: `session_id, project, subject, started_at (ISO local), ended_at, duration_minutes, paused_minutes, note, source`. `paused_minutes` = (ended minus started) minus the active duration.
+1. Columns exactly: `session_id, plan, subject, started_at (ISO local), ended_at, duration_minutes, paused_minutes, note, source`. `paused_minutes` = (ended minus started) minus the active duration.
 2. Quote notes that contain commas, quotes or line breaks. Write UTF-8 with a BOM so Excel shows Bangla text correctly.
 3. Write to a temp file with `path_provider` and share it with `share_plus`.
 4. This is an export, not a backup: there is no import in the MVP.
@@ -695,7 +717,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Three steps: welcome; create a project and its first subject (skip allowed); day start time picker (default 12:00 AM, with the hint about late-night study).
+1. Three steps: welcome; create a plan and its first subject (skip allowed); day start time picker (default 12:00 AM, with the hint about late-night study).
 2. Set `onboarding_done` and redirect to Today. Show only on first launch. General exists regardless.
 
 **Done when**

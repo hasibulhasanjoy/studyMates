@@ -3,12 +3,11 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
-class $ProjectsTable extends Projects
-    with TableInfo<$ProjectsTable, ProjectRow> {
+class $PlansTable extends Plans with TableInfo<$PlansTable, PlanRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $ProjectsTable(this.attachedDatabase, [this._alias]);
+  $PlansTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -112,10 +111,10 @@ class $ProjectsTable extends Projects
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'projects';
+  static const String $name = 'plans';
   @override
   VerificationContext validateIntegrity(
-    Insertable<ProjectRow> instance, {
+    Insertable<PlanRow> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -183,9 +182,9 @@ class $ProjectsTable extends Projects
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  ProjectRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PlanRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ProjectRow(
+    return PlanRow(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -222,12 +221,12 @@ class $ProjectsTable extends Projects
   }
 
   @override
-  $ProjectsTable createAlias(String alias) {
-    return $ProjectsTable(attachedDatabase, alias);
+  $PlansTable createAlias(String alias) {
+    return $PlansTable(attachedDatabase, alias);
   }
 }
 
-class ProjectRow extends DataClass implements Insertable<ProjectRow> {
+class PlanRow extends DataClass implements Insertable<PlanRow> {
   final String id;
   final String name;
   final int color;
@@ -236,7 +235,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   final bool isDefault;
   final int createdAt;
   final int updatedAt;
-  const ProjectRow({
+  const PlanRow({
     required this.id,
     required this.name,
     required this.color,
@@ -260,8 +259,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     return map;
   }
 
-  ProjectsCompanion toCompanion(bool nullToAbsent) {
-    return ProjectsCompanion(
+  PlansCompanion toCompanion(bool nullToAbsent) {
+    return PlansCompanion(
       id: Value(id),
       name: Value(name),
       color: Value(color),
@@ -273,12 +272,12 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     );
   }
 
-  factory ProjectRow.fromJson(
+  factory PlanRow.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ProjectRow(
+    return PlanRow(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<int>(json['color']),
@@ -304,7 +303,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     };
   }
 
-  ProjectRow copyWith({
+  PlanRow copyWith({
     String? id,
     String? name,
     int? color,
@@ -313,7 +312,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     bool? isDefault,
     int? createdAt,
     int? updatedAt,
-  }) => ProjectRow(
+  }) => PlanRow(
     id: id ?? this.id,
     name: name ?? this.name,
     color: color ?? this.color,
@@ -323,8 +322,8 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
-  ProjectRow copyWithCompanion(ProjectsCompanion data) {
-    return ProjectRow(
+  PlanRow copyWithCompanion(PlansCompanion data) {
+    return PlanRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
@@ -340,7 +339,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
 
   @override
   String toString() {
-    return (StringBuffer('ProjectRow(')
+    return (StringBuffer('PlanRow(')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
@@ -367,7 +366,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is ProjectRow &&
+      (other is PlanRow &&
           other.id == this.id &&
           other.name == this.name &&
           other.color == this.color &&
@@ -378,7 +377,7 @@ class ProjectRow extends DataClass implements Insertable<ProjectRow> {
           other.updatedAt == this.updatedAt);
 }
 
-class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
+class PlansCompanion extends UpdateCompanion<PlanRow> {
   final Value<String> id;
   final Value<String> name;
   final Value<int> color;
@@ -388,7 +387,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
-  const ProjectsCompanion({
+  const PlansCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
@@ -399,7 +398,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
-  ProjectsCompanion.insert({
+  PlansCompanion.insert({
     required String id,
     required String name,
     required int color,
@@ -415,7 +414,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
        icon = Value(icon),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
-  static Insertable<ProjectRow> custom({
+  static Insertable<PlanRow> custom({
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? color,
@@ -439,7 +438,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     });
   }
 
-  ProjectsCompanion copyWith({
+  PlansCompanion copyWith({
     Value<String>? id,
     Value<String>? name,
     Value<int>? color,
@@ -450,7 +449,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
-    return ProjectsCompanion(
+    return PlansCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       color: color ?? this.color,
@@ -498,7 +497,7 @@ class ProjectsCompanion extends UpdateCompanion<ProjectRow> {
 
   @override
   String toString() {
-    return (StringBuffer('ProjectsCompanion(')
+    return (StringBuffer('PlansCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
@@ -528,18 +527,16 @@ class $SubjectsTable extends Subjects
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _projectIdMeta = const VerificationMeta(
-    'projectId',
-  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
   @override
-  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
-    'project_id',
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES projects (id) ON DELETE RESTRICT',
+      'REFERENCES plans (id) ON DELETE RESTRICT',
     ),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
@@ -600,7 +597,7 @@ class $SubjectsTable extends Subjects
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    projectId,
+    planId,
     name,
     color,
     isArchived,
@@ -624,13 +621,13 @@ class $SubjectsTable extends Subjects
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('project_id')) {
+    if (data.containsKey('plan_id')) {
       context.handle(
-        _projectIdMeta,
-        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_projectIdMeta);
+      context.missing(_planIdMeta);
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -681,9 +678,9 @@ class $SubjectsTable extends Subjects
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      projectId: attachedDatabase.typeMapping.read(
+      planId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}project_id'],
+        data['${effectivePrefix}plan_id'],
       )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -716,7 +713,7 @@ class $SubjectsTable extends Subjects
 
 class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   final String id;
-  final String projectId;
+  final String planId;
   final String name;
   final int? color;
   final bool isArchived;
@@ -724,7 +721,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   final int updatedAt;
   const SubjectRow({
     required this.id,
-    required this.projectId,
+    required this.planId,
     required this.name,
     this.color,
     required this.isArchived,
@@ -735,7 +732,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['project_id'] = Variable<String>(projectId);
+    map['plan_id'] = Variable<String>(planId);
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || color != null) {
       map['color'] = Variable<int>(color);
@@ -749,7 +746,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   SubjectsCompanion toCompanion(bool nullToAbsent) {
     return SubjectsCompanion(
       id: Value(id),
-      projectId: Value(projectId),
+      planId: Value(planId),
       name: Value(name),
       color: color == null && nullToAbsent
           ? const Value.absent()
@@ -767,7 +764,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SubjectRow(
       id: serializer.fromJson<String>(json['id']),
-      projectId: serializer.fromJson<String>(json['projectId']),
+      planId: serializer.fromJson<String>(json['planId']),
       name: serializer.fromJson<String>(json['name']),
       color: serializer.fromJson<int?>(json['color']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
@@ -780,7 +777,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'projectId': serializer.toJson<String>(projectId),
+      'planId': serializer.toJson<String>(planId),
       'name': serializer.toJson<String>(name),
       'color': serializer.toJson<int?>(color),
       'isArchived': serializer.toJson<bool>(isArchived),
@@ -791,7 +788,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
 
   SubjectRow copyWith({
     String? id,
-    String? projectId,
+    String? planId,
     String? name,
     Value<int?> color = const Value.absent(),
     bool? isArchived,
@@ -799,7 +796,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
     int? updatedAt,
   }) => SubjectRow(
     id: id ?? this.id,
-    projectId: projectId ?? this.projectId,
+    planId: planId ?? this.planId,
     name: name ?? this.name,
     color: color.present ? color.value : this.color,
     isArchived: isArchived ?? this.isArchived,
@@ -809,7 +806,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   SubjectRow copyWithCompanion(SubjectsCompanion data) {
     return SubjectRow(
       id: data.id.present ? data.id.value : this.id,
-      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      planId: data.planId.present ? data.planId.value : this.planId,
       name: data.name.present ? data.name.value : this.name,
       color: data.color.present ? data.color.value : this.color,
       isArchived: data.isArchived.present
@@ -824,7 +821,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
   String toString() {
     return (StringBuffer('SubjectRow(')
           ..write('id: $id, ')
-          ..write('projectId: $projectId, ')
+          ..write('planId: $planId, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
           ..write('isArchived: $isArchived, ')
@@ -836,13 +833,13 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
 
   @override
   int get hashCode =>
-      Object.hash(id, projectId, name, color, isArchived, createdAt, updatedAt);
+      Object.hash(id, planId, name, color, isArchived, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SubjectRow &&
           other.id == this.id &&
-          other.projectId == this.projectId &&
+          other.planId == this.planId &&
           other.name == this.name &&
           other.color == this.color &&
           other.isArchived == this.isArchived &&
@@ -852,7 +849,7 @@ class SubjectRow extends DataClass implements Insertable<SubjectRow> {
 
 class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   final Value<String> id;
-  final Value<String> projectId;
+  final Value<String> planId;
   final Value<String> name;
   final Value<int?> color;
   final Value<bool> isArchived;
@@ -861,7 +858,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   final Value<int> rowid;
   const SubjectsCompanion({
     this.id = const Value.absent(),
-    this.projectId = const Value.absent(),
+    this.planId = const Value.absent(),
     this.name = const Value.absent(),
     this.color = const Value.absent(),
     this.isArchived = const Value.absent(),
@@ -871,7 +868,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   });
   SubjectsCompanion.insert({
     required String id,
-    required String projectId,
+    required String planId,
     required String name,
     this.color = const Value.absent(),
     this.isArchived = const Value.absent(),
@@ -879,13 +876,13 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       projectId = Value(projectId),
+       planId = Value(planId),
        name = Value(name),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<SubjectRow> custom({
     Expression<String>? id,
-    Expression<String>? projectId,
+    Expression<String>? planId,
     Expression<String>? name,
     Expression<int>? color,
     Expression<bool>? isArchived,
@@ -895,7 +892,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (projectId != null) 'project_id': projectId,
+      if (planId != null) 'plan_id': planId,
       if (name != null) 'name': name,
       if (color != null) 'color': color,
       if (isArchived != null) 'is_archived': isArchived,
@@ -907,7 +904,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
 
   SubjectsCompanion copyWith({
     Value<String>? id,
-    Value<String>? projectId,
+    Value<String>? planId,
     Value<String>? name,
     Value<int?>? color,
     Value<bool>? isArchived,
@@ -917,7 +914,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   }) {
     return SubjectsCompanion(
       id: id ?? this.id,
-      projectId: projectId ?? this.projectId,
+      planId: planId ?? this.planId,
       name: name ?? this.name,
       color: color ?? this.color,
       isArchived: isArchived ?? this.isArchived,
@@ -933,8 +930,8 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (projectId.present) {
-      map['project_id'] = Variable<String>(projectId.value);
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -961,7 +958,7 @@ class SubjectsCompanion extends UpdateCompanion<SubjectRow> {
   String toString() {
     return (StringBuffer('SubjectsCompanion(')
           ..write('id: $id, ')
-          ..write('projectId: $projectId, ')
+          ..write('planId: $planId, ')
           ..write('name: $name, ')
           ..write('color: $color, ')
           ..write('isArchived: $isArchived, ')
@@ -988,18 +985,16 @@ class $SessionsTable extends Sessions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _projectIdMeta = const VerificationMeta(
-    'projectId',
-  );
+  static const VerificationMeta _planIdMeta = const VerificationMeta('planId');
   @override
-  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
-    'project_id',
+  late final GeneratedColumn<String> planId = GeneratedColumn<String>(
+    'plan_id',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES projects (id) ON DELETE RESTRICT',
+      'REFERENCES plans (id) ON DELETE RESTRICT',
     ),
   );
   static const VerificationMeta _subjectIdMeta = const VerificationMeta(
@@ -1105,7 +1100,7 @@ class $SessionsTable extends Sessions
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    projectId,
+    planId,
     subjectId,
     startedAt,
     endedAt,
@@ -1133,13 +1128,13 @@ class $SessionsTable extends Sessions
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('project_id')) {
+    if (data.containsKey('plan_id')) {
       context.handle(
-        _projectIdMeta,
-        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+        _planIdMeta,
+        planId.isAcceptableOrUnknown(data['plan_id']!, _planIdMeta),
       );
     } else if (isInserting) {
-      context.missing(_projectIdMeta);
+      context.missing(_planIdMeta);
     }
     if (data.containsKey('subject_id')) {
       context.handle(
@@ -1205,9 +1200,9 @@ class $SessionsTable extends Sessions
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      projectId: attachedDatabase.typeMapping.read(
+      planId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}project_id'],
+        data['${effectivePrefix}plan_id'],
       )!,
       subjectId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1265,7 +1260,7 @@ class $SessionsTable extends Sessions
 
 class SessionRow extends DataClass implements Insertable<SessionRow> {
   final String id;
-  final String projectId;
+  final String planId;
   final String? subjectId;
   final int startedAt;
   final int? endedAt;
@@ -1277,7 +1272,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   final int updatedAt;
   const SessionRow({
     required this.id,
-    required this.projectId,
+    required this.planId,
     this.subjectId,
     required this.startedAt,
     this.endedAt,
@@ -1292,7 +1287,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['project_id'] = Variable<String>(projectId);
+    map['plan_id'] = Variable<String>(planId);
     if (!nullToAbsent || subjectId != null) {
       map['subject_id'] = Variable<String>(subjectId);
     }
@@ -1322,7 +1317,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   SessionsCompanion toCompanion(bool nullToAbsent) {
     return SessionsCompanion(
       id: Value(id),
-      projectId: Value(projectId),
+      planId: Value(planId),
       subjectId: subjectId == null && nullToAbsent
           ? const Value.absent()
           : Value(subjectId),
@@ -1346,7 +1341,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SessionRow(
       id: serializer.fromJson<String>(json['id']),
-      projectId: serializer.fromJson<String>(json['projectId']),
+      planId: serializer.fromJson<String>(json['planId']),
       subjectId: serializer.fromJson<String?>(json['subjectId']),
       startedAt: serializer.fromJson<int>(json['startedAt']),
       endedAt: serializer.fromJson<int?>(json['endedAt']),
@@ -1363,7 +1358,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'projectId': serializer.toJson<String>(projectId),
+      'planId': serializer.toJson<String>(planId),
       'subjectId': serializer.toJson<String?>(subjectId),
       'startedAt': serializer.toJson<int>(startedAt),
       'endedAt': serializer.toJson<int?>(endedAt),
@@ -1378,7 +1373,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
 
   SessionRow copyWith({
     String? id,
-    String? projectId,
+    String? planId,
     Value<String?> subjectId = const Value.absent(),
     int? startedAt,
     Value<int?> endedAt = const Value.absent(),
@@ -1390,7 +1385,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
     int? updatedAt,
   }) => SessionRow(
     id: id ?? this.id,
-    projectId: projectId ?? this.projectId,
+    planId: planId ?? this.planId,
     subjectId: subjectId.present ? subjectId.value : this.subjectId,
     startedAt: startedAt ?? this.startedAt,
     endedAt: endedAt.present ? endedAt.value : this.endedAt,
@@ -1404,7 +1399,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   SessionRow copyWithCompanion(SessionsCompanion data) {
     return SessionRow(
       id: data.id.present ? data.id.value : this.id,
-      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      planId: data.planId.present ? data.planId.value : this.planId,
       subjectId: data.subjectId.present ? data.subjectId.value : this.subjectId,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
       endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
@@ -1423,7 +1418,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   String toString() {
     return (StringBuffer('SessionRow(')
           ..write('id: $id, ')
-          ..write('projectId: $projectId, ')
+          ..write('planId: $planId, ')
           ..write('subjectId: $subjectId, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
@@ -1440,7 +1435,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
   @override
   int get hashCode => Object.hash(
     id,
-    projectId,
+    planId,
     subjectId,
     startedAt,
     endedAt,
@@ -1456,7 +1451,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
       identical(this, other) ||
       (other is SessionRow &&
           other.id == this.id &&
-          other.projectId == this.projectId &&
+          other.planId == this.planId &&
           other.subjectId == this.subjectId &&
           other.startedAt == this.startedAt &&
           other.endedAt == this.endedAt &&
@@ -1470,7 +1465,7 @@ class SessionRow extends DataClass implements Insertable<SessionRow> {
 
 class SessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<String> id;
-  final Value<String> projectId;
+  final Value<String> planId;
   final Value<String?> subjectId;
   final Value<int> startedAt;
   final Value<int?> endedAt;
@@ -1483,7 +1478,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
   final Value<int> rowid;
   const SessionsCompanion({
     this.id = const Value.absent(),
-    this.projectId = const Value.absent(),
+    this.planId = const Value.absent(),
     this.subjectId = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.endedAt = const Value.absent(),
@@ -1497,7 +1492,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
   });
   SessionsCompanion.insert({
     required String id,
-    required String projectId,
+    required String planId,
     this.subjectId = const Value.absent(),
     required int startedAt,
     this.endedAt = const Value.absent(),
@@ -1509,7 +1504,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       projectId = Value(projectId),
+       planId = Value(planId),
        startedAt = Value(startedAt),
        status = Value(status),
        source = Value(source),
@@ -1517,7 +1512,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
        updatedAt = Value(updatedAt);
   static Insertable<SessionRow> custom({
     Expression<String>? id,
-    Expression<String>? projectId,
+    Expression<String>? planId,
     Expression<String>? subjectId,
     Expression<int>? startedAt,
     Expression<int>? endedAt,
@@ -1531,7 +1526,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (projectId != null) 'project_id': projectId,
+      if (planId != null) 'plan_id': planId,
       if (subjectId != null) 'subject_id': subjectId,
       if (startedAt != null) 'started_at': startedAt,
       if (endedAt != null) 'ended_at': endedAt,
@@ -1547,7 +1542,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
 
   SessionsCompanion copyWith({
     Value<String>? id,
-    Value<String>? projectId,
+    Value<String>? planId,
     Value<String?>? subjectId,
     Value<int>? startedAt,
     Value<int?>? endedAt,
@@ -1561,7 +1556,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
   }) {
     return SessionsCompanion(
       id: id ?? this.id,
-      projectId: projectId ?? this.projectId,
+      planId: planId ?? this.planId,
       subjectId: subjectId ?? this.subjectId,
       startedAt: startedAt ?? this.startedAt,
       endedAt: endedAt ?? this.endedAt,
@@ -1581,8 +1576,8 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (projectId.present) {
-      map['project_id'] = Variable<String>(projectId.value);
+    if (planId.present) {
+      map['plan_id'] = Variable<String>(planId.value);
     }
     if (subjectId.present) {
       map['subject_id'] = Variable<String>(subjectId.value);
@@ -1625,7 +1620,7 @@ class SessionsCompanion extends UpdateCompanion<SessionRow> {
   String toString() {
     return (StringBuffer('SessionsCompanion(')
           ..write('id: $id, ')
-          ..write('projectId: $projectId, ')
+          ..write('planId: $planId, ')
           ..write('subjectId: $subjectId, ')
           ..write('startedAt: $startedAt, ')
           ..write('endedAt: $endedAt, ')
@@ -2368,20 +2363,20 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
-  late final $ProjectsTable projects = $ProjectsTable(this);
+  late final $PlansTable plans = $PlansTable(this);
   late final $SubjectsTable subjects = $SubjectsTable(this);
   late final $SessionsTable sessions = $SessionsTable(this);
   late final $SessionSegmentsTable sessionSegments = $SessionSegmentsTable(
     this,
   );
   late final $SettingsTable settings = $SettingsTable(this);
-  late final Index idxProjectsNameLowerUnique = Index(
-    'idx_projects_name_lower_unique',
-    'CREATE UNIQUE INDEX idx_projects_name_lower_unique ON projects (lower(name))',
+  late final Index idxPlansNameLowerUnique = Index(
+    'idx_plans_name_lower_unique',
+    'CREATE UNIQUE INDEX idx_plans_name_lower_unique ON plans (lower(name))',
   );
-  late final Index idxSubjectsProjectNameLowerUnique = Index(
-    'idx_subjects_project_name_lower_unique',
-    'CREATE UNIQUE INDEX idx_subjects_project_name_lower_unique ON subjects (project_id, lower(name))',
+  late final Index idxSubjectsPlanNameLowerUnique = Index(
+    'idx_subjects_plan_name_lower_unique',
+    'CREATE UNIQUE INDEX idx_subjects_plan_name_lower_unique ON subjects (plan_id, lower(name))',
   );
   late final Index idxSessionsStartedAt = Index(
     'idx_sessions_started_at',
@@ -2404,13 +2399,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
-    projects,
+    plans,
     subjects,
     sessions,
     sessionSegments,
     settings,
-    idxProjectsNameLowerUnique,
-    idxSubjectsProjectNameLowerUnique,
+    idxPlansNameLowerUnique,
+    idxSubjectsPlanNameLowerUnique,
     idxSessionsStartedAt,
     idxSessionsStatus,
     idxSessionSegmentsSessionStart,
@@ -2428,7 +2423,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ]);
 }
 
-typedef $$ProjectsTableCreateCompanionBuilder = ProjectsCompanion Function({
+typedef $$PlansTableCreateCompanionBuilder = PlansCompanion Function({
   required String id,
   required String name,
   required int color,
@@ -2439,7 +2434,7 @@ typedef $$ProjectsTableCreateCompanionBuilder = ProjectsCompanion Function({
   required int updatedAt,
   Value<int> rowid,
 });
-typedef $$ProjectsTableUpdateCompanionBuilder = ProjectsCompanion Function({
+typedef $$PlansTableUpdateCompanionBuilder = PlansCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<int> color,
@@ -2451,21 +2446,21 @@ typedef $$ProjectsTableUpdateCompanionBuilder = ProjectsCompanion Function({
   Value<int> rowid,
 });
 
-final class $$ProjectsTableReferences
-    extends BaseReferences<_$AppDatabase, $ProjectsTable, ProjectRow> {
-  $$ProjectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+final class $$PlansTableReferences
+    extends BaseReferences<_$AppDatabase, $PlansTable, PlanRow> {
+  $$PlansTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static MultiTypedResultKey<$SubjectsTable, List<SubjectRow>>
   _subjectsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.subjects,
-    aliasName: 'projects__id__subjects__project_id',
+    aliasName: 'plans__id__subjects__plan_id',
   );
 
   $$SubjectsTableProcessedTableManager get subjectsRefs {
     final manager = $$SubjectsTableTableManager(
       $_db,
       $_db.subjects,
-    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_subjectsRefsTable($_db));
     return ProcessedTableManager(
@@ -2476,14 +2471,14 @@ final class $$ProjectsTableReferences
   static MultiTypedResultKey<$SessionsTable, List<SessionRow>>
   _sessionsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.sessions,
-    aliasName: 'projects__id__sessions__project_id',
+    aliasName: 'plans__id__sessions__plan_id',
   );
 
   $$SessionsTableProcessedTableManager get sessionsRefs {
     final manager = $$SessionsTableTableManager(
       $_db,
       $_db.sessions,
-    ).filter((f) => f.projectId.id.sqlEquals($_itemColumn<String>('id')!));
+    ).filter((f) => f.planId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_sessionsRefsTable($_db));
     return ProcessedTableManager(
@@ -2492,9 +2487,8 @@ final class $$ProjectsTableReferences
   }
 }
 
-class $$ProjectsTableFilterComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableFilterComposer({
+class $$PlansTableFilterComposer extends Composer<_$AppDatabase, $PlansTable> {
+  $$PlansTableFilterComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2548,7 +2542,7 @@ class $$ProjectsTableFilterComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.subjects,
-      getReferencedColumn: (t) => t.projectId,
+      getReferencedColumn: (t) => t.planId,
       builder:
           (
             joinBuilder, {
@@ -2573,7 +2567,7 @@ class $$ProjectsTableFilterComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.sessions,
-      getReferencedColumn: (t) => t.projectId,
+      getReferencedColumn: (t) => t.planId,
       builder:
           (
             joinBuilder, {
@@ -2592,9 +2586,9 @@ class $$ProjectsTableFilterComposer
   }
 }
 
-class $$ProjectsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableOrderingComposer({
+class $$PlansTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlansTable> {
+  $$PlansTableOrderingComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2642,9 +2636,9 @@ class $$ProjectsTableOrderingComposer
   );
 }
 
-class $$ProjectsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ProjectsTable> {
-  $$ProjectsTableAnnotationComposer({
+class $$PlansTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlansTable> {
+  $$PlansTableAnnotationComposer({
     required super.$db,
     required super.$table,
     super.joinBuilder,
@@ -2684,7 +2678,7 @@ class $$ProjectsTableAnnotationComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.subjects,
-      getReferencedColumn: (t) => t.projectId,
+      getReferencedColumn: (t) => t.planId,
       builder:
           (
             joinBuilder, {
@@ -2709,7 +2703,7 @@ class $$ProjectsTableAnnotationComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.sessions,
-      getReferencedColumn: (t) => t.projectId,
+      getReferencedColumn: (t) => t.planId,
       builder:
           (
             joinBuilder, {
@@ -2728,32 +2722,32 @@ class $$ProjectsTableAnnotationComposer
   }
 }
 
-class $$ProjectsTableTableManager
+class $$PlansTableTableManager
     extends
         RootTableManager<
           _$AppDatabase,
-          $ProjectsTable,
-          ProjectRow,
-          $$ProjectsTableFilterComposer,
-          $$ProjectsTableOrderingComposer,
-          $$ProjectsTableAnnotationComposer,
-          $$ProjectsTableCreateCompanionBuilder,
-          $$ProjectsTableUpdateCompanionBuilder,
-          (ProjectRow, $$ProjectsTableReferences),
-          ProjectRow,
+          $PlansTable,
+          PlanRow,
+          $$PlansTableFilterComposer,
+          $$PlansTableOrderingComposer,
+          $$PlansTableAnnotationComposer,
+          $$PlansTableCreateCompanionBuilder,
+          $$PlansTableUpdateCompanionBuilder,
+          (PlanRow, $$PlansTableReferences),
+          PlanRow,
           PrefetchHooks Function({bool subjectsRefs, bool sessionsRefs})
         > {
-  $$ProjectsTableTableManager(_$AppDatabase db, $ProjectsTable table)
+  $$PlansTableTableManager(_$AppDatabase db, $PlansTable table)
     : super(
         TableManagerState(
           db: db,
           table: table,
           createFilteringComposer: () =>
-              $$ProjectsTableFilterComposer($db: db, $table: table),
+              $$PlansTableFilterComposer($db: db, $table: table),
           createOrderingComposer: () =>
-              $$ProjectsTableOrderingComposer($db: db, $table: table),
+              $$PlansTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
-              $$ProjectsTableAnnotationComposer($db: db, $table: table),
+              $$PlansTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
@@ -2765,7 +2759,7 @@ class $$ProjectsTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => ProjectsCompanion(
+              }) => PlansCompanion(
                 id: id,
                 name: name,
                 color: color,
@@ -2787,7 +2781,7 @@ class $$ProjectsTableTableManager
                 required int createdAt,
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
-              }) => ProjectsCompanion.insert(
+              }) => PlansCompanion.insert(
                 id: id,
                 name: name,
                 color: color,
@@ -2801,8 +2795,8 @@ class $$ProjectsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$ProjectsTable, ProjectRow>(table),
-                  $$ProjectsTableReferences(db, table, e),
+                  e.readTable<$PlansTable, PlanRow>(table),
+                  $$PlansTableReferences(db, table, e),
                 ),
               )
               .toList(),
@@ -2819,42 +2813,42 @@ class $$ProjectsTableTableManager
                     return [
                       if (subjectsRefs)
                         await $_getPrefetchedDataByColumns<
-                          ProjectRow,
-                          $ProjectsTable,
+                          PlanRow,
+                          $PlansTable,
                           SubjectRow,
                           $SubjectsTable
                         >(
                           currentTable: table,
-                          referencedTable: $$ProjectsTableReferences
+                          referencedTable: $$PlansTableReferences
                               ._subjectsRefsTable(db),
                           managerFromTypedResult: (p0) =>
-                              $$ProjectsTableReferences(
+                              $$PlansTableReferences(
                                 db,
                                 table,
                                 p0,
                               ).subjectsRefs,
                           currentColumn: 'id',
-                          referencedColumn: 'project_id',
+                          referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
                       if (sessionsRefs)
                         await $_getPrefetchedDataByColumns<
-                          ProjectRow,
-                          $ProjectsTable,
+                          PlanRow,
+                          $PlansTable,
                           SessionRow,
                           $SessionsTable
                         >(
                           currentTable: table,
-                          referencedTable: $$ProjectsTableReferences
+                          referencedTable: $$PlansTableReferences
                               ._sessionsRefsTable(db),
                           managerFromTypedResult: (p0) =>
-                              $$ProjectsTableReferences(
+                              $$PlansTableReferences(
                                 db,
                                 table,
                                 p0,
                               ).sessionsRefs,
                           currentColumn: 'id',
-                          referencedColumn: 'project_id',
+                          referencedColumn: 'plan_id',
                           typedResults: items,
                         ),
                     ];
@@ -2865,23 +2859,23 @@ class $$ProjectsTableTableManager
       );
 }
 
-typedef $$ProjectsTableProcessedTableManager =
+typedef $$PlansTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
-      $ProjectsTable,
-      ProjectRow,
-      $$ProjectsTableFilterComposer,
-      $$ProjectsTableOrderingComposer,
-      $$ProjectsTableAnnotationComposer,
-      $$ProjectsTableCreateCompanionBuilder,
-      $$ProjectsTableUpdateCompanionBuilder,
-      (ProjectRow, $$ProjectsTableReferences),
-      ProjectRow,
+      $PlansTable,
+      PlanRow,
+      $$PlansTableFilterComposer,
+      $$PlansTableOrderingComposer,
+      $$PlansTableAnnotationComposer,
+      $$PlansTableCreateCompanionBuilder,
+      $$PlansTableUpdateCompanionBuilder,
+      (PlanRow, $$PlansTableReferences),
+      PlanRow,
       PrefetchHooks Function({bool subjectsRefs, bool sessionsRefs})
     >;
 typedef $$SubjectsTableCreateCompanionBuilder = SubjectsCompanion Function({
   required String id,
-  required String projectId,
+  required String planId,
   required String name,
   Value<int?> color,
   Value<bool> isArchived,
@@ -2891,7 +2885,7 @@ typedef $$SubjectsTableCreateCompanionBuilder = SubjectsCompanion Function({
 });
 typedef $$SubjectsTableUpdateCompanionBuilder = SubjectsCompanion Function({
   Value<String> id,
-  Value<String> projectId,
+  Value<String> planId,
   Value<String> name,
   Value<int?> color,
   Value<bool> isArchived,
@@ -2904,17 +2898,17 @@ final class $$SubjectsTableReferences
     extends BaseReferences<_$AppDatabase, $SubjectsTable, SubjectRow> {
   $$SubjectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
-      db.projects.createAlias('subjects__project_id__projects__id');
+  static $PlansTable _planIdTable(_$AppDatabase db) =>
+      db.plans.createAlias('subjects__plan_id__plans__id');
 
-  $$ProjectsTableProcessedTableManager get projectId {
-    final $_column = $_itemColumn<String>('project_id')!;
+  $$PlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
 
-    final manager = $$ProjectsTableTableManager(
+    final manager = $$PlansTableTableManager(
       $_db,
-      $_db.projects,
+      $_db.plans,
     ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -2979,20 +2973,20 @@ class $$SubjectsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$ProjectsTableFilterComposer get projectId {
-    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+  $$PlansTableFilterComposer get planId {
+    final $$PlansTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableFilterComposer(
+          }) => $$PlansTableFilterComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3067,20 +3061,20 @@ class $$SubjectsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$ProjectsTableOrderingComposer get projectId {
-    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+  $$PlansTableOrderingComposer get planId {
+    final $$PlansTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableOrderingComposer(
+          }) => $$PlansTableOrderingComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3120,20 +3114,20 @@ class $$SubjectsTableAnnotationComposer
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  $$ProjectsTableAnnotationComposer get projectId {
-    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+  $$PlansTableAnnotationComposer get planId {
+    final $$PlansTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableAnnotationComposer(
+          }) => $$PlansTableAnnotationComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3182,7 +3176,7 @@ class $$SubjectsTableTableManager
           $$SubjectsTableUpdateCompanionBuilder,
           (SubjectRow, $$SubjectsTableReferences),
           SubjectRow,
-          PrefetchHooks Function({bool projectId, bool sessionsRefs})
+          PrefetchHooks Function({bool planId, bool sessionsRefs})
         > {
   $$SubjectsTableTableManager(_$AppDatabase db, $SubjectsTable table)
     : super(
@@ -3198,7 +3192,7 @@ class $$SubjectsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> projectId = const Value.absent(),
+                Value<String> planId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int?> color = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
@@ -3207,7 +3201,7 @@ class $$SubjectsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SubjectsCompanion(
                 id: id,
-                projectId: projectId,
+                planId: planId,
                 name: name,
                 color: color,
                 isArchived: isArchived,
@@ -3218,7 +3212,7 @@ class $$SubjectsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
-                required String projectId,
+                required String planId,
                 required String name,
                 Value<int?> color = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
@@ -3227,7 +3221,7 @@ class $$SubjectsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SubjectsCompanion.insert(
                 id: id,
-                projectId: projectId,
+                planId: planId,
                 name: name,
                 color: color,
                 isArchived: isArchived,
@@ -3243,7 +3237,7 @@ class $$SubjectsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({projectId = false, sessionsRefs = false}) {
+          prefetchHooksCallback: ({planId = false, sessionsRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (sessionsRefs) db.sessions],
@@ -3263,14 +3257,15 @@ class $$SubjectsTableTableManager
                       dynamic
                     >
                   >(state) {
-                    if (projectId) {
+                    if (planId) {
                       state = state.withJoin(
                         currentTable: table,
-                        currentColumn: table.projectId,
-                        referencedTable: $$SubjectsTableReferences
-                            ._projectIdTable(db),
+                        currentColumn: table.planId,
+                        referencedTable: $$SubjectsTableReferences._planIdTable(
+                          db,
+                        ),
                         referencedColumn: $$SubjectsTableReferences
-                            ._projectIdTable(db)
+                            ._planIdTable(db)
                             .id,
                       ) as T;
                     }
@@ -3315,11 +3310,11 @@ typedef $$SubjectsTableProcessedTableManager =
       $$SubjectsTableUpdateCompanionBuilder,
       (SubjectRow, $$SubjectsTableReferences),
       SubjectRow,
-      PrefetchHooks Function({bool projectId, bool sessionsRefs})
+      PrefetchHooks Function({bool planId, bool sessionsRefs})
     >;
 typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   required String id,
-  required String projectId,
+  required String planId,
   Value<String?> subjectId,
   required int startedAt,
   Value<int?> endedAt,
@@ -3333,7 +3328,7 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<String> id,
-  Value<String> projectId,
+  Value<String> planId,
   Value<String?> subjectId,
   Value<int> startedAt,
   Value<int?> endedAt,
@@ -3350,17 +3345,17 @@ final class $$SessionsTableReferences
     extends BaseReferences<_$AppDatabase, $SessionsTable, SessionRow> {
   $$SessionsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ProjectsTable _projectIdTable(_$AppDatabase db) =>
-      db.projects.createAlias('sessions__project_id__projects__id');
+  static $PlansTable _planIdTable(_$AppDatabase db) =>
+      db.plans.createAlias('sessions__plan_id__plans__id');
 
-  $$ProjectsTableProcessedTableManager get projectId {
-    final $_column = $_itemColumn<String>('project_id')!;
+  $$PlansTableProcessedTableManager get planId {
+    final $_column = $_itemColumn<String>('plan_id')!;
 
-    final manager = $$ProjectsTableTableManager(
+    final manager = $$PlansTableTableManager(
       $_db,
-      $_db.projects,
+      $_db.plans,
     ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_projectIdTable($_db));
+    final item = $_typedResult.readTableOrNull(_planIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -3461,20 +3456,20 @@ class $$SessionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$ProjectsTableFilterComposer get projectId {
-    final $$ProjectsTableFilterComposer composer = $composerBuilder(
+  $$PlansTableFilterComposer get planId {
+    final $$PlansTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableFilterComposer(
+          }) => $$PlansTableFilterComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3587,20 +3582,20 @@ class $$SessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$ProjectsTableOrderingComposer get projectId {
-    final $$ProjectsTableOrderingComposer composer = $composerBuilder(
+  $$PlansTableOrderingComposer get planId {
+    final $$PlansTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableOrderingComposer(
+          }) => $$PlansTableOrderingComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3672,20 +3667,20 @@ class $$SessionsTableAnnotationComposer
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
-  $$ProjectsTableAnnotationComposer get projectId {
-    final $$ProjectsTableAnnotationComposer composer = $composerBuilder(
+  $$PlansTableAnnotationComposer get planId {
+    final $$PlansTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.projectId,
-      referencedTable: $db.projects,
+      getCurrentColumn: (t) => t.planId,
+      referencedTable: $db.plans,
       getReferencedColumn: (t) => t.id,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ProjectsTableAnnotationComposer(
+          }) => $$PlansTableAnnotationComposer(
             $db: $db,
-            $table: $db.projects,
+            $table: $db.plans,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3758,7 +3753,7 @@ class $$SessionsTableTableManager
           (SessionRow, $$SessionsTableReferences),
           SessionRow,
           PrefetchHooks Function({
-            bool projectId,
+            bool planId,
             bool subjectId,
             bool sessionSegmentsRefs,
           })
@@ -3777,7 +3772,7 @@ class $$SessionsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> projectId = const Value.absent(),
+                Value<String> planId = const Value.absent(),
                 Value<String?> subjectId = const Value.absent(),
                 Value<int> startedAt = const Value.absent(),
                 Value<int?> endedAt = const Value.absent(),
@@ -3790,7 +3785,7 @@ class $$SessionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion(
                 id: id,
-                projectId: projectId,
+                planId: planId,
                 subjectId: subjectId,
                 startedAt: startedAt,
                 endedAt: endedAt,
@@ -3805,7 +3800,7 @@ class $$SessionsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
-                required String projectId,
+                required String planId,
                 Value<String?> subjectId = const Value.absent(),
                 required int startedAt,
                 Value<int?> endedAt = const Value.absent(),
@@ -3818,7 +3813,7 @@ class $$SessionsTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion.insert(
                 id: id,
-                projectId: projectId,
+                planId: planId,
                 subjectId: subjectId,
                 startedAt: startedAt,
                 endedAt: endedAt,
@@ -3840,7 +3835,7 @@ class $$SessionsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                projectId = false,
+                planId = false,
                 subjectId = false,
                 sessionSegmentsRefs = false,
               }) {
@@ -3865,14 +3860,14 @@ class $$SessionsTableTableManager
                           dynamic
                         >
                       >(state) {
-                        if (projectId) {
+                        if (planId) {
                           state = state.withJoin(
                             currentTable: table,
-                            currentColumn: table.projectId,
+                            currentColumn: table.planId,
                             referencedTable: $$SessionsTableReferences
-                                ._projectIdTable(db),
+                                ._planIdTable(db),
                             referencedColumn: $$SessionsTableReferences
-                                ._projectIdTable(db)
+                                ._planIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -3933,7 +3928,7 @@ typedef $$SessionsTableProcessedTableManager =
       (SessionRow, $$SessionsTableReferences),
       SessionRow,
       PrefetchHooks Function({
-        bool projectId,
+        bool planId,
         bool subjectId,
         bool sessionSegmentsRefs,
       })
@@ -4467,8 +4462,8 @@ typedef $$SettingsTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
-  $$ProjectsTableTableManager get projects =>
-      $$ProjectsTableTableManager(_db, _db.projects);
+  $$PlansTableTableManager get plans =>
+      $$PlansTableTableManager(_db, _db.plans);
   $$SubjectsTableTableManager get subjects =>
       $$SubjectsTableTableManager(_db, _db.subjects);
   $$SessionsTableTableManager get sessions =>

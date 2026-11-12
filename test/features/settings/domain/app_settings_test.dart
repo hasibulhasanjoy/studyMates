@@ -11,7 +11,7 @@ void main() {
         unfinishedThresholdHours: 8,
         autoStopHours: 0,
         minSessionSeconds: 60,
-        lastProjectId: null,
+        lastPlanId: null,
         lastSubjectId: null,
         themeMode: AppThemeMode.system,
         keepScreenOn: true,
@@ -29,7 +29,7 @@ void main() {
       );
       expect(settings.autoStopHours, SettingDefaults.autoStopHours);
       expect(settings.minSessionSeconds, SettingDefaults.minSessionSeconds);
-      expect(settings.lastProjectId, SettingDefaults.lastProjectId);
+      expect(settings.lastPlanId, SettingDefaults.lastPlanId);
       expect(settings.lastSubjectId, SettingDefaults.lastSubjectId);
       expect(settings.themeMode, SettingDefaults.themeMode);
       expect(settings.keepScreenOn, SettingDefaults.keepScreenOn);
@@ -44,7 +44,7 @@ void main() {
       );
       expect(SettingKeys.autoStopHours, 'auto_stop_hours');
       expect(SettingKeys.minSessionSeconds, 'min_session_seconds');
-      expect(SettingKeys.lastProjectId, 'last_project_id');
+      expect(SettingKeys.lastPlanId, 'last_plan_id');
       expect(SettingKeys.lastSubjectId, 'last_subject_id');
       expect(SettingKeys.themeMode, 'theme_mode');
       expect(SettingKeys.keepScreenOn, 'keep_screen_on');
@@ -63,7 +63,7 @@ void main() {
         SettingKeys.unfinishedThresholdHours: '12',
         SettingKeys.autoStopHours: '2',
         SettingKeys.minSessionSeconds: '90',
-        SettingKeys.lastProjectId: 'project-1',
+        SettingKeys.lastPlanId: 'project-1',
         SettingKeys.lastSubjectId: 'subject-1',
         SettingKeys.themeMode: 'dark',
         SettingKeys.keepScreenOn: 'false',
@@ -74,7 +74,7 @@ void main() {
       expect(settings.unfinishedThresholdHours, 12);
       expect(settings.autoStopHours, 2);
       expect(settings.minSessionSeconds, 90);
-      expect(settings.lastProjectId, 'project-1');
+      expect(settings.lastPlanId, 'project-1');
       expect(settings.lastSubjectId, 'subject-1');
       expect(settings.themeMode, AppThemeMode.dark);
       expect(settings.keepScreenOn, isFalse);
@@ -166,7 +166,7 @@ void main() {
       unfinishedThresholdHours: 8,
       autoStopHours: 0,
       minSessionSeconds: 60,
-      lastProjectId: 'p1',
+      lastPlanId: 'p1',
       lastSubjectId: 's1',
       themeMode: AppThemeMode.system,
       keepScreenOn: true,
@@ -181,12 +181,12 @@ void main() {
       final AppSettings changed = original.copyWith(dayStartMinutes: 240);
       expect(changed.dayStartMinutes, 240);
       expect(changed.unfinishedThresholdHours, 8);
-      expect(changed.lastProjectId, 'p1');
+      expect(changed.lastPlanId, 'p1');
     });
 
     test('a nullable field can be set back to null', () {
       expect(original.copyWith(lastSubjectId: null).lastSubjectId, isNull);
-      expect(original.copyWith(lastSubjectId: null).lastProjectId, 'p1');
+      expect(original.copyWith(lastSubjectId: null).lastPlanId, 'p1');
     });
 
     test('all fields can change at once', () {
@@ -195,7 +195,7 @@ void main() {
         unfinishedThresholdHours: 1,
         autoStopHours: 4,
         minSessionSeconds: 0,
-        lastProjectId: 'p2',
+        lastPlanId: 'p2',
         lastSubjectId: null,
         themeMode: AppThemeMode.dark,
         keepScreenOn: false,
@@ -208,7 +208,7 @@ void main() {
           unfinishedThresholdHours: 1,
           autoStopHours: 4,
           minSessionSeconds: 0,
-          lastProjectId: 'p2',
+          lastPlanId: 'p2',
           lastSubjectId: null,
           themeMode: AppThemeMode.dark,
           keepScreenOn: false,
@@ -235,7 +235,7 @@ void main() {
       expect(base == base.copyWith(dayStartMinutes: 1), isFalse);
       expect(base == base.copyWith(keepScreenOn: false), isFalse);
       expect(base == base.copyWith(themeMode: AppThemeMode.light), isFalse);
-      expect(base == base.copyWith(lastProjectId: 'p1'), isFalse);
+      expect(base == base.copyWith(lastPlanId: 'p1'), isFalse);
     });
 
     test('a different runtime type is not equal', () {

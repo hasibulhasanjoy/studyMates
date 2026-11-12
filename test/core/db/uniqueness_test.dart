@@ -12,13 +12,13 @@ void main() {
     addTearDown(db.close);
   });
 
-  Future<String> seedProject(String name, {bool archived = false}) async {
+  Future<String> seedPlan(String name, {bool archived = false}) async {
     final id = 'p-$name';
     const now = 1731312000000;
     await db
-        .into(db.projects)
+        .into(db.plans)
         .insert(
-          ProjectsCompanion.insert(
+          PlansCompanion.insert(
             id: id,
             name: name,
             color: 0xFF000000,
@@ -28,30 +28,30 @@ void main() {
           ),
         );
     if (archived) {
-      await (db.update(db.projects)..where((t) => t.id.equals(id))).write(
-        ProjectsCompanion(isArchived: const Value(true)),
+      await (db.update(db.plans)..where((t) => t.id.equals(id))).write(
+        PlansCompanion(isArchived: const Value(true)),
       );
     }
     return id;
   }
 
-  test('project names differing only by case are rejected', () async {
-    await seedProject('BCS');
-    await expectLater(seedProject('bcs'), throwsA(isA<Exception>()));
+  test('plan names differing only by case are rejected', () async {
+    await seedPlan('BCS');
+    await expectLater(seedPlan('bcs'), throwsA(isA<Exception>()));
   });
 
-  test('subject uniqueness is per project and case-insensitive', () async {
-    final projectA = await seedProject('A');
-    final projectB = await seedProject('B');
+  test('subject uniqueness is per plan and case-insensitive', () async {
+    final planA = await seedPlan('A');
+    final planB = await seedPlan('B');
     const now = 1;
 
-    Future<void> insertSubject(String id, String projectId, String name) {
+    Future<void> insertSubject(String id, String planId, String name) {
       return db
           .into(db.subjects)
           .insert(
             SubjectsCompanion.insert(
               id: id,
-              projectId: projectId,
+              planId: planId,
               name: name,
               createdAt: now,
               updatedAt: now,
@@ -59,18 +59,18 @@ void main() {
           );
     }
 
-    await insertSubject('s1', projectA, 'Physics');
-    // Same name, different case, same project -> rejected.
+    await insertSubject('s1', planA, 'Physics');
+    // Same name, different case, same plan -> rejected.
     await expectLater(
-      insertSubject('s2', projectA, 'physics'),
+      insertSubject('s2', planA, 'physics'),
       throwsA(isA<Exception>()),
     );
-    // Same name in a different project -> allowed.
-    await insertSubject('s3', projectB, 'Physics');
+    // Same name in a different plan -> allowed.
+    await insertSubject('s3', planB, 'Physics');
   });
 
   test('uniqueness includes archived rows', () async {
-    await seedProject('History', archived: true);
-    await expectLater(seedProject('history'), throwsA(isA<Exception>()));
+    await seedPlan('History', archived: true);
+    await expectLater(seedPlan('history'), throwsA(isA<Exception>()));
   });
 }

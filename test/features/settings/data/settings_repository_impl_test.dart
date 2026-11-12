@@ -128,18 +128,18 @@ void main() {
       expect((await repo.read()).onboardingDone, isTrue);
     });
 
-    test('setLastUsed with null subject keeps the project', () async {
+    test('setLastUsed with null subject keeps the plan', () async {
       final db = _freshDb();
       addTearDown(db.close);
       final repo = SettingsRepositoryImpl(db);
       await db.doWhenOpened((_) async {});
 
-      await repo.setLastUsed(projectId: 'p1', subjectId: 's1');
-      expect((await repo.read()).lastProjectId, 'p1');
+      await repo.setLastUsed(planId: 'p1', subjectId: 's1');
+      expect((await repo.read()).lastPlanId, 'p1');
       expect((await repo.read()).lastSubjectId, 's1');
 
-      await repo.setLastUsed(projectId: 'p2', subjectId: null);
-      expect((await repo.read()).lastProjectId, 'p2');
+      await repo.setLastUsed(planId: 'p2', subjectId: null);
+      expect((await repo.read()).lastPlanId, 'p2');
       expect((await repo.read()).lastSubjectId, isNull);
     });
 
@@ -151,8 +151,8 @@ void main() {
         final repo = SettingsRepositoryImpl(db);
         await db.doWhenOpened((_) async {});
 
-        await repo.setLastUsed(projectId: 'p1', subjectId: 's1');
-        await repo.setLastUsed(projectId: 'p1', subjectId: null);
+        await repo.setLastUsed(planId: 'p1', subjectId: 's1');
+        await repo.setLastUsed(planId: 'p1', subjectId: null);
 
         final rows = await db.select(db.settings).get();
         final lastSubjectRows = rows
@@ -179,7 +179,7 @@ void main() {
         await repo.setUnfinishedThresholdHours(10);
         await repo.setAutoStopHours(2);
         await repo.setMinSessionSeconds(90);
-        await repo.setLastUsed(projectId: 'proj-1', subjectId: 'sub-1');
+        await repo.setLastUsed(planId: 'proj-1', subjectId: 'sub-1');
         await repo.setThemeMode(AppThemeMode.dark);
         await repo.setKeepScreenOn(false);
         await repo.setOnboardingDone(true);
@@ -189,7 +189,7 @@ void main() {
         expect(settings.unfinishedThresholdHours, 10);
         expect(settings.autoStopHours, 2);
         expect(settings.minSessionSeconds, 90);
-        expect(settings.lastProjectId, 'proj-1');
+        expect(settings.lastPlanId, 'proj-1');
         expect(settings.lastSubjectId, 'sub-1');
         expect(settings.themeMode, AppThemeMode.dark);
         expect(settings.keepScreenOn, isFalse);
@@ -362,11 +362,11 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         emissions.clear();
 
-        await repo.setLastUsed(projectId: 'proj-1', subjectId: 'sub-1');
+        await repo.setLastUsed(planId: 'proj-1', subjectId: 'sub-1');
         await Future<void>.delayed(Duration.zero);
 
         expect(emissions.length, 1);
-        expect(emissions.first.lastProjectId, 'proj-1');
+        expect(emissions.first.lastPlanId, 'proj-1');
         expect(emissions.first.lastSubjectId, 'sub-1');
       },
     );
@@ -385,7 +385,7 @@ void main() {
         await repo1.setDayStartMinutes(240);
         await repo1.setUnfinishedThresholdHours(5);
         await repo1.setKeepScreenOn(false);
-        await repo1.setLastUsed(projectId: 'p2', subjectId: 's2');
+        await repo1.setLastUsed(planId: 'p2', subjectId: 's2');
         await db1.close();
 
         final db2 = AppDatabase(NativeDatabase(file));
@@ -397,7 +397,7 @@ void main() {
           expect(settings.dayStartMinutes, 240);
           expect(settings.unfinishedThresholdHours, 5);
           expect(settings.keepScreenOn, isFalse);
-          expect(settings.lastProjectId, 'p2');
+          expect(settings.lastPlanId, 'p2');
           expect(settings.lastSubjectId, 's2');
         } finally {
           await db2.close();

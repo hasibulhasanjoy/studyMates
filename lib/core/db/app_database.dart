@@ -50,9 +50,7 @@ QueryExecutor openAppConnection() {
 
 /// The single app database instance provided to the widget tree via
 /// [appDatabaseProvider].
-@DriftDatabase(
-  tables: [Plans, Subjects, Sessions, SessionSegments, Settings],
-)
+@DriftDatabase(tables: [Plans, Subjects, Sessions, SessionSegments, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 

@@ -2,11 +2,11 @@
 
 Personal Study Tracking MVP · Flutter · Android · UI/UX section of the master specification
 
-Revision 1.1 (11 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
+Revision 1.2 (12 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
 
 ## 1. Scope and Principles
 
-**In scope:** the personal study tracking feature only: timer, sessions, Projects and Subjects, log, dashboard, settings. **Out of scope (later):** the social layer (following friends), goals, streaks, leaderboards.
+**In scope:** the personal study tracking feature only: timer, sessions, Plans and Subjects, log, dashboard, settings. **Out of scope (later):** the social layer (following friends), goals, streaks, leaderboards.
 
 | Principle | Meaning for the UI |
 | --- | --- |
@@ -44,7 +44,7 @@ Ten fixed colors for chart segments, dots and chips, chosen to stay distinguisha
 
 Indigo `#5B5BD6` · Teal `#2BB5A0` · Coral `#F2705E` · Amber `#F2A93B` · Sky `#4DA3F0` · Rose `#E5619A` · Lime `#8BC34A` · Violet `#9B6BE0` · Slate `#6B7A99` · Orange `#F28A3B`
 
-Rule: a Project owns a color. A Subject inherits its Project’s color by default (a lighter or darker shade) and may override it.
+Rule: a Plan owns a color. A Subject inherits its Plan’s color by default (a lighter or darker shade) and may override it.
 
 ### 2.3 Typography
 
@@ -104,10 +104,10 @@ App launch
                               │ Today │ Log │ Stats │  (Friends later)
                               └──────────────────┘
 
-Today ──► Subject Picker (sheet) ──► Add Project/Subject (sheet)
+Today ──► Subject Picker (sheet) ──► Add Plan/Subject (sheet)
   │
   ├──► Focus Screen (full-screen) ──► Stop Summary (sheet) ──► Today
-  └──► [Settings icon] ──► Settings ──► Library ──► Project Detail ──► Subject Detail
+  └──► [Settings icon] ──► Settings ──► Library ──► Plan Detail ──► Subject Detail
 
 Log   ──► Session Detail / Edit  ◄── “Add session” (FAB)
 Stats ──► Day Detail ──► Session Detail / Edit
@@ -121,7 +121,7 @@ Stats ──► Day Detail ──► Session Detail / Edit
 
 | # | Screen | Type | Purpose |
 | --- | --- | --- | --- |
-| 1 | Onboarding | Full-screen flow | First Project and Subject, “day starts at” |
+| 1 | Onboarding | Full-screen flow | First Plan and Subject, “day starts at” |
 | 2 | Today | Tab | Start studying, see today’s progress |
 | 3 | Subject Picker | Bottom sheet | Choose what is being studied |
 | 4 | Focus Screen | Full-screen | Running timer with Pause, Resume, Stop |
@@ -130,9 +130,9 @@ Stats ──► Day Detail ──► Session Detail / Edit
 | 7 | Session Detail / Edit | Full-screen | View and edit a session and its segments |
 | 8 | Stats | Tab | Dashboard with Day, Week, Month views |
 | 9 | Day Detail | Full-screen | One day’s sessions and breakdown |
-| 10 | Library | Pushed from Settings | Manage Projects and Subjects |
-| 11 | Project / Subject Detail | Pushed | Totals and recent sessions |
-| 12 | Add / Edit Project or Subject | Bottom sheet | Name, color, parent Project |
+| 10 | Library | Pushed from Settings | Manage Plans and Subjects |
+| 11 | Plan / Subject Detail | Pushed | Totals and recent sessions |
+| 12 | Add / Edit Plan or Subject | Bottom sheet | Name, color, parent Plan |
 | 13 | Settings | Pushed | Day start, theme, data, about |
 
 ## 5. Screen Specifications
@@ -140,7 +140,7 @@ Stats ──► Day Detail ──► Session Detail / Edit
 ### 5.1 Onboarding
 
 1. **Welcome:** logo, one-line promise, “Get started”.
-2. **What are you studying?** Create a Project (e.g. BCS) and its first Subject (e.g. English). Skip is allowed.
+2. **What are you studying?** Create a Plan (e.g. BCS) and its first Subject (e.g. English). Skip is allowed.
 3. **When does your day start?** Time picker, default 12:00 AM, with a hint that late-night study can count toward the previous day.
 
 ### 5.2 Today (home tab)
@@ -166,7 +166,7 @@ Stats ──► Day Detail ──► Session Detail / Edit
 └──────────────────────────────┘
 ```
 
-- The subject chip remembers the last-used Project › Subject.
+- The subject chip remembers the last-used Plan › Subject.
 - Start pushes the Focus Screen.
 - If a session is already running or paused, the Start card becomes “Session running · 00:42:10 · Open”.
 - Today’s total counts completed sessions that **started** in the current study day, including ones that ended after the day boundary. A running or paused session is not included until it is completed (the Focus Screen shows its live time).
@@ -176,7 +176,7 @@ Stats ──► Day Detail ──► Session Detail / Edit
 
 - Search field at the top.
 - “Recent” row of 3–4 chips.
-- Subjects grouped under collapsible Project headers (project color and total time).
+- Subjects grouped under collapsible Plan headers (plan color and total time).
 - “+ New subject” at the bottom, opening the Add sheet.
 
 ### 5.4 Focus Screen (full-screen)
@@ -211,9 +211,9 @@ Stats ──► Day Detail ──► Session Detail / Edit
 
 ### 5.6 Log
 
-- Top: filter chips (All / Project / Subject) and a date-range chip.
+- Top: filter chips (All / Plan / Subject) and a date-range chip.
 - List grouped by study day. Day header shows the date and day total.
-- Row: color dot, `Project › Subject`, `first start – last end · active duration` (e.g. `8:00 – 10:15 · 1h 40m`).
+- Row: color dot, `Plan › Subject`, `first start – last end · active duration` (e.g. `8:00 – 10:15 · 1h 40m`).
 - A session with an open last segment shows a warning badge: “Still running or missing end”.
 - FAB (+) opens “Add session” (manual).
 - Tap a row to open Session Detail.
@@ -241,20 +241,20 @@ Segmented control: **Day / Week / Month**, with previous and next arrows beside 
 
 | View | Content |
 | --- | --- |
-| Day | Total time; horizontal timeline with one colored block per segment and real gaps for pauses (a session running past the day end extends beyond the right edge with a subtle “continues past day end” marker); breakdown list Project → Subject with time and percentage bars. |
-| Week | Summary cards (Total, Daily average, Best day); stacked bar chart with one bar per day split by project color (tap a bar → Day Detail); breakdown list below. |
+| Day | Total time; horizontal timeline with one colored block per segment and real gaps for pauses (a session running past the day end extends beyond the right edge with a subtle “continues past day end” marker); breakdown list Plan → Subject with time and percentage bars. |
+| Week | Summary cards (Total, Daily average, Best day); stacked bar chart with one bar per day split by plan color (tap a bar → Day Detail); breakdown list below. |
 | Month | Calendar heatmap (darker indigo = more hours); month total; breakdown list. Tap a date → Day Detail. |
 
 ### 5.9 Day Detail
 
 Date header and day total, stacked bar by subject, chronological session list (tap to edit).
 
-### 5.10 Library, Project and Subject Detail
+### 5.10 Library, Plan and Subject Detail
 
-- **Library:** Project cards (color, name, total time, subject count) with a FAB to add a Project.
-- **Project Detail:** total, list of Subjects with times, small 7-day sparkline.
+- **Library:** Plan cards (color, name, total time, subject count) with a FAB to add a Plan.
+- **Plan Detail:** total, list of Subjects with times, small 7-day sparkline.
 - **Subject Detail:** total, recent sessions, Edit and Archive actions.
-- **Add / Edit sheet:** name, color picker (the 10 swatches), parent Project (for Subjects), Archive. Archive hides the item from pickers but preserves history. Deleting an item that has history is blocked; Archive is offered instead.
+- **Add / Edit sheet:** name, color picker (the 10 swatches), parent Plan (for Subjects), Archive. Archive hides the item from pickers but preserves history. Deleting an item that has history is blocked; Archive is offered instead.
 
 ### 5.11 Settings
 
@@ -263,7 +263,7 @@ Date header and day total, stacked bar by subject, chronological session list (t
 | Day starts at | 12:00 AM (hint: “Sessions count toward the day they start.”; changing it warns “This will regroup your existing history.”) |
 | Theme | System |
 | Keep screen on during focus | On |
-| Manage Projects and Subjects | Opens Library |
+| Manage Plans and Subjects | Opens Library |
 | Export all logs (CSV) | n/a |
 | About / version | n/a |
 
@@ -309,7 +309,7 @@ A session belongs to the study day in which its **first segment started**, using
 | Forgot to stop while running | Last segment is open. Log row shows a warning badge; Session Detail asks to set the end time for that segment. |
 | Forgot to stop while paused | Last segment is already closed at the pause time, so duration is correct. Offer a one-tap “Finish session” that keeps the pause time as the end. |
 | Running-session notification | Persistent Android notification showing elapsed active time with Pause and Stop actions. Tapping it opens the Focus Screen. |
-| Deleting a Project or Subject with history | Blocked; offer Archive. |
+| Deleting a Plan or Subject with history | Blocked; offer Archive. |
 | Changing “Day starts at” later | Past daily totals regroup; show a warning on the setting. |
 
 ## 8. Implementation Notes for the Builder
@@ -338,3 +338,7 @@ No social features, no daily or weekly goals, no streaks, no edit history for se
 - Stop Summary: end time is the moment Stop was pressed; short-session notice added.
 - Notification tap opens the Focus Screen.
 - Fonts bundled; chart approach fixed.
+
+**1.2 (12 Nov 2026)**
+
+- Renamed the parent level from Project to Plan in all copy, screen names and notes. No layout or behavior changed.

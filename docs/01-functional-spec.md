@@ -1,6 +1,6 @@
 # StudyMates: Personal Study Tracking MVP Specification
 
-Version 1.1 | 11 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
+Version 1.2 | 12 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
 
 ## 1. How to use this document
 
@@ -14,19 +14,19 @@ Version 1.1 | 11 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder)
 
 ## 2. Product summary
 
-StudyMates lets one user record how long they study each day, organised as Project > Subject (example: BCS > English). Time is tracked with a start, pause, resume and stop timer that survives the app being killed. Every session is kept as an editable log, including the ability to set the end time later when the user forgot to stop. A dashboard shows study time per day and what was studied. A social layer (follow friends, see their hours) is planned for later and is out of scope now.
+StudyMates lets one user record how long they study each day, organised as Plan > Subject (example: BCS > English). Time is tracked with a start, pause, resume and stop timer that survives the app being killed. Every session is kept as an editable log, including the ability to set the end time later when the user forgot to stop. A dashboard shows study time per day and what was studied. A social layer (follow friends, see their hours) is planned for later and is out of scope now.
 
 ## 3. Scope
 
-- **In scope:** projects and subjects, timer with pause and resume, session logs, manual entry, editing, unfinished-session recovery, dashboard, settings, first-run onboarding, CSV export, local storage.
+- **In scope:** plans and subjects, timer with pause and resume, session logs, manual entry, editing, unfinished-session recovery, dashboard, settings, first-run onboarding, CSV export, local storage.
 - **Out of scope:** accounts and login, following or sharing, backend or cloud sync, goals, streaks, leaderboards, Pomodoro, iOS or web, home-screen widgets, localisation beyond English.
 
 ## 4. Glossary
 
 | Term | Meaning |
 | --- | --- |
-| Project | Parent goal the user studies for (BCS, Interview Prep). |
-| Subject | Topic inside exactly one project (English, DSA). |
+| Plan | Parent study plan the user studies for (BCS, Interview Prep). |
+| Subject | Topic inside exactly one plan (English, DSA). |
 | Session | One study block with a start and an end, made of one or more segments. |
 | Segment | A continuous running interval inside a session. A pause is the gap between two segments. |
 | Study log | The stored record of a session. |
@@ -46,7 +46,7 @@ StudyMates lets one user record how long they study each day, organised as Proje
 | A4 | IDs are UUID v4 strings. Every table has created\_at and updated\_at (sync readiness). |
 | A5 | At most one active session at a time. |
 | A6 | Sessions never overlap in time. |
-| A7 | Hierarchy is exactly two levels: Project > Subject. |
+| A7 | Hierarchy is exactly two levels: Plan > Subject. |
 | A8 | Edits overwrite the old values. No edit history. |
 | A9 | Single user, no login. |
 | A10 | Time pickers for manual entry and edits use minute precision (seconds set to 0). The timer records exact milliseconds. |
@@ -76,7 +76,7 @@ Feature-first layered structure:
 lib/
   core/          # db setup, time utils, constants, theme, router
   features/
-    projects/    # projects + subjects
+    plans/       # plans + subjects
     timer/       # state machine, notification
     logs/        # list, detail, manual add, edit
     recovery/    # unfinished-session flow
@@ -98,15 +98,15 @@ All timestamps are INTEGER UTC epoch milliseconds. Schema version starts at 1 wi
 
 | Table | Columns |
 | --- | --- |
-| projects | id TEXT PK; name TEXT NOT NULL (unique, case-insensitive, 1-40 chars); color INTEGER NOT NULL (ARGB); icon TEXT NOT NULL (icon key); is\_archived BOOL default false; is\_default BOOL default false; created\_at; updated\_at |
-| subjects | id TEXT PK; project\_id FK projects (RESTRICT); name TEXT NOT NULL (1-40 chars); color INTEGER NULL (ARGB override, null means inherit the project color); is\_archived BOOL default false; created\_at; updated\_at. UNIQUE (project\_id, lower(name)) |
-| sessions | id TEXT PK; project\_id FK projects (RESTRICT); subject\_id FK subjects nullable (RESTRICT); started\_at INTEGER NOT NULL; ended\_at INTEGER NULL (null while active); status TEXT (RUNNING, PAUSED, COMPLETED); source TEXT (TIMER, MANUAL); note TEXT NULL (max 280 chars); needs\_review BOOL default false; created\_at; updated\_at. Indexes on started\_at and status |
+| plans | id TEXT PK; name TEXT NOT NULL (unique, case-insensitive, 1-40 chars); color INTEGER NOT NULL (ARGB); icon TEXT NOT NULL (icon key); is\_archived BOOL default false; is\_default BOOL default false; created\_at; updated\_at |
+| subjects | id TEXT PK; plan\_id FK plans (RESTRICT); name TEXT NOT NULL (1-40 chars); color INTEGER NULL (ARGB override, null means inherit the plan color); is\_archived BOOL default false; created\_at; updated\_at. UNIQUE (plan\_id, lower(name)) |
+| sessions | id TEXT PK; plan\_id FK plans (RESTRICT); subject\_id FK subjects nullable (RESTRICT); started\_at INTEGER NOT NULL; ended\_at INTEGER NULL (null while active); status TEXT (RUNNING, PAUSED, COMPLETED); source TEXT (TIMER, MANUAL); note TEXT NULL (max 280 chars); needs\_review BOOL default false; created\_at; updated\_at. Indexes on started\_at and status |
 | session\_segments | id TEXT PK; session\_id FK sessions (CASCADE); start\_at INTEGER NOT NULL; end\_at INTEGER NULL (null means open). Indexes on (session\_id, start\_at) and (start\_at) |
 | settings | key TEXT PK; value TEXT |
 
-Settings keys and defaults: day\_start\_minutes = 0 (minutes after midnight, 0-1439); unfinished\_threshold\_hours = 8; auto\_stop\_hours = 0 (off); min\_session\_seconds = 60; last\_project\_id; last\_subject\_id; theme\_mode = system; keep\_screen\_on = true; onboarding\_done = false.
+Settings keys and defaults: day\_start\_minutes = 0 (minutes after midnight, 0-1439); unfinished\_threshold\_hours = 8; auto\_stop\_hours = 0 (off); min\_session\_seconds = 60; last\_plan\_id; last\_subject\_id; theme\_mode = system; keep\_screen\_on = true; onboarding\_done = false.
 
-Seed on first launch: one project named General with is\_default = true, color Indigo (#5B5BD6) and icon key `book`. The icon column is kept for later; the MVP UI has no icon picker.
+Seed on first launch: one plan named General with is\_default = true, color Indigo (#5B5BD6) and icon key `book`. The icon column is kept for later; the MVP UI has no icon picker.
 
 ### 7.2 Invariants (enforce in repositories, inside DB transactions)
 
@@ -118,7 +118,7 @@ Seed on first launch: one project named General with is\_default = true, color I
 | I4 | started\_at equals the start\_at of the first segment. For COMPLETED sessions ended\_at equals the end\_at of the last segment. Active sessions have ended\_at null. |
 | I5 | Duration = sum of (end\_at - start\_at) over segments. An open segment uses the current time. Duration is never stored separately and never typed by the user. |
 | I6 | No two sessions overlap. A session occupies \[started\_at, ended\_at\], so pauses inside it still occupy time. An active session occupies \[started\_at, now\]. |
-| I7 | A session's subject belongs to the session's project. |
+| I7 | A session's subject belongs to the session's plan. |
 
 ## 8. Timer and session state machine
 
@@ -126,7 +126,7 @@ Seed on first launch: one project named General with is\_default = true, color I
 
 | From | Action | To | Effect |
 | --- | --- | --- | --- |
-| none | start(project, subject?) | RUNNING | Create session (source TIMER) with an open segment at now. Reject if an active session exists. Save last used project and subject. |
+| none | start(plan, subject?) | RUNNING | Create session (source TIMER) with an open segment at now. Reject if an active session exists. Save last used plan and subject. |
 | RUNNING | pause | PAUSED | Close the open segment at now. |
 | PAUSED | resume | RUNNING | Open a new segment at now. |
 | RUNNING | stop(note?) | COMPLETED | Close the open segment at now, set ended\_at = now. |
@@ -167,40 +167,40 @@ Input: endAt chosen by the user. Validate per section 15.
 
 Priority: M = must, S = should.
 
-### 9.1 Projects (FR-PRJ)
+### 9.1 Plans (FR-PLN)
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-PRJ-1 | Create a project with a name (trimmed, 1-40 chars, unique case-insensitive across all projects including archived). | M |
-| FR-PRJ-2 | Choose a color and icon, with defaults. | S |
-| FR-PRJ-3 | Rename a project. Existing logs show the new name. | M |
-| FR-PRJ-4 | Archive and unarchive. Archived projects are hidden from pickers but stay in logs and the dashboard. | M |
-| FR-PRJ-5 | Delete only a project with zero sessions (its subjects are deleted with it). Otherwise offer archive instead. | M |
-| FR-PRJ-6 | The default project General exists from first launch. It can be renamed but not deleted or archived. | M |
+| FR-PLN-1 | Create a plan with a name (trimmed, 1-40 chars, unique case-insensitive across all plans including archived). | M |
+| FR-PLN-2 | Choose a color and icon, with defaults. | S |
+| FR-PLN-3 | Rename a plan. Existing logs show the new name. | M |
+| FR-PLN-4 | Archive and unarchive. Archived plans are hidden from pickers but stay in logs and the dashboard. | M |
+| FR-PLN-5 | Delete only a plan with zero sessions (its subjects are deleted with it). Otherwise offer archive instead. | M |
+| FR-PLN-6 | The default plan General exists from first launch. It can be renamed but not deleted or archived. | M |
 
 ### 9.2 Subjects (FR-SUB)
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-SUB-1 | Every subject belongs to exactly one project. | M |
-| FR-SUB-2 | Add a subject to a project. Name 1-40 chars, unique within the project (case-insensitive). | M |
-| FR-SUB-3 | The same name may exist in different projects (BCS > English, IELTS > English) and is tracked separately. | M |
+| FR-SUB-1 | Every subject belongs to exactly one plan. | M |
+| FR-SUB-2 | Add a subject to a plan. Name 1-40 chars, unique within the plan (case-insensitive). | M |
+| FR-SUB-3 | The same name may exist in different plans (BCS > English, IELTS > English) and is tracked separately. | M |
 | FR-SUB-4 | Rename, archive and unarchive a subject. Delete only if it has zero sessions. | M |
 | FR-SUB-5 | A session may have no subject. Subject is optional. | M |
-| FR-SUB-6 | Move a subject to another project. Updates the project\_id of its sessions. Reject on name conflict. | S |
+| FR-SUB-6 | Move a subject to another plan. Updates the plan\_id of its sessions. Reject on name conflict. | S |
 
 ### 9.3 Timer (FR-TMR)
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-TMR-1 | Start a session from Today with a required project and optional subject. | M |
+| FR-TMR-1 | Start a session from Today with a required plan and optional subject. | M |
 | FR-TMR-2 | Pause and resume create and close segments per section 8. | M |
 | FR-TMR-3 | Elapsed time is derived from stored segments (8.2) and survives app kill and reboot. | M |
 | FR-TMR-4 | Stop opens the Stop Summary sheet (UI spec 5.5) with an optional note (max 280 chars). Save completes the session with ended\_at = the moment Stop was pressed, not the moment Save is tapped. Keep going dismisses the sheet and changes nothing. | M |
 | FR-TMR-5 | Starting is rejected while an active session exists (E\_ACTIVE\_EXISTS). | M |
 | FR-TMR-6 | Discard an active session after a confirmation dialog. | M |
 | FR-TMR-7 | If total duration at stop is below min\_session\_seconds, prompt Save or Discard. | S |
-| FR-TMR-8 | Pre-select the last used project and subject. | S |
+| FR-TMR-8 | Pre-select the last used plan and subject. | S |
 | FR-TMR-9 | The elapsed display ticks every second while the Focus Screen, the Today card or the mini timer bar is visible. | M |
 | FR-TMR-10 | A persistent notification reflects the timer state (section 14). | M |
 
@@ -211,7 +211,7 @@ Priority: M = must, S = should.
 | FR-LOG-1 | Every session is a log with the fields of section 7. | M |
 | FR-LOG-2 | Logs are kept until the user deletes them. | M |
 | FR-LOG-3 | List logs grouped by the study day of started\_at, newest first, with a day total in each group header. | M |
-| FR-LOG-4 | Filter the list by project, subject and date range. | S |
+| FR-LOG-4 | Filter the list by plan, subject and date range. | S |
 | FR-LOG-5 | Tapping a log opens a detail screen with all fields and the segment list (pauses visible). | M |
 | FR-LOG-6 | Delete a log after confirmation. | M |
 | FR-LOG-7 | Show badges MANUAL and NEEDS REVIEW on list items. | S |
@@ -220,9 +220,9 @@ Priority: M = must, S = should.
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-EDT-1 | Edit a completed session: project, subject, the start and end of each segment (add or delete segments), note. | M |
+| FR-EDT-1 | Edit a completed session: plan, subject, the start and end of each segment (add or delete segments), note. | M |
 | FR-EDT-2 | Time edits follow the rules of section 10. Duration, logs and dashboard update immediately. | M |
-| FR-EDT-3 | Add a manual session (project, optional subject, start, end, note). Stored as one segment with source MANUAL. | M |
+| FR-EDT-3 | Add a manual session (plan, optional subject, start, end, note). Stored as one segment with source MANUAL. | M |
 | FR-EDT-4 | Detect pending sessions (8.4) and show a banner on Today and Stats: Unfinished session from {date, time}. | M |
 | FR-EDT-5 | The banner opens a Set end time screen implementing 8.5. | M |
 | FR-EDT-6 | All saves are validated per section 15 with specific messages. | M |
@@ -238,11 +238,11 @@ Priority: M = must, S = should.
 | --- | --- | --- |
 | FR-DSH-1 | Range selector: Day, Week, Month (no Custom range in the MVP). Default is Day = today. Week = 7 study days ending on the selected date. Month = calendar month of the selected date. Previous and next arrows move the range. | M |
 | FR-DSH-2 | Summary cards. Day: total time and session count. Week: total, daily average (per studied day), best day. Month: month total. | M |
-| FR-DSH-3 | Daily bar chart for the Week view, stacked by project color. | M |
-| FR-DSH-4 | Breakdown by project (ranked, with percent). Tapping a project drills into its subjects, with a No subject bucket. | M |
-| FR-DSH-5 | Day detail: tapping a bar or a day shows that day's sessions with project > subject, start-end, duration and note. In Day range this is the main list. | M |
+| FR-DSH-3 | Daily bar chart for the Week view, stacked by plan color. | M |
+| FR-DSH-4 | Breakdown by plan (ranked, with percent). Tapping a plan drills into its subjects, with a No subject bucket. | M |
+| FR-DSH-5 | Day detail: tapping a bar or a day shows that day's sessions with plan > subject, start-end, duration and note. In Day range this is the main list. | M |
 | FR-DSH-6 | Month view shows a calendar heatmap, color intensity relative to the busiest day. Tapping a date opens Day Detail. | M |
-| FR-DSH-7 | Filter the dashboard by project or subject. | S |
+| FR-DSH-7 | Filter the dashboard by plan or subject. | S |
 | FR-DSH-8 | A session counts wholly toward the study day of its started\_at. Sessions are never split across days (section 11). | M |
 | FR-DSH-9 | Day-start setting applies to all daily totals. | M |
 | FR-DSH-10 | Changing day start re-buckets all history. Settings shows a one-line note saying so. | M |
@@ -259,8 +259,8 @@ Priority: M = must, S = should.
 | FR-SET-2 | Unfinished threshold in hours (default 8). | S |
 | FR-SET-3 | Auto-stop hours (default off). | S |
 | FR-SET-4 | Minimum session length in seconds (default 60). | S |
-| FR-SET-5 | Manage projects and subjects screen (create, rename, archive, delete, move). | M |
-| FR-SET-6 | Export all logs to CSV through the share sheet. Columns: session\_id, project, subject, started\_at (ISO local), ended\_at, duration\_minutes, paused\_minutes, note, source. | S |
+| FR-SET-5 | Manage plans and subjects screen (create, rename, archive, delete, move). | M |
+| FR-SET-6 | Export all logs to CSV through the share sheet. Columns: session\_id, plan, subject, started\_at (ISO local), ended\_at, duration\_minutes, paused\_minutes, note, source. | S |
 | FR-SET-7 | Theme mode: System, Light, Dark (default System). | S |
 | FR-SET-8 | Keep screen on while the Focus Screen is open (default on). | S |
 
@@ -268,16 +268,16 @@ Priority: M = must, S = should.
 
 | ID | Requirement | Pri |
 | --- | --- | --- |
-| FR-ONB-1 | On first launch show the three-step onboarding of the UI spec (section 5.1): welcome; optionally create a first project and subject; choose the day start (default 12:00 AM). Every step can be skipped. Show it once (setting onboarding\_done). The General project exists regardless. | M |
+| FR-ONB-1 | On first launch show the three-step onboarding of the UI spec (section 5.1): welcome; optionally create a first plan and subject; choose the day start (default 12:00 AM). Every step can be skipped. Show it once (setting onboarding\_done). The General plan exists regardless. | M |
 
 ## 10. Edit rules for completed sessions
 
-Editing works on the segment list (UI spec 5.7). Inputs: the edited list of segments, plus project, subject and note.
+Editing works on the segment list (UI spec 5.7). Inputs: the edited list of segments, plus plan, subject and note.
 
-1. Validate (section 15): every segment has start < end; segments are ordered and do not overlap; no time is in the future; at least one segment remains (else E\_NO\_TIME); the new range [first start, last end] does not overlap any other session (E\_OVERLAP); the subject belongs to the project (I7).
+1. Validate (section 15): every segment has start < end; segments are ordered and do not overlap; no time is in the future; at least one segment remains (else E\_NO\_TIME); the new range [first start, last end] does not overlap any other session (E\_OVERLAP); the subject belongs to the plan (I7).
 2. Replace the session's segments with the edited list.
 3. Set `started_at` to the start of the first segment and `ended_at` to the end of the last segment (I4).
-4. Update project, subject, note and `updated_at`. Everything runs in one transaction.
+4. Update plan, subject, note and `updated_at`. Everything runs in one transaction.
 
 Moving the end or the start of the whole session means editing the end of the last segment or the start of the first one. A pause is the gap between two segments and is edited the same way. Removing a pause merges two adjacent segments into one (FR-EDT-11). Times use minute precision (A10).
 
@@ -306,7 +306,7 @@ A session counts wholly toward `studyDayOf(session.started_at)`. Its duration (I
 ## 12. Dashboard computation
 
 1. Convert the selected range of study days to instants [rangeStart, rangeEnd) with `studyDayRange`.
-2. Query COMPLETED sessions with `started_at` in [rangeStart, rangeEnd), joined with their segments, project and subject. Query only the visible range.
+2. Query COMPLETED sessions with `started_at` in [rangeStart, rangeEnd), joined with their segments, plan and subject. Query only the visible range.
 3. Group sessions by `studyDayOf(started_at)`. A session's duration is the sum of its segment lengths (I5).
 4. Aggregate in Dart (StatsCalculator):
    - total = sum of session durations
@@ -315,7 +315,7 @@ A session counts wholly toward `studyDayOf(session.started_at)`. Its duration (I
    - average per studied day = total / studied days (0 if none)
    - best day = the study day with the largest total
    - longest session = maximum session duration
-   - per-day stack by project, project totals, subject totals within a project (null subject = No subject)
+   - per-day stack by plan, plan totals, subject totals within a plan (null subject = No subject)
 5. Day detail lists sessions sorted by start. A session that runs past the end of its study day is marked continues past day end.
 
 ## 13. Screens and navigation
@@ -328,7 +328,7 @@ Bottom navigation with three tabs: Today, Log, Stats. A fourth slot is reserved 
 | --- | --- | --- |
 | Onboarding | 5.1 | FR-ONB-1. |
 | Today | 5.2 | Pending banner, start card, today's completed total (study day of started\_at). |
-| Subject Picker | 5.3 | Non-archived subjects grouped by project. Subject is optional. |
+| Subject Picker | 5.3 | Non-archived subjects grouped by plan. Subject is optional. |
 | Focus Screen | 5.4 | Opens on Start. Elapsed HH:MM:SS, Pause or Resume, Stop. |
 | Stop Summary | 5.5 | Save, Keep going, Discard. Note max 280 chars. |
 | Log | 5.6 | FR-LOG. Add session button. |
@@ -336,7 +336,7 @@ Bottom navigation with three tabs: Today, Log, Stats. A fourth slot is reserved 
 | Set end time | none | Section 8.5: session info, default end time, date-time picker, Save, Discard session. Opened from the pending banner, the Log row warning and the Session Detail banner. Use the same visual style. |
 | Stats | 5.8 | FR-DSH. Day, Week, Month. |
 | Day Detail | 5.9 | FR-DSH-5. |
-| Library, Project and Subject Detail | 5.10 | FR-PRJ, FR-SUB, FR-SET-5. |
+| Library, Plan and Subject Detail | 5.10 | FR-PLN, FR-SUB, FR-SET-5. |
 | Settings | 5.11 | FR-SET. |
 
 Durations are shown as 2h 30m in lists and HH:MM:SS on the timer.
@@ -344,7 +344,7 @@ Durations are shown as 2h 30m in lists and HH:MM:SS on the timer.
 ## 14. Notification specification
 
 - Channel id study\_timer, low importance, no sound.
-- **RUNNING:** ongoing notification with the chronometer enabled and the when value set to now minus elapsed milliseconds, so it shows elapsed time excluding pauses. Title: Studying: Project > Subject. Actions: Pause, Stop.
+- **RUNNING:** ongoing notification with the chronometer enabled and the when value set to now minus elapsed milliseconds, so it shows elapsed time excluding pauses. Title: Studying: Plan > Subject. Actions: Pause, Stop.
 - **PAUSED:** ongoing notification without chronometer, text Paused with the elapsed time at pause. Actions: Resume, Stop.
 - Tapping the notification opens the app on the Focus Screen when a session is active, otherwise on Today.
 - Actions run in a background isolate. That isolate opens its own Drift connection to the same database file (WAL mode) and calls the same timer repository methods, then updates the notification. It must work while the app is killed.
@@ -362,8 +362,8 @@ Durations are shown as 2h 30m in lists and HH:MM:SS on the timer.
 | E\_NO\_TIME | Edit would leave no positive-length segment | The session must keep some studied time. |
 | E\_ACTIVE\_EXISTS | Start while an active session exists | Finish or discard your current session first. |
 | E\_NAME\_EMPTY | Name empty after trim or longer than 40 | Enter a name of 1 to 40 characters. |
-| E\_NAME\_TAKEN | Duplicate project name, or subject name within a project | This name already exists. |
-| E\_HAS\_SESSIONS | Delete requested for a project or subject with sessions | This has study logs. Archive it instead. |
+| E\_NAME\_TAKEN | Duplicate plan name, or subject name within a plan | This name already exists. |
+| E\_HAS\_SESSIONS | Delete requested for a plan or subject with sessions | This has study logs. Archive it instead. |
 
 Manual sessions that overlap an active session's range \[started\_at, now\] are rejected with E\_OVERLAP.
 
@@ -387,7 +387,7 @@ Manual sessions that overlap an active session's range \[started\_at, now\] are 
 - **Edit rules:** dry runs A and B as segment edits; moving the first segment start across the day boundary changes the study day; merging two segments removes a pause; no positive time rejected; overlap rejected; future rejected.
 - **Recovery:** forgotten RUNNING; forgotten PAUSED default; RUNNING with endAt earlier than the open segment start.
 - **StatsCalculator:** total, session count, average per studied day, best day, longest session, subject buckets including No subject; a session crossing the day boundary counts fully on its start day.
-- **Repositories (in-memory Drift):** uniqueness, delete and archive rules, default project, invariants I1 to I7.
+- **Repositories (in-memory Drift):** uniqueness, delete and archive rules, default plan, invariants I1 to I7.
 - **Widget smoke tests:** Today and the Focus Screen in each timer state; Add or Edit session shows validation errors.
 
 ## 18. Build phases
@@ -397,7 +397,7 @@ Every phase ends with all its tests passing and flutter analyze clean.
 | Phase | Deliverable | Done when |
 | --- | --- | --- |
 | 0 | Project setup (suggested package id com.hasibul.studymates), packages, lints, folder structure, design tokens and themes (UI spec 2), Drift schema v1, settings repository, General seed, app shell with three tabs | App runs and creates the database |
-| 1 | Projects and subjects: FR-PRJ, FR-SUB, manage screens | You can create BCS > English, archive it, and delete rules behave |
+| 1 | Plans and subjects: FR-PLN, FR-SUB, manage screens | You can create BCS > English, archive it, and delete rules behave |
 | 2 | Timer core: FR-TMR-1 to 9, state machine, segments, Today, Subject Picker, Focus Screen, Stop Summary, mini timer bar | Killing the app mid-session keeps correct elapsed time and pauses are excluded |
 | 3 | Notification (section 14) | Pause and stop work from the notification with the app killed |
 | 4 | Logs and editing: FR-LOG, FR-EDT-1, 2, 3, 6, 7, 9, 11 | Edit dry runs A and B pass |
@@ -453,3 +453,5 @@ Every phase ends with all its tests passing and flutter analyze clean.
 - Stop now opens the Stop Summary sheet and the end time is the moment Stop was pressed (FR-TMR-4).
 - Visual design follows the UI spec instead of stock Material. Fonts are bundled assets.
 - Notification tap opens the Focus Screen when a session is active.
+
+**1.2 (12 Nov 2026)** Renamed the parent level from Project to Plan everywhere: UI copy, tables and columns (`plans`, `plan_id`), settings key `last_plan_id`, requirement IDs (FR-PRJ became FR-PLN) and the folder `features/plans/`. No behavior changed.
