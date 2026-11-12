@@ -16,7 +16,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 ## Phase 1: Plans and Subjects
 
 - [x] T-08 Plan and subject repositories
-- [ ] T-09 Library screen and Add/Edit sheet (step 3 of 9: library_providers done)
+- [ ] T-09 Library screen and Add/Edit sheet (step 4 of 9: plan_subject_edit_controller done)
 - [ ] T-10 Plan Detail and Subject Detail
 
 ## Phase 2: Timer core
