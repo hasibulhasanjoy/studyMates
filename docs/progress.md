@@ -10,7 +10,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-04 Drift schema v1 and database setup
 - [x] T-05 Pure time and validation logic
 - [x] T-06 Settings repository
-- [ ] T-07 App shell and navigation skeleton
+- [x] T-07 App shell and navigation skeleton
 
 ## Phase 1: Projects and Subjects
 
@@ -84,4 +84,12 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - **T-05:** `pausedDuration` uses `last.effectiveEnd(nowMs)` — last segment's own `endAt` when closed, not `nowMs` (per spec formula: "last end, or nowMs if last is open").
 - **T-05:** Domain tests use `late` zone variables initialized inside `setUpAll` to avoid top-level variable initializer ordering issues (Dart runs top-level variables before `setUpAll`).
 - **T-05:** `DateOnly` uses `DateTime.utc(y, m, d + n)` in `addDays` so it is immune to DST.
+- **T-07:** Fixed `material_symbols_icons` import from `material_symbols_rounded.dart` to `material_symbols_icons.dart` (the latter exports the `Symbols` class).
+- **T-07:** Symbols outlined icons don't have `_outlined` suffix — `Symbols.today`, `Symbols.list_alt`, `Symbols.bar_chart`.
+- **T-07:** go_router 18.1.4 uses `navigatorKey` instead of `rootNavigatorKey` in the `GoRouter` constructor.
+- **T-07:** Added missing `DayDetailScreen` placeholder in `lib/features/dashboard/presentation/day_detail_screen.dart`.
+- **T-07:** Added screen imports to `app_router.dart` for OnboardingScreen, FocusScreen, SetEndTimeScreen, LibraryScreen, ProjectDetailScreen, SubjectDetailScreen, SessionDetailScreen, DayDetailScreen, SettingsScreen.
+- **T-07:** Fixed `settings_action.dart` to use `GoRouter.of(context).push()` instead of `context.push()` extension method.
+- **T-07:** Added `<void>` type argument to `showModalBottomSheet` calls in focus_screen.dart, today_screen.dart, project_subject_edit_sheet.dart, subject_picker_sheet.dart.
+- **T-07:** Updated widget test to check for placeholder text instead of app title.
 

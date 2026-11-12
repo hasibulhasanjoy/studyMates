@@ -7,7 +7,10 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: StudyMatesApp()));
+    await tester.pumpAndSettle();
 
-    expect(find.text('StudyMates'), findsOneWidget);
+    // App boots to Today placeholder screen (T-14)
+    expect(find.textContaining('Today'), findsWidgets);
+    expect(find.textContaining('Placeholder'), findsOneWidget);
   });
 }
