@@ -447,6 +447,9 @@ void main() {
         'eNameTaken': 'E_NAME_TAKEN',
         'eHasSessions': 'E_HAS_SESSIONS',
         'eSegmentOrder': 'E_SEGMENT_ORDER',
+        'eDefaultPlan': 'E_DEFAULT_PLAN',
+        'ePlanArchived': 'E_PLAN_ARCHIVED',
+        'eNotFound': 'E_NOT_FOUND',
       };
       for (final ValidationCode code in ValidationCode.values) {
         expect(

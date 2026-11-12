@@ -15,7 +15,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 
 ## Phase 1: Plans and Subjects
 
-- [ ] T-08 Plan and subject repositories
+- [x] T-08 Plan and subject repositories
 - [ ] T-09 Library screen and Add/Edit sheet
 - [ ] T-10 Plan Detail and Subject Detail
 
