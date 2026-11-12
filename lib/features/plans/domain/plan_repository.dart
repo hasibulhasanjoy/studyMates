@@ -1,6 +1,7 @@
 library;
 
 import 'plan.dart';
+import 'plan_with_subject_count.dart';
 
 /// Repository interface for plans (functional spec FR-PLN-1 to 6).
 ///
@@ -17,6 +18,16 @@ abstract class PlanRepository {
   /// Defaults are sorted first, then by name case-insensitively.
   /// Archives are hidden unless [includeArchived] is true.
   Stream<List<Plan>> watchPlans({bool includeArchived = false});
+
+  /// Watch all plans with their non-archived subject counts.
+  ///
+  /// Uses a single LEFT JOIN + GROUP BY query for efficiency (no N+1).
+  ///
+  /// Includes all plans (archived plans appear with isArchived = true),
+  /// but only counts NON-archived subjects.
+  ///
+  /// Order: default plan first, then by name case-insensitive.
+  Stream<List<PlanWithSubjectCount>> watchPlansWithSubjectCount();
 
   /// Get the plan with [id], or null when it does not exist.
   Future<Plan?> getPlan(String id);

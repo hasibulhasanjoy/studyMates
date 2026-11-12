@@ -7,6 +7,7 @@ import 'package:studymates/core/id/new_id.dart';
 import 'package:studymates/features/plans/domain/plan_repository.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/name_validator.dart';
+import 'package:studymates/features/plans/domain/plan_with_subject_count.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 import 'package:studymates/features/plans/domain/repository_exception.dart';
 
@@ -33,6 +34,10 @@ class DriftPlanRepository implements PlanRepository {
     updatedAt: row.updatedAt,
   );
 
+  /// Maps a joined row (Plan + subject count) to [PlanWithSubjectCount].
+  PlanWithSubjectCount _fromJoinedRow(PlanRow planRow, int subjectCount) =>
+      PlanWithSubjectCount(plan: _fromRow(planRow), subjectCount: subjectCount);
+
   @override
   Stream<List<Plan>> watchPlans({bool includeArchived = false}) {
     final query = _database.select(_database.plans);
@@ -49,6 +54,67 @@ class DriftPlanRepository implements PlanRepository {
     }
 
     return query.watch().map((rows) => rows.map(_fromRow).toList());
+  }
+
+  @override
+  Stream<List<PlanWithSubjectCount>> watchPlansWithSubjectCount() {
+    // Single LEFT JOIN + GROUP BY query.
+    // Returns all plans (including archived) with count of NON-archived subjects.
+    // Order: default plan first, then by name case-insensitive.
+    final query = _database.selectOnly(_database.plans)
+      ..addColumns([
+        _database.plans.id,
+        _database.plans.name,
+        _database.plans.color,
+        _database.plans.icon,
+        _database.plans.isArchived,
+        _database.plans.isDefault,
+        _database.plans.createdAt,
+        _database.plans.updatedAt,
+        // Count non-archived subjects for each plan
+        _database.subjects.id.count(),
+      ])
+      ..join([
+        leftOuterJoin(
+          _database.subjects,
+          _database.subjects.planId.equalsExp(_database.plans.id) &
+              _database.subjects.isArchived.equals(false),
+        ),
+      ])
+      ..groupBy([
+        _database.plans.id,
+        _database.plans.name,
+        _database.plans.color,
+        _database.plans.icon,
+        _database.plans.isArchived,
+        _database.plans.isDefault,
+        _database.plans.createdAt,
+        _database.plans.updatedAt,
+      ])
+      ..orderBy([
+        OrderingTerm(
+          expression: _database.plans.isDefault,
+          mode: OrderingMode.desc,
+        ),
+        OrderingTerm(expression: _database.plans.name.lower()),
+      ]);
+
+    return query.watch().map((rows) {
+      return rows.map((row) {
+        final planRow = PlanRow(
+          id: row.read(_database.plans.id)!,
+          name: row.read(_database.plans.name)!,
+          color: row.read(_database.plans.color)!,
+          icon: row.read(_database.plans.icon)!,
+          isArchived: row.read(_database.plans.isArchived)!,
+          isDefault: row.read(_database.plans.isDefault)!,
+          createdAt: row.read(_database.plans.createdAt)!,
+          updatedAt: row.read(_database.plans.updatedAt)!,
+        );
+        final subjectCount = row.read(_database.subjects.id.count()) ?? 0;
+        return _fromJoinedRow(planRow, subjectCount);
+      }).toList();
+    });
   }
 
   @override
