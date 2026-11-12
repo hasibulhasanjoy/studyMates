@@ -78,11 +78,11 @@ final minSessionSecondsProvider = Provider<int>((ref) {
   );
 });
 
-/// Last used project id, or null if none has been used yet.
-final lastProjectIdProvider = Provider<String?>((ref) {
+/// Last used plan id, or null if none has been used yet.
+final lastPlanIdProvider = Provider<String?>((ref) {
   final s = ref.watch(appSettingsProvider);
   return s.when(
-    data: (data) => data.lastProjectId,
+    data: (data) => data.lastPlanId,
     loading: () => null,
     error: (_, __) => null,
   );

@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/dashboard/presentation/day_detail_screen.dart';
 import '../../features/logs/presentation/session_detail_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
-import '../../features/projects/presentation/library_screen.dart';
-import '../../features/projects/presentation/project_detail_screen.dart';
-import '../../features/projects/presentation/subject_detail_screen.dart';
+import '../../features/plans/presentation/library_screen.dart';
+import '../../features/plans/presentation/plan_detail_screen.dart';
+import '../../features/plans/presentation/subject_detail_screen.dart';
 import '../../features/recovery/presentation/set_end_time_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/timer/presentation/focus_screen.dart';
@@ -29,19 +29,22 @@ GoRouter _buildRouter() {
     navigatorKey: rootNavigatorKey,
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            AppShell(navigationShell),
-        branches: appDestinations.map((dest) => StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: dest.path,
-              pageBuilder: (context, state) => NoTransitionPage(
-                key: state.pageKey,
-                child: dest.builder(context),
+        builder: (context, state, navigationShell) => AppShell(navigationShell),
+        branches: appDestinations
+            .map(
+              (dest) => StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: dest.path,
+                    pageBuilder: (context, state) => NoTransitionPage(
+                      key: state.pageKey,
+                      child: dest.builder(context),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        )).toList(),
+            )
+            .toList(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -56,9 +59,8 @@ GoRouter _buildRouter() {
       GoRoute(
         path: '${AppRoutes.setEndTime}/:sessionId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => SetEndTimeScreen(
-          sessionId: state.pathParameters['sessionId']!,
-        ),
+        builder: (context, state) =>
+            SetEndTimeScreen(sessionId: state.pathParameters['sessionId']!),
       ),
       GoRoute(
         path: AppRoutes.library,
@@ -68,9 +70,8 @@ GoRouter _buildRouter() {
       GoRoute(
         path: '${AppRoutes.planDetail}/:planId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => PlanDetailScreen(
-          planId: state.pathParameters['planId']!,
-        ),
+        builder: (context, state) =>
+            PlanDetailScreen(planId: state.pathParameters['planId']!),
       ),
       GoRoute(
         path: '/library/plan/:planId/subject/:subjectId',
@@ -83,22 +84,19 @@ GoRouter _buildRouter() {
       GoRoute(
         path: AppRoutes.sessionNew,
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            const SessionDetailScreen(sessionId: null),
+        builder: (context, state) => const SessionDetailScreen(sessionId: null),
       ),
       GoRoute(
         path: '${AppRoutes.sessionDetail}/:sessionId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => SessionDetailScreen(
-          sessionId: state.pathParameters['sessionId'],
-        ),
+        builder: (context, state) =>
+            SessionDetailScreen(sessionId: state.pathParameters['sessionId']),
       ),
       GoRoute(
         path: '${AppRoutes.dayDetail}/:date',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => DayDetailScreen(
-          date: state.pathParameters['date']!,
-        ),
+        builder: (context, state) =>
+            DayDetailScreen(date: state.pathParameters['date']!),
       ),
       GoRoute(
         path: AppRoutes.settings,
@@ -126,4 +124,3 @@ GoRouter _buildRouter() {
     ),
   );
 }
-

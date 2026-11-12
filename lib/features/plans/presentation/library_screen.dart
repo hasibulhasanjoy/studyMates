@@ -3,11 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 import '../../../core/router/app_routes.dart';
-import 'project_subject_edit_sheet.dart';
+import 'plan_subject_edit_sheet.dart';
 
 /// [T-09] Placeholder.
 ///
-/// Library / projects screen — reached from Settings.
+/// Library / plans screen — reached from Settings.
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
 
@@ -15,7 +15,10 @@ class LibraryScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Library', style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          'Library',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -42,15 +45,16 @@ class LibraryScreen extends StatelessWidget {
             const SizedBox(height: 24),
             OutlinedButton.icon(
               icon: const Icon(Symbols.folder_rounded, fill: 0),
-              label: const Text('Open project'),
-              onPressed: () => context.push(AppRoutes.projectDetailPath(kPlaceholderId)),
+              label: const Text('Open plan'),
+              onPressed: () =>
+                  context.push(AppRoutes.planDetailPath(kPlaceholderId)),
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => showProjectSubjectEditSheet(context, null),
-        tooltip: 'Add project or subject',
+        onPressed: () => showPlanSubjectEditSheet(context, null),
+        tooltip: 'Add plan or subject',
         child: const Icon(Icons.add),
       ),
     );

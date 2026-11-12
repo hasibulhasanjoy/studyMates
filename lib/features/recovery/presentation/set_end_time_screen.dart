@@ -15,7 +15,10 @@ class SetEndTimeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Set end time', style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          'Set end time',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),

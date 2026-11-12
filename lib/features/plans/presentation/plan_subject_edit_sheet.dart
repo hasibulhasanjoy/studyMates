@@ -1,31 +1,35 @@
 import 'package:flutter/material.dart';
 
-/// [T-09] Placeholder Add / Edit Project or Subject sheet.
+/// [T-09] Placeholder Add / Edit Plan or Subject sheet.
 ///
-/// Shown from: Library FAB (new project), Project Detail (new subject), or
+/// Shown from: Library FAB (new plan), Plan Detail (new subject), or
 /// Subject Detail (edit subject).
-void showProjectSubjectEditSheet(BuildContext context, String? projectId, {String? subjectId}) {
+void showPlanSubjectEditSheet(
+  BuildContext context,
+  String? planId, {
+  String? subjectId,
+}) {
   // T-09 replaces this with the real form.
   showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    builder: (ctx) => _ProjectSubjectEditSheetContent(
-      projectId: projectId,
+    builder: (ctx) => _PlanSubjectEditSheetContent(
+      planId: planId,
       subjectId: subjectId,
       onClose: () => Navigator.of(ctx).pop(),
     ),
   );
 }
 
-class _ProjectSubjectEditSheetContent extends StatelessWidget {
-  const _ProjectSubjectEditSheetContent({
-    required this.projectId,
+class _PlanSubjectEditSheetContent extends StatelessWidget {
+  const _PlanSubjectEditSheetContent({
+    required this.planId,
     required this.subjectId,
     required this.onClose,
   });
 
-  final String? projectId;
+  final String? planId;
   final String? subjectId;
   final VoidCallback onClose;
 
@@ -37,7 +41,7 @@ class _ProjectSubjectEditSheetContent extends StatelessWidget {
         ? radius.borderRadius
         : const BorderRadius.vertical(top: Radius.circular(28));
 
-    final isProject = projectId == null;
+    final isPlan = planId == null;
     final isEdit = subjectId != null;
 
     return Container(
@@ -66,9 +70,9 @@ class _ProjectSubjectEditSheetContent extends StatelessWidget {
               Text(
                 isEdit
                     ? 'Edit Subject (placeholder — T-09)'
-                    : isProject
-                        ? 'Add Project (placeholder — T-09)'
-                        : 'Add Subject (placeholder — T-09)',
+                    : isPlan
+                    ? 'Add Plan (placeholder — T-09)'
+                    : 'Add Subject (placeholder — T-09)',
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
@@ -79,10 +83,7 @@ class _ProjectSubjectEditSheetContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: onClose,
-                child: const Text('Close'),
-              ),
+              FilledButton(onPressed: onClose, child: const Text('Close')),
             ],
           ),
         ),

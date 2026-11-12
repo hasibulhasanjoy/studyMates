@@ -28,7 +28,11 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.today,
     iconFilled: Symbols.today_rounded,
     showsMiniTimerBar: false,
-    builder: (_) => const PlaceholderScreen(title: 'Today', ownerTicket: 'T-14', showSettingsAction: true),
+    builder: (_) => const PlaceholderScreen(
+      title: 'Today',
+      ownerTicket: 'T-14',
+      showSettingsAction: true,
+    ),
   ),
   AppDestination(
     label: AppNavLabels.log,
@@ -36,7 +40,11 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.list_alt,
     iconFilled: Symbols.list_alt_rounded,
     showsMiniTimerBar: true,
-    builder: (_) => const PlaceholderScreen(title: 'Log', ownerTicket: 'T-19', showSettingsAction: true),
+    builder: (_) => const PlaceholderScreen(
+      title: 'Log',
+      ownerTicket: 'T-19',
+      showSettingsAction: true,
+    ),
   ),
   AppDestination(
     label: AppNavLabels.stats,
@@ -44,6 +52,10 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.bar_chart,
     iconFilled: Symbols.bar_chart_rounded,
     showsMiniTimerBar: true,
-    builder: (_) => const PlaceholderScreen(title: 'Stats', ownerTicket: 'T-28', showSettingsAction: true),
+    builder: (_) => const PlaceholderScreen(
+      title: 'Stats',
+      ownerTicket: 'T-28',
+      showSettingsAction: true,
+    ),
   ),
 ];

@@ -61,7 +61,8 @@ class TodayScreen extends StatelessWidget {
             OutlinedButton.icon(
               icon: Icon(Symbols.warning_rounded, fill: 0, size: 18),
               label: const Text('Unfinished session banner'),
-              onPressed: () => context.push(AppRoutes.setEndTimePath(kPlaceholderId)),
+              onPressed: () =>
+                  context.push(AppRoutes.setEndTimePath(kPlaceholderId)),
             ),
           ],
         ),

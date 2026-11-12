@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'project_subject_edit_sheet.dart';
+import 'plan_subject_edit_sheet.dart';
 
 /// [T-13] Placeholder Subject Picker.
 ///
@@ -15,7 +15,7 @@ void showSubjectPickerSheet(BuildContext context) {
     builder: (ctx) => _SubjectPickerSheetContent(
       onAddNew: () {
         Navigator.of(ctx).pop();
-        showProjectSubjectEditSheet(context, null);
+        showPlanSubjectEditSheet(context, null);
       },
       onClose: () => Navigator.of(ctx).pop(),
     ),
@@ -23,7 +23,10 @@ void showSubjectPickerSheet(BuildContext context) {
 }
 
 class _SubjectPickerSheetContent extends StatelessWidget {
-  const _SubjectPickerSheetContent({required this.onAddNew, required this.onClose});
+  const _SubjectPickerSheetContent({
+    required this.onAddNew,
+    required this.onClose,
+  });
 
   final VoidCallback onAddNew;
   final VoidCallback onClose;
@@ -56,13 +59,17 @@ class _SubjectPickerSheetContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Subject Picker (placeholder — T-13)',
-                  style: theme.textTheme.titleMedium),
+              Text(
+                'Subject Picker (placeholder — T-13)',
+                style: theme.textTheme.titleMedium,
+              ),
               const SizedBox(height: 4),
-              Text('T-13 replaces this with the real picker.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )),
+              Text(
+                'T-13 replaces this with the real picker.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 24),
               OutlinedButton.icon(
                 icon: const Icon(Icons.add),
@@ -70,10 +77,7 @@ class _SubjectPickerSheetContent extends StatelessWidget {
                 onPressed: onAddNew,
               ),
               const SizedBox(height: 8),
-              TextButton(
-                onPressed: onClose,
-                child: const Text('Close'),
-              ),
+              TextButton(onPressed: onClose, child: const Text('Close')),
             ],
           ),
         ),

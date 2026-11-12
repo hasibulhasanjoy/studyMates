@@ -28,9 +28,7 @@ class PlaceholderScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(title, style: theme.textTheme.headlineSmall),
         centerTitle: false,
-        actions: [
-          if (showSettingsAction) const SettingsAction(),
-        ],
+        actions: [if (showSettingsAction) const SettingsAction()],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
@@ -59,13 +57,15 @@ class PlaceholderScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              ...links.map((link) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton(
-                  onPressed: link.onTap,
-                  child: Text(link.label),
+              ...links.map(
+                (link) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton(
+                    onPressed: link.onTap,
+                    child: Text(link.label),
+                  ),
                 ),
-              )),
+              ),
             ],
           ],
         ),

@@ -14,7 +14,10 @@ class DayDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Day: $date', style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          'Day: $date',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),

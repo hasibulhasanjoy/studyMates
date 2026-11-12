@@ -18,7 +18,10 @@ class FocusScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(8),
@@ -124,18 +127,19 @@ class StopSummarySheetContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Stop Summary (placeholder — T-15)',
-                  style: theme.textTheme.titleMedium),
-              const SizedBox(height: 4),
-              Text('T-15 replaces this with the real summary.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: onSave,
-                child: const Text('Save'),
+              Text(
+                'Stop Summary (placeholder — T-15)',
+                style: theme.textTheme.titleMedium,
               ),
+              const SizedBox(height: 4),
+              Text(
+                'T-15 replaces this with the real summary.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FilledButton(onPressed: onSave, child: const Text('Save')),
               const SizedBox(height: 8),
               FilledButton.tonal(
                 onPressed: onKeepGoing,
@@ -144,8 +148,10 @@ class StopSummarySheetContent extends StatelessWidget {
               const SizedBox(height: 8),
               TextButton(
                 onPressed: onDiscard,
-                child: Text('Discard',
-                    style: TextStyle(color: theme.colorScheme.error)),
+                child: Text(
+                  'Discard',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
               ),
             ],
           ),

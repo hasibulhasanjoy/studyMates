@@ -11,7 +11,10 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Settings', style: Theme.of(context).textTheme.headlineSmall),
+        title: Text(
+          'Settings',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -24,7 +27,7 @@ class SettingsScreen extends StatelessWidget {
           _tile(
             context,
             icon: Icons.folder_outlined,
-            label: 'Manage Projects and Subjects',
+            label: 'Manage Plans and Subjects',
             onTap: () => context.push(AppRoutes.library),
           ),
           const SizedBox(height: 8),
@@ -53,7 +56,8 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _tile(BuildContext context, {
+  Widget _tile(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
