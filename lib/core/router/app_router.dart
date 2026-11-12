@@ -66,17 +66,17 @@ GoRouter _buildRouter() {
         builder: (context, state) => const LibraryScreen(),
       ),
       GoRoute(
-        path: '${AppRoutes.projectDetail}/:projectId',
+        path: '${AppRoutes.planDetail}/:planId',
         parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => ProjectDetailScreen(
-          projectId: state.pathParameters['projectId']!,
+        builder: (context, state) => PlanDetailScreen(
+          planId: state.pathParameters['planId']!,
         ),
       ),
       GoRoute(
-        path: '/library/project/:projectId/subject/:subjectId',
+        path: '/library/plan/:planId/subject/:subjectId',
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => SubjectDetailScreen(
-          projectId: state.pathParameters['projectId']!,
+          planId: state.pathParameters['planId']!,
           subjectId: state.pathParameters['subjectId']!,
         ),
       ),

@@ -7,8 +7,8 @@ abstract final class AppRoutes {
   static const String focus = '/focus';
   static const String setEndTime = '/end-time';
   static const String library = '/library';
-  static const String projectDetail = '/library/project';
-  static const String subjectDetail = '/library/project/project/subject';
+  static const String planDetail = '/library/plan';
+  static const String subjectDetail = '/library/plan/plan/subject';
   static const String sessionDetail = '/session';
   static const String sessionNew = '/session/new';
   static const String settings = '/settings';
@@ -17,9 +17,9 @@ abstract final class AppRoutes {
   static String sessionDetailPath(String id) => '/session/$id';
   static String dayDetailPath(String date) => '/day/$date';
   static String setEndTimePath(String id) => '/end-time/$id';
-  static String projectDetailPath(String id) => '/library/project/$id';
+  static String planDetailPath(String id) => '/library/plan/$id';
   static String subjectDetailPath(String pid, String sid) =>
-      '/library/project/$pid/subject/$sid';
+      '/library/plan/$pid/subject/$sid';
 }
 
 abstract final class AppNavLabels {

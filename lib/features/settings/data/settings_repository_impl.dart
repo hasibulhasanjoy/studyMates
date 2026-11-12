@@ -132,10 +132,10 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
-  Future<void> setLastUsed({required String projectId, String? subjectId}) {
+  Future<void> setLastUsed({required String planId, String? subjectId}) {
     return _db.transaction(() async {
       final int now = _nowMs;
-      await _upsertInTransaction(SettingKeys.lastProjectId, projectId, now);
+      await _upsertInTransaction(SettingKeys.lastPlanId, planId, now);
       if (subjectId == null) {
         await _delete(SettingKeys.lastSubjectId);
       } else {

@@ -8,14 +8,14 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-/// Color of the seeded default project ("General").
+/// Color of the seeded default plan ("General").
 ///
 /// Equals the Indigo subject color in the theme tokens
 /// (`indigo` in lib/core/theme/tokens.dart) as an ARGB int.
-const int defaultProjectColorArgb = 0xFF5B5BD6;
+const int defaultPlanColorArgb = 0xFF5B5BD6;
 
-/// Name of the seeded default project.
-const String defaultProjectName = 'General';
+/// Name of the seeded default plan.
+const String defaultPlanName = 'General';
 
 /// File name (without extension) of the app database; T-18 reuses this.
 const String appDatabaseName = 'studymates';
@@ -51,7 +51,7 @@ QueryExecutor openAppConnection() {
 /// The single app database instance provided to the widget tree via
 /// [appDatabaseProvider].
 @DriftDatabase(
-  tables: [Projects, Subjects, Sessions, SessionSegments, Settings],
+  tables: [Plans, Subjects, Sessions, SessionSegments, Settings],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -63,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
-      await _seedDefaultProject();
+      await _seedDefaultPlan();
     },
     onUpgrade: (m, from, to) async {
       // Step-by-step migration skeleton. Each future schema version adds
@@ -86,13 +86,13 @@ class AppDatabase extends _$AppDatabase {
     },
   );
 
-  Future<void> _seedDefaultProject() async {
+  Future<void> _seedDefaultPlan() async {
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await into(projects).insert(
-      ProjectsCompanion.insert(
+    await into(plans).insert(
+      PlansCompanion.insert(
         id: newId(),
-        name: defaultProjectName,
-        color: defaultProjectColorArgb,
+        name: defaultPlanName,
+        color: defaultPlanColorArgb,
         icon: 'book',
         isArchived: const Value(false),
         isDefault: const Value(true),

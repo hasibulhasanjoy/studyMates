@@ -2,14 +2,14 @@ import 'package:drift/drift.dart';
 
 import 'converters.dart';
 
-/// Projects (spec §7.1).
-@DataClassName('ProjectRow')
+/// Plans (spec §7.1).
+@DataClassName('PlanRow')
 @TableIndex.sql(
-  // Case-insensitive unique name; covers archived projects too
+  // Case-insensitive unique name; covers archived plans too
   // (deliberately no partial index, spec §7.2).
-  'CREATE UNIQUE INDEX idx_projects_name_lower_unique ON projects (lower(name))',
+  'CREATE UNIQUE INDEX idx_plans_name_lower_unique ON plans (lower(name))',
 )
-class Projects extends Table {
+class Plans extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   IntColumn get color => integer()();
@@ -23,17 +23,17 @@ class Projects extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Subjects (spec §7.1). `color` is null to inherit the project color.
+/// Subjects (spec §7.1). `color` is null to inherit the plan color.
 @DataClassName('SubjectRow')
 @TableIndex.sql(
-  // Case-insensitive unique subject name per project; includes archived rows.
-  'CREATE UNIQUE INDEX idx_subjects_project_name_lower_unique '
-  'ON subjects (project_id, lower(name))',
+  // Case-insensitive unique subject name per plan; includes archived rows.
+  'CREATE UNIQUE INDEX idx_subjects_plan_name_lower_unique '
+  'ON subjects (plan_id, lower(name))',
 )
 class Subjects extends Table {
   TextColumn get id => text()();
-  TextColumn get projectId =>
-      text().references(Projects, #id, onDelete: KeyAction.restrict)();
+  TextColumn get planId =>
+      text().references(Plans, #id, onDelete: KeyAction.restrict)();
   TextColumn get name => text()();
   IntColumn get color => integer().nullable()();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
@@ -50,8 +50,8 @@ class Subjects extends Table {
 @TableIndex(name: 'idx_sessions_status', columns: {#status})
 class Sessions extends Table {
   TextColumn get id => text()();
-  TextColumn get projectId =>
-      text().references(Projects, #id, onDelete: KeyAction.restrict)();
+  TextColumn get planId =>
+      text().references(Plans, #id, onDelete: KeyAction.restrict)();
   TextColumn get subjectId => text().nullable().references(
     Subjects,
     #id,

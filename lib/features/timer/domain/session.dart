@@ -17,7 +17,7 @@ final class Session {
   /// Creates a session; [segments] is copied into an unmodifiable list.
   Session({
     required this.id,
-    required this.projectId,
+    required this.planId,
     required this.subjectId,
     required this.startedAt,
     required this.endedAt,
@@ -31,7 +31,7 @@ final class Session {
   }) : segments = List.unmodifiable(segments);
 
   final String id;
-  final String projectId;
+  final String planId;
   final String? subjectId;
 
   /// UTC epoch ms; equals the start of the first segment (I4).
@@ -55,7 +55,7 @@ final class Session {
 
   Session copyWith({
     String? id,
-    String? projectId,
+    String? planId,
     Object? subjectId = _unset,
     int? startedAt,
     Object? endedAt = _unset,
@@ -69,7 +69,7 @@ final class Session {
   }) {
     return Session(
       id: id ?? this.id,
-      projectId: projectId ?? this.projectId,
+      planId: planId ?? this.planId,
       subjectId: identical(subjectId, _unset)
           ? this.subjectId
           : subjectId as String?,
@@ -92,7 +92,7 @@ final class Session {
     if (other is! Session) return false;
     if (identical(this, other)) return true;
     if (id != other.id ||
-        projectId != other.projectId ||
+        planId != other.planId ||
         subjectId != other.subjectId ||
         startedAt != other.startedAt ||
         endedAt != other.endedAt ||
@@ -117,7 +117,7 @@ final class Session {
     // but equal sessions must produce equal hash codes).
     int hash = Object.hash(
       id,
-      projectId,
+      planId,
       subjectId,
       startedAt,
       endedAt,

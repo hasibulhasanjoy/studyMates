@@ -29,8 +29,8 @@ final class SettingKeys {
   /// Shortest session length that is kept when stopping (§9.7 FR-SET-4).
   static const String minSessionSeconds = 'min_session_seconds';
 
-  /// Last used project id, written together with [lastSubjectId] by the timer.
-  static const String lastProjectId = 'last_project_id';
+  /// Last used plan id, written together with [lastSubjectId] by the timer.
+  static const String lastPlanId = 'last_plan_id';
 
   /// Last used subject id; the row is absent when no subject was used.
   static const String lastSubjectId = 'last_subject_id';
@@ -56,7 +56,7 @@ final class SettingDefaults {
   static const int unfinishedThresholdHours = 8;
   static const int autoStopHours = 0;
   static const int minSessionSeconds = 60;
-  static const String? lastProjectId = null;
+  static const String? lastPlanId = null;
   static const String? lastSubjectId = null;
   static const AppThemeMode themeMode = AppThemeMode.system;
   static const bool keepScreenOn = true;

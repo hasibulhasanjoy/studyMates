@@ -13,7 +13,7 @@ final class AppSettings {
     required this.unfinishedThresholdHours,
     required this.autoStopHours,
     required this.minSessionSeconds,
-    required this.lastProjectId,
+    required this.lastPlanId,
     required this.lastSubjectId,
     required this.themeMode,
     required this.keepScreenOn,
@@ -26,7 +26,7 @@ final class AppSettings {
     unfinishedThresholdHours: SettingDefaults.unfinishedThresholdHours,
     autoStopHours: SettingDefaults.autoStopHours,
     minSessionSeconds: SettingDefaults.minSessionSeconds,
-    lastProjectId: SettingDefaults.lastProjectId,
+    lastPlanId: SettingDefaults.lastPlanId,
     lastSubjectId: SettingDefaults.lastSubjectId,
     themeMode: SettingDefaults.themeMode,
     keepScreenOn: SettingDefaults.keepScreenOn,
@@ -68,7 +68,7 @@ final class AppSettings {
         SettingBounds.minSessionSecondsMin,
         null,
       ),
-      lastProjectId: _readId(rows, SettingKeys.lastProjectId),
+      lastPlanId: _readId(rows, SettingKeys.lastPlanId),
       lastSubjectId: _readId(rows, SettingKeys.lastSubjectId),
       themeMode: AppThemeMode.fromStored(
         rows[SettingKeys.themeMode] ?? SettingDefaults.themeMode.storedValue,
@@ -96,8 +96,8 @@ final class AppSettings {
   /// Shortest session length kept when stopping, in seconds.
   final int minSessionSeconds;
 
-  /// Last used project id, or null if none has been used yet.
-  final String? lastProjectId;
+  /// Last used plan id, or null if none has been used yet.
+  final String? lastPlanId;
 
   /// Last used subject id, or null if none has been used yet.
   final String? lastSubjectId;
@@ -116,7 +116,7 @@ final class AppSettings {
     int? unfinishedThresholdHours,
     int? autoStopHours,
     int? minSessionSeconds,
-    Object? lastProjectId = _unset,
+    Object? lastPlanId = _unset,
     Object? lastSubjectId = _unset,
     AppThemeMode? themeMode,
     bool? keepScreenOn,
@@ -128,9 +128,9 @@ final class AppSettings {
           unfinishedThresholdHours ?? this.unfinishedThresholdHours,
       autoStopHours: autoStopHours ?? this.autoStopHours,
       minSessionSeconds: minSessionSeconds ?? this.minSessionSeconds,
-      lastProjectId: identical(lastProjectId, _unset)
-          ? this.lastProjectId
-          : lastProjectId as String?,
+      lastPlanId: identical(lastPlanId, _unset)
+          ? this.lastPlanId
+          : lastPlanId as String?,
       lastSubjectId: identical(lastSubjectId, _unset)
           ? this.lastSubjectId
           : lastSubjectId as String?,
@@ -175,7 +175,7 @@ final class AppSettings {
       unfinishedThresholdHours == other.unfinishedThresholdHours &&
       autoStopHours == other.autoStopHours &&
       minSessionSeconds == other.minSessionSeconds &&
-      lastProjectId == other.lastProjectId &&
+      lastPlanId == other.lastPlanId &&
       lastSubjectId == other.lastSubjectId &&
       themeMode == other.themeMode &&
       keepScreenOn == other.keepScreenOn &&
@@ -187,7 +187,7 @@ final class AppSettings {
     unfinishedThresholdHours,
     autoStopHours,
     minSessionSeconds,
-    lastProjectId,
+    lastPlanId,
     lastSubjectId,
     themeMode,
     keepScreenOn,
@@ -201,7 +201,7 @@ final class AppSettings {
       'unfinishedThresholdHours: $unfinishedThresholdHours, '
       'autoStopHours: $autoStopHours, '
       'minSessionSeconds: $minSessionSeconds, '
-      'lastProjectId: $lastProjectId, '
+      'lastPlanId: $lastPlanId, '
       'lastSubjectId: $lastSubjectId, '
       'themeMode: $themeMode, '
       'keepScreenOn: $keepScreenOn, '

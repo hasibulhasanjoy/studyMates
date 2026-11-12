@@ -11,7 +11,7 @@ import 'app_theme_mode.dart';
 /// `InvalidSettingException` without touching the database when a value is
 /// rejected.
 ///
-/// [lastProjectId] and [lastSubjectId] are stored as plain strings with no
+/// [lastPlanId] and [lastSubjectId] are stored as plain strings with no
 /// foreign key, so this repository does not check that they still exist;
 /// consumers (T-13, T-14) must treat a stale id as "nothing selected".
 abstract interface class SettingsRepository {
@@ -45,10 +45,10 @@ abstract interface class SettingsRepository {
   /// Sets whether onboarding is done (completed or skipped).
   Future<void> setOnboardingDone(bool value);
 
-  /// Writes `last_project_id` and `last_subject_id` together in one
+  /// Writes `last_plan_id` and `last_subject_id` together in one
   /// transaction; a null [subjectId] deletes the `last_subject_id` row.
   ///
-  /// Used by the timer start (T-11). A deleted project or subject is not
+  /// Used by the timer start (T-11). A deleted plan or subject is not
   /// detected here; consumers handle a stale id.
-  Future<void> setLastUsed({required String projectId, String? subjectId});
+  Future<void> setLastUsed({required String planId, String? subjectId});
 }
