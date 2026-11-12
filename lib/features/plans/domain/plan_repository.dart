@@ -1,0 +1,46 @@
+library;
+
+import 'plan.dart';
+
+/// Repository interface for plans (functional spec FR-PLN-1 to 6).
+///
+/// Error codes that can be thrown:
+///   - E_NAME_EMPTY: name is empty after trim or longer than 40 characters.
+///   - E_NAME_TAKEN: a plan with that name already exists.
+///   - E_NOT_FOUND: the plan with [id] does not exist.
+///   - E_DEFAULT_PLAN: the default plan cannot be archived or deleted.
+///   - E_PLAN_ARCHIVED: an operation on an archived plan is rejected.
+///   - E_HAS_SESSIONS: deleting a plan that has sessions is rejected.
+abstract class PlanRepository {
+  /// Watch all plans, optionally including archived ones.
+  ///
+  /// Defaults are sorted first, then by name case-insensitively.
+  /// Archives are hidden unless [includeArchived] is true.
+  Stream<List<Plan>> watchPlans({bool includeArchived = false});
+
+  /// Get the plan with [id], or null when it does not exist.
+  Future<Plan?> getPlan(String id);
+
+  /// Create a plan with [name] (trimmed, 1–40 chars).
+  ///
+  /// [color] defaults to Indigo `0xFF5B5BD6`, [icon] defaults to `book`.
+  /// Throws E_NAME_EMPTY or E_NAME_TAKEN.
+  Future<Plan> createPlan({required String name, int? color, String? icon});
+
+  /// Rename the plan with [id] to [name].
+  ///
+  /// Throws E_NOT_FOUND if missing; E_NAME_EMPTY or E_NAME_TAKEN on conflict.
+  Future<Plan> renamePlan(String id, String name);
+
+  /// Archive or unarchive the plan with [id].
+  ///
+  /// Throws E_NOT_FOUND if missing; E_DEFAULT_PLAN when archiving the
+  /// default plan.
+  Future<Plan> setPlanArchived(String id, {required bool archived});
+
+  /// Delete the plan with [id] and all its subjects.
+  ///
+  /// Throws E_NOT_FOUND if missing; E_DEFAULT_PLAN for the default plan;
+  /// E_HAS_SESSIONS when it has any session.
+  Future<void> deletePlan(String id);
+}

@@ -22,6 +22,15 @@ enum ValidationCode {
   eNameEmpty('E_NAME_EMPTY', 'Enter a name of 1 to 40 characters.'),
   eNameTaken('E_NAME_TAKEN', 'This name already exists.'),
   eHasSessions('E_HAS_SESSIONS', 'This has study logs. Archive it instead.'),
+  eDefaultPlan(
+    'E_DEFAULT_PLAN',
+    'The default plan cannot be deleted or archived.',
+  ),
+  ePlanArchived(
+    'E_PLAN_ARCHIVED',
+    'This plan is archived. Unarchive it first.',
+  ),
+  eNotFound('E_NOT_FOUND', 'This item no longer exists.'),
   eSegmentOrder(
     'E_SEGMENT_ORDER',
     'Segments must be in order and must not overlap, '
