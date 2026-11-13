@@ -36,9 +36,7 @@ void main() {
       await _unmount(tester);
     });
 
-    testWidgets('tapping a plan card opens the Plan Detail placeholder', (
-      tester,
-    ) async {
+    testWidgets('tapping a plan card opens Plan Detail', (tester) async {
       await _pumpApp(tester, db);
       await _openLibraryFromSettings(tester);
 
@@ -46,7 +44,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PlanDetailScreen), findsOneWidget);
-      expect(find.text('Placeholder · built in T-10'), findsOneWidget);
+      expect(find.text('Subjects'), findsOneWidget);
+      expect(find.text('No subjects yet. Add the first one.'), findsOneWidget);
 
       await _unmount(tester);
     });
