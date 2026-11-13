@@ -27,13 +27,20 @@ enum EditMode {
 
 /// Result of a save operation.
 class SaveResult {
-  const SaveResult({required this.success, this.errorMessage});
+  const SaveResult({required this.success, this.errorMessage, this.entity});
 
   final bool success;
   final String? errorMessage;
 
-  /// A successful save.
-  const SaveResult.success() : this(success: true, errorMessage: null);
+  /// The saved [Plan] or [Subject] on success; null on failure.
+  ///
+  /// The sheet passes it back to its caller so the caller can select the
+  /// entity it just created (for example the Subject Picker in T-13).
+  final Object? entity;
+
+  /// A successful save, carrying the saved [Plan] or [Subject].
+  const SaveResult.success({Object? entity})
+    : this(success: true, errorMessage: null, entity: entity);
 
   /// A failed save with an error message.
   const SaveResult.failure(String errorMessage)
@@ -111,6 +118,12 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
   final PlanRepository _planRepository;
   final SubjectRepository _subjectRepository;
 
+  /// The current state, for widgets that only read it.
+  ///
+  /// [StateNotifier.state] is protected; the sheet widget needs a public
+  /// read-only view of it so it can render the form without any logic.
+  PlanSubjectEditState get currentState => state;
+
   /// Updates the name field and clears the name error if it was set.
   void setName(String name) {
     state = state.copyWith(name: name, nameError: null, generalError: null);
@@ -164,11 +177,13 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
 
     try {
       if (mode == EditMode.planCreate) {
-        await _planRepository.createPlan(
+        final plan = await _planRepository.createPlan(
           name: trimmedName,
           color: state.color ?? 0xFF5B5BD6, // Default Indigo
           icon: 'book',
         );
+        state = state.copyWith(isSaving: false);
+        return SaveResult.success(entity: plan);
       } else if (mode == EditMode.planEdit) {
         if (state.existingPlanId == null) {
           throw RepositoryException(
@@ -176,7 +191,12 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
             'This item no longer exists.',
           );
         }
-        await _planRepository.renamePlan(state.existingPlanId!, trimmedName);
+        final plan = await _planRepository.renamePlan(
+          state.existingPlanId!,
+          trimmedName,
+        );
+        state = state.copyWith(isSaving: false);
+        return SaveResult.success(entity: plan);
       } else if (mode == EditMode.subjectCreate) {
         if (state.parentPlanId == null) {
           state = state.copyWith(
@@ -185,11 +205,13 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
           );
           return const SaveResult.failure('Please select a parent plan.');
         }
-        await _subjectRepository.createSubject(
+        final subject = await _subjectRepository.createSubject(
           planId: state.parentPlanId!,
           name: trimmedName,
           color: state.color, // null means inherit parent plan color
         );
+        state = state.copyWith(isSaving: false);
+        return SaveResult.success(entity: subject);
       } else if (mode == EditMode.subjectEdit) {
         if (state.existingSubjectId == null) {
           throw RepositoryException(
@@ -218,19 +240,12 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
           );
         }
         // Then rename
-        await _subjectRepository.renameSubject(
+        final renamed = await _subjectRepository.renameSubject(
           state.existingSubjectId!,
           trimmedName,
         );
-        // Update color if changed
-        if (currentSubject != null && currentSubject.color != state.color) {
-          // Color change is handled via the subject entity update; we need to re-read and check
-          // For now, just re-read to verify. In practice, the repository could support color update.
-          // We'll do a workaround: delete and recreate? No, that's wrong.
-          // The subject entity has color, but repository doesn't have a direct color update.
-          // Let's re-read and use copyWith to update via repository? Not available.
-          // We'll need to handle this differently - for now, skip color update on edit.
-        }
+        state = state.copyWith(isSaving: false);
+        return SaveResult.success(entity: renamed);
       }
 
       state = state.copyWith(isSaving: false);

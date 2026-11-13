@@ -126,6 +126,20 @@ class DriftPlanRepository implements PlanRepository {
   }
 
   @override
+  Future<List<Plan>> listPlans({bool includeArchived = false}) async {
+    final query = _database.select(_database.plans);
+    query.orderBy([
+      (p) => OrderingTerm(expression: p.isDefault, mode: OrderingMode.desc),
+      (p) => OrderingTerm(expression: p.name.lower()),
+    ]);
+    if (!includeArchived) {
+      query.where((p) => p.isArchived.equals(false));
+    }
+    final rows = await query.get();
+    return rows.map(_fromRow).toList();
+  }
+
+  @override
   Future<Plan> createPlan({
     required String name,
     int? color,

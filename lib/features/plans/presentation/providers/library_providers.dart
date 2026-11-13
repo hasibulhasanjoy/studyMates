@@ -2,8 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/db/app_database.dart';
 import '../../data/drift_plan_repository.dart';
+import '../../data/drift_subject_repository.dart';
+import '../../domain/plan.dart';
 import '../../domain/plan_repository.dart';
 import '../../domain/plan_with_subject_count.dart';
+import '../../domain/subject_repository.dart';
 
 /// Builds a [PlanRepository] from the app database.
 ///
@@ -16,6 +19,25 @@ final planRepositoryProvider = Provider<PlanRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return buildPlanRepository(db);
 });
+
+/// Builds a [SubjectRepository] from the app database.
+///
+/// No singleton, same reasoning as [buildPlanRepository].
+SubjectRepository buildSubjectRepository(AppDatabase db) =>
+    DriftSubjectRepository(db);
+
+/// [subjectRepositoryProvider] builds the subject repository from the app
+/// database.
+final subjectRepositoryProvider = Provider<SubjectRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return buildSubjectRepository(db);
+});
+
+/// All non-archived plans, for the parent-plan dropdown of the Add/Edit sheet.
+///
+/// [PlanRepository.listPlans] hides archived plans by default, so an archived
+/// plan can never be chosen as a subject's parent.
+Future<List<Plan>> loadPlanOptions(PlanRepository repo) => repo.listPlans();
 
 /// Whether the Library screen shows archived plans.
 ///

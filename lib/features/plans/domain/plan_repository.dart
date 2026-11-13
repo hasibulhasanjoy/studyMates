@@ -32,6 +32,13 @@ abstract class PlanRepository {
   /// Get the plan with [id], or null when it does not exist.
   Future<Plan?> getPlan(String id);
 
+  /// Read all plans once, optionally including archived ones.
+  ///
+  /// Same ordering and archive rules as [watchPlans], but a one-shot
+  /// [Future] for pickers that only need a snapshot (the parent-plan dropdown
+  /// of the Add/Edit sheet).
+  Future<List<Plan>> listPlans({bool includeArchived = false});
+
   /// Create a plan with [name] (trimmed, 1–40 chars).
   ///
   /// [color] defaults to Indigo `0xFF5B5BD6`, [icon] defaults to `book`.
