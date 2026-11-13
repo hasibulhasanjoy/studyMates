@@ -7,8 +7,16 @@ abstract final class AppRoutes {
   static const String focus = '/focus';
   static const String setEndTime = '/end-time';
   static const String library = '/library';
-  static const String planDetail = '/library/plan';
-  static const String subjectDetail = '/library/plan/plan/subject';
+
+  /// Relative segments for the detail routes.
+  ///
+  /// Both are nested under [library] so back navigation walks
+  /// Library → Plan Detail → Subject Detail.
+  static const String planSegment = 'plan';
+  static const String subjectSegment = 'subject';
+  static const String planIdParam = 'planId';
+  static const String subjectIdParam = 'subjectId';
+
   static const String sessionDetail = '/session';
   static const String sessionNew = '/session/new';
   static const String settings = '/settings';
@@ -17,9 +25,14 @@ abstract final class AppRoutes {
   static String sessionDetailPath(String id) => '/session/$id';
   static String dayDetailPath(String date) => '/day/$date';
   static String setEndTimePath(String id) => '/end-time/$id';
-  static String planDetailPath(String id) => '/library/plan/$id';
-  static String subjectDetailPath(String pid, String sid) =>
-      '/library/plan/$pid/subject/$sid';
+
+  /// Full path of the Plan Detail screen for [planId].
+  static String planDetailPath(String planId) =>
+      '$library/$planSegment/$planId';
+
+  /// Full path of the Subject Detail screen for [subjectId] inside [planId].
+  static String subjectDetailPath(String planId, String subjectId) =>
+      '$library/$planSegment/$planId/$subjectSegment/$subjectId';
 }
 
 abstract final class AppNavLabels {

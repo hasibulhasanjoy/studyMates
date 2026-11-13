@@ -66,20 +66,26 @@ GoRouter _buildRouter() {
         path: AppRoutes.library,
         parentNavigatorKey: rootNavigatorKey,
         builder: (context, state) => const LibraryScreen(),
-      ),
-      GoRoute(
-        path: '${AppRoutes.planDetail}/:planId',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) =>
-            PlanDetailScreen(planId: state.pathParameters['planId']!),
-      ),
-      GoRoute(
-        path: '/library/plan/:planId/subject/:subjectId',
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (context, state) => SubjectDetailScreen(
-          planId: state.pathParameters['planId']!,
-          subjectId: state.pathParameters['subjectId']!,
-        ),
+        routes: [
+          GoRoute(
+            path: '${AppRoutes.planSegment}/:${AppRoutes.planIdParam}',
+            parentNavigatorKey: rootNavigatorKey,
+            builder: (context, state) => PlanDetailScreen(
+              planId: state.pathParameters[AppRoutes.planIdParam]!,
+            ),
+            routes: [
+              GoRoute(
+                path:
+                    '${AppRoutes.subjectSegment}/:${AppRoutes.subjectIdParam}',
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => SubjectDetailScreen(
+                  planId: state.pathParameters[AppRoutes.planIdParam]!,
+                  subjectId: state.pathParameters[AppRoutes.subjectIdParam]!,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: AppRoutes.sessionNew,
