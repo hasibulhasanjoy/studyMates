@@ -1,5 +1,6 @@
 /// Colour helpers for subjects (functional spec FR-SUB-7, UI §2.2).
 library;
+
 ///
 /// A [Plan] owns a colour. A [Subject] inherits its plan's colour by default
 /// (a lighter or darker shade) and may override it with its own.

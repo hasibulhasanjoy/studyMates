@@ -40,15 +40,18 @@ void main() {
       expect(plans.first.isDefault, isTrue);
     });
 
-    test('duplicate name differing only by case fails with E_NAME_TAKEN', () async {
-      await repository.createPlan(name: 'BCS');
-      try {
-        await repository.createPlan(name: 'bcs');
-        fail('Should have thrown RepositoryException');
-      } on RepositoryException catch (e) {
-        expect(e.code, ValidationCode.eNameTaken);
-      }
-    });
+    test(
+      'duplicate name differing only by case fails with E_NAME_TAKEN',
+      () async {
+        await repository.createPlan(name: 'BCS');
+        try {
+          await repository.createPlan(name: 'bcs');
+          fail('Should have thrown RepositoryException');
+        } on RepositoryException catch (e) {
+          expect(e.code, ValidationCode.eNameTaken);
+        }
+      },
+    );
 
     test('a name that collides with an ARCHIVED plan fails', () async {
       final plan = await repository.createPlan(name: 'History');
@@ -110,19 +113,25 @@ void main() {
       expect(plan, isNull);
     });
 
-    test('watchPlans hides archived by default and shows them with flag', () async {
-      final plan = await repository.createPlan(name: 'Chemistry');
+    test(
+      'watchPlans hides archived by default and shows them with flag',
+      () async {
+        final plan = await repository.createPlan(name: 'Chemistry');
 
-      // Archive directly via Drift
-      await (db.update(db.plans)..where((p) => p.id.equals(plan.id)))
-          .write(const PlansCompanion(isArchived: Value(true)));
+        // Archive directly via Drift
+        await (db.update(db.plans)..where((p) => p.id.equals(plan.id))).write(
+          const PlansCompanion(isArchived: Value(true)),
+        );
 
-      final normalPlans = await repository.watchPlans().first;
-      expect(normalPlans.any((p) => p.id == plan.id), isFalse);
+        final normalPlans = await repository.watchPlans().first;
+        expect(normalPlans.any((p) => p.id == plan.id), isFalse);
 
-      final allPlans = await repository.watchPlans(includeArchived: true).first;
-      expect(allPlans.any((p) => p.id == plan.id), isTrue);
-    });
+        final allPlans = await repository
+            .watchPlans(includeArchived: true)
+            .first;
+        expect(allPlans.any((p) => p.id == plan.id), isTrue);
+      },
+    );
   });
 
   group('DriftPlanRepository - T-08d (rename, archive, delete)', () {
@@ -193,92 +202,126 @@ void main() {
     test('archive then unarchive', () async {
       final plan = await repository.createPlan(name: 'Physics');
 
-      final archived = await repository.setPlanArchived(plan.id, archived: true);
+      final archived = await repository.setPlanArchived(
+        plan.id,
+        archived: true,
+      );
       expect(archived.isArchived, isTrue);
 
-      final unarchived = await repository.setPlanArchived(plan.id, archived: false);
+      final unarchived = await repository.setPlanArchived(
+        plan.id,
+        archived: false,
+      );
       expect(unarchived.isArchived, isFalse);
     });
 
-    test('delete of an empty plan with 2 subjects removes plan and subjects', () async {
-      final plan = await repository.createPlan(name: 'Empty Plan');
+    test(
+      'delete of an empty plan with 2 subjects removes plan and subjects',
+      () async {
+        final plan = await repository.createPlan(name: 'Empty Plan');
 
-      // Add two subjects directly
-      await db.into(db.subjects).insert(SubjectsCompanion.insert(
-        id: 'sub-1',
-        planId: plan.id,
-        name: 'Sub 1',
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
-      await db.into(db.subjects).insert(SubjectsCompanion.insert(
-        id: 'sub-2',
-        planId: plan.id,
-        name: 'Sub 2',
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
+        // Add two subjects directly
+        await db
+            .into(db.subjects)
+            .insert(
+              SubjectsCompanion.insert(
+                id: 'sub-1',
+                planId: plan.id,
+                name: 'Sub 1',
+                createdAt: currentTime,
+                updatedAt: currentTime,
+              ),
+            );
+        await db
+            .into(db.subjects)
+            .insert(
+              SubjectsCompanion.insert(
+                id: 'sub-2',
+                planId: plan.id,
+                name: 'Sub 2',
+                createdAt: currentTime,
+                updatedAt: currentTime,
+              ),
+            );
 
-      await repository.deletePlan(plan.id);
-
-      expect(await repository.getPlan(plan.id), isNull);
-      final remainingSubjects = await (db.select(db.subjects)
-            ..where((s) => s.planId.equals(plan.id)))
-          .get();
-      expect(remainingSubjects, isEmpty);
-    });
-
-    test('delete of a plan that has a session fails with E_HAS_SESSIONS', () async {
-      final plan = await repository.createPlan(name: 'Plan With Session');
-
-      await db.into(db.subjects).insert(SubjectsCompanion.insert(
-        id: 'sub-1',
-        planId: plan.id,
-        name: 'Sub 1',
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
-
-      // Direct Drift insert for a completed session row
-      await db.into(db.sessions).insert(SessionsCompanion.insert(
-        id: 'sess-1',
-        planId: plan.id,
-        subjectId: Value('sub-1'),
-        startedAt: currentTime,
-        endedAt: Value(currentTime + 1000),
-        status: SessionStatus.completed,
-        source: SessionSource.timer,
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
-
-      try {
         await repository.deletePlan(plan.id);
-        fail('Should have thrown RepositoryException');
-      } on RepositoryException catch (e) {
-        expect(e.code, ValidationCode.eHasSessions);
-      }
 
-      // Verify plan and subject are still there
-      expect(await repository.getPlan(plan.id), isNotNull);
-      final subjects = await (db.select(db.subjects)
-            ..where((s) => s.planId.equals(plan.id)))
-          .get();
-      expect(subjects, hasLength(1));
-    });
+        expect(await repository.getPlan(plan.id), isNull);
+        final remainingSubjects = await (db.select(
+          db.subjects,
+        )..where((s) => s.planId.equals(plan.id))).get();
+        expect(remainingSubjects, isEmpty);
+      },
+    );
+
+    test(
+      'delete of a plan that has a session fails with E_HAS_SESSIONS',
+      () async {
+        final plan = await repository.createPlan(name: 'Plan With Session');
+
+        await db
+            .into(db.subjects)
+            .insert(
+              SubjectsCompanion.insert(
+                id: 'sub-1',
+                planId: plan.id,
+                name: 'Sub 1',
+                createdAt: currentTime,
+                updatedAt: currentTime,
+              ),
+            );
+
+        // Direct Drift insert for a completed session row
+        await db
+            .into(db.sessions)
+            .insert(
+              SessionsCompanion.insert(
+                id: 'sess-1',
+                planId: plan.id,
+                subjectId: Value('sub-1'),
+                startedAt: currentTime,
+                endedAt: Value(currentTime + 1000),
+                status: SessionStatus.completed,
+                source: SessionSource.timer,
+                createdAt: currentTime,
+                updatedAt: currentTime,
+              ),
+            );
+
+        try {
+          await repository.deletePlan(plan.id);
+          fail('Should have thrown RepositoryException');
+        } on RepositoryException catch (e) {
+          expect(e.code, ValidationCode.eHasSessions);
+        }
+
+        // Verify plan and subject are still there
+        expect(await repository.getPlan(plan.id), isNotNull);
+        final subjects = await (db.select(
+          db.subjects,
+        )..where((s) => s.planId.equals(plan.id))).get();
+        expect(subjects, hasLength(1));
+      },
+    );
 
     test('a plan that has an ACTIVE (RUNNING) session also fails', () async {
-      final plan = await repository.createPlan(name: 'Plan With Active Session');
+      final plan = await repository.createPlan(
+        name: 'Plan With Active Session',
+      );
 
-      await db.into(db.sessions).insert(SessionsCompanion.insert(
-        id: 'sess-active',
-        planId: plan.id,
-        startedAt: currentTime,
-        status: SessionStatus.running,
-        source: SessionSource.timer,
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
+      await db
+          .into(db.sessions)
+          .insert(
+            SessionsCompanion.insert(
+              id: 'sess-active',
+              planId: plan.id,
+              startedAt: currentTime,
+              status: SessionStatus.running,
+              source: SessionSource.timer,
+              createdAt: currentTime,
+              updatedAt: currentTime,
+            ),
+          );
 
       try {
         await repository.deletePlan(plan.id);
@@ -314,26 +357,32 @@ void main() {
     test('transaction rolls back on failure', () async {
       final plan = await repository.createPlan(name: 'Rollback Test Plan');
 
-      await db.into(db.subjects).insert(SubjectsCompanion.insert(
-        id: 'sub-rollback',
-        planId: plan.id,
-        name: 'Sub Rollback',
-        createdAt: currentTime,
-        updatedAt: currentTime,
-      ));
+      await db
+          .into(db.subjects)
+          .insert(
+            SubjectsCompanion.insert(
+              id: 'sub-rollback',
+              planId: plan.id,
+              name: 'Sub Rollback',
+              createdAt: currentTime,
+              updatedAt: currentTime,
+            ),
+          );
 
       // Attempt transaction where subjects are deleted then exception is raised
       try {
         await db.transaction(() async {
-          await (db.delete(db.subjects)..where((s) => s.planId.equals(plan.id))).go();
+          await (db.delete(
+            db.subjects,
+          )..where((s) => s.planId.equals(plan.id))).go();
           throw Exception('Forced failure inside transaction');
         });
       } catch (_) {}
 
       // Verify subject is still in database due to rollback
-      final remainingSubjects = await (db.select(db.subjects)
-            ..where((s) => s.planId.equals(plan.id)))
-          .get();
+      final remainingSubjects = await (db.select(
+        db.subjects,
+      )..where((s) => s.planId.equals(plan.id))).get();
       expect(remainingSubjects, hasLength(1));
     });
   });
