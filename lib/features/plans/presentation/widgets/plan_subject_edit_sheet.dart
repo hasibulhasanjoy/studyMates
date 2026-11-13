@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../domain/plan.dart';
 import '../../domain/subject.dart';
+import '../plan_delete_flow.dart';
 import '../providers/library_providers.dart';
 import '../providers/plan_subject_edit_controller.dart';
 import 'color_swatch_picker.dart';
@@ -25,6 +26,7 @@ Future<Object?> showPlanSubjectEditSheet(
   String? subjectId,
   Plan? plan,
   Subject? subject,
+  bool lockParentPlan = false,
 }) async {
   final container = ProviderScope.containerOf(context);
 
@@ -70,6 +72,7 @@ Future<Object?> showPlanSubjectEditSheet(
       existingPlan: existingPlan,
       existingSubject: existingSubject,
       initialParentPlanId: initialParentPlanId,
+      lockParentPlan: lockParentPlan,
     ),
   );
 }
@@ -83,6 +86,7 @@ class _PlanSubjectEditSheet extends ConsumerStatefulWidget {
     this.existingPlan,
     this.existingSubject,
     this.initialParentPlanId,
+    this.lockParentPlan = false,
   });
 
   final EditMode mode;
@@ -92,6 +96,10 @@ class _PlanSubjectEditSheet extends ConsumerStatefulWidget {
   final Plan? existingPlan;
   final Subject? existingSubject;
   final String? initialParentPlanId;
+
+  /// When true the parent plan is shown but cannot be changed (Plan Detail
+  /// adds a subject to its own plan only).
+  final bool lockParentPlan;
 
   @override
   ConsumerState<_PlanSubjectEditSheet> createState() =>
@@ -156,58 +164,13 @@ class _PlanSubjectEditSheetState extends ConsumerState<_PlanSubjectEditSheet> {
 
   /// Confirms, deletes, and offers Archive when the item has study logs.
   Future<void> _handleDelete() async {
-    final confirmed = await showDialog<bool>(
+    final outcome = await showDeleteWithArchiveFallback(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('confirm_delete_button'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      delete: _controller.delete,
+      archive: () async => (await _controller.toggleArchive()).success,
     );
-    if (confirmed != true || !mounted) return;
-
-    final result = await _controller.delete();
     if (!mounted) return;
-
-    if (result.success) {
-      Navigator.of(context).pop();
-      return;
-    }
-
-    if (!result.offerArchiveInstead) return;
-
-    final archive = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        content: Text(result.errorMessage ?? ''),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('archive_instead_button'),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Archive instead'),
-          ),
-        ],
-      ),
-    );
-    if (archive != true || !mounted) return;
-
-    final archiveResult = await _controller.toggleArchive();
-    if (!mounted) return;
-    if (archiveResult.success) {
+    if (outcome != DeleteFlowOutcome.cancelled) {
       Navigator.of(context).pop();
     }
   }
@@ -363,7 +326,7 @@ class _PlanSubjectEditSheetState extends ConsumerState<_PlanSubjectEditSheet> {
                 child: Text(plan.name, overflow: TextOverflow.ellipsis),
               ),
           ],
-          onChanged: state.isSaving
+          onChanged: state.isSaving || widget.lockParentPlan
               ? null
               : (value) {
                   if (value != null) _controller.setParentPlan(value);

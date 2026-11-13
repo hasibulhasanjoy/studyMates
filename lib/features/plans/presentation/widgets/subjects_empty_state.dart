@@ -11,7 +11,10 @@ class SubjectsEmptyState extends StatelessWidget {
   const SubjectsEmptyState({super.key, required this.onAddSubject});
 
   /// Called when the `Add subject` button is tapped.
-  final VoidCallback onAddSubject;
+  ///
+  /// When null (an archived plan), the button is hidden because subjects
+  /// cannot be added to an archived plan.
+  final VoidCallback? onAddSubject;
 
   @override
   Widget build(BuildContext context) {
@@ -35,11 +38,12 @@ class SubjectsEmptyState extends StatelessWidget {
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: kSpace24),
-            FilledButton(
-              key: const Key('empty_add_subject_button'),
-              onPressed: onAddSubject,
-              child: const Text('Add subject'),
-            ),
+            if (onAddSubject != null)
+              FilledButton(
+                key: const Key('empty_add_subject_button'),
+                onPressed: onAddSubject,
+                child: const Text('Add subject'),
+              ),
           ],
         ),
       ),
