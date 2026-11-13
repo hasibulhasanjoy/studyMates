@@ -52,6 +52,15 @@ class DriftSubjectRepository implements SubjectRepository {
   }
 
   @override
+  Stream<Subject?> watchSubject(String id) {
+    final query = _database.select(_database.subjects)
+      ..where((s) => s.id.equals(id));
+    return query.watchSingleOrNull().map(
+      (row) => row != null ? _fromRow(row) : null,
+    );
+  }
+
+  @override
   Future<Subject?> getSubject(String id) async {
     final query = _database.select(_database.subjects)
       ..where((s) => s.id.equals(id));

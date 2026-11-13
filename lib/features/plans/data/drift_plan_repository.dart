@@ -118,6 +118,15 @@ class DriftPlanRepository implements PlanRepository {
   }
 
   @override
+  Stream<Plan?> watchPlan(String id) {
+    final query = _database.select(_database.plans)
+      ..where((plan) => plan.id.equals(id));
+    return query.watchSingleOrNull().map(
+      (row) => row != null ? _fromRow(row) : null,
+    );
+  }
+
+  @override
   Future<Plan?> getPlan(String id) async {
     final query = _database.select(_database.plans)
       ..where((plan) => plan.id.equals(id));

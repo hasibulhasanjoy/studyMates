@@ -29,6 +29,11 @@ abstract class PlanRepository {
   /// Order: default plan first, then by name case-insensitive.
   Stream<List<PlanWithSubjectCount>> watchPlansWithSubjectCount();
 
+  /// Watch the plan with [id].
+  ///
+  /// Emits `null` when the plan does not exist or is deleted.
+  Stream<Plan?> watchPlan(String id);
+
   /// Get the plan with [id], or null when it does not exist.
   Future<Plan?> getPlan(String id);
 

@@ -33,6 +33,9 @@ class _GatedPlanRepository implements PlanRepository {
       _inner.watchPlansWithSubjectCount();
 
   @override
+  Stream<Plan?> watchPlan(String id) => _inner.watchPlan(id);
+
+  @override
   Future<Plan?> getPlan(String id) => _inner.getPlan(id);
 
   @override

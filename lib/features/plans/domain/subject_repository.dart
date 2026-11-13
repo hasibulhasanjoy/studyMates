@@ -20,6 +20,11 @@ abstract class SubjectRepository {
     bool includeArchived = false,
   });
 
+  /// Watch the subject with [id].
+  ///
+  /// Emits `null` when the subject does not exist or is deleted.
+  Stream<Subject?> watchSubject(String id);
+
   /// Get the subject with [id], or null when it does not exist.
   Future<Subject?> getSubject(String id);
 
