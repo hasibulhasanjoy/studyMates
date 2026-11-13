@@ -19,6 +19,7 @@ const Color kLightTextSecondary = Color(0xFF6B6C85);
 const Color kLightSuccess = Color(0xFF2FA37A);
 const Color kLightWarning = Color(0xFFE08A1E);
 const Color kLightError = Color(0xFFD64550);
+const Color kLightErrorContainer = Color(0xFFFFDADB);
 
 // Derived — clearly marked, not in the spec palette table
 const Color kLightOnPrimaryContainer = Color(0xFF1B1B4B); // derived
@@ -30,6 +31,10 @@ const Color kLightSecondary = kLightPrimary;
 const Color kLightOnSecondary = kLightOnPrimary;
 const Color kLightSecondaryContainer = kLightPrimaryContainer;
 const Color kLightOnSecondaryContainer = kLightOnPrimaryContainer;
+
+// Shared elevation colors
+const Color kShadowColor = Color(0xFF000000);
+const Color kScrimColor = Color(0xFF000000);
 
 // ---------------------------------------------------------------------------
 // Color palette — dark theme
@@ -48,6 +53,7 @@ const Color kDarkTextSecondary = Color(0xFFA3A5C4);
 const Color kDarkSuccess = Color(0xFF5FD3A8);
 const Color kDarkWarning = Color(0xFFFFB04D);
 const Color kDarkError = Color(0xFFFF8A92);
+const Color kDarkErrorContainer = Color(0xFF5C1A1E);
 
 // Derived — clearly marked
 const Color kDarkOnPrimaryContainer = Color(0xFFE4E4FF); // derived

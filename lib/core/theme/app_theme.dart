@@ -28,7 +28,7 @@ const ColorScheme _lightScheme = ColorScheme(
   // Error
   error: kLightError,
   onError: kLightOnError, // derived
-  errorContainer: Color(0xFFFFDADB),
+  errorContainer: kLightErrorContainer,
   onErrorContainer: kLightError,
   // Backgrounds and surfaces
   surface: kLightSurface,
@@ -42,8 +42,8 @@ const ColorScheme _lightScheme = ColorScheme(
   inverseSurface: kDarkSurface,
   onInverseSurface: kDarkTextPrimary,
   inversePrimary: kDarkPrimary,
-  shadow: Color(0xFF000000),
-  scrim: Color(0xFF000000),
+  shadow: kShadowColor,
+  scrim: kScrimColor,
   surfaceTint: kLightPrimary,
 );
 
@@ -67,7 +67,7 @@ const ColorScheme _darkScheme = ColorScheme(
   // Error
   error: kDarkError,
   onError: kDarkOnError, // derived
-  errorContainer: Color(0xFF5C1A1E),
+  errorContainer: kDarkErrorContainer,
   onErrorContainer: kDarkError,
   // Backgrounds and surfaces
   surface: kDarkSurface,
@@ -81,8 +81,8 @@ const ColorScheme _darkScheme = ColorScheme(
   inverseSurface: kLightSurface,
   onInverseSurface: kLightTextPrimary,
   inversePrimary: kLightPrimary,
-  shadow: Color(0xFF000000),
-  scrim: Color(0xFF000000),
+  shadow: kShadowColor,
+  scrim: kScrimColor,
   surfaceTint: kDarkPrimary,
 );
 

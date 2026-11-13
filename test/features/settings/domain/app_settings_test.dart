@@ -63,7 +63,7 @@ void main() {
         SettingKeys.unfinishedThresholdHours: '12',
         SettingKeys.autoStopHours: '2',
         SettingKeys.minSessionSeconds: '90',
-        SettingKeys.lastPlanId: 'project-1',
+        SettingKeys.lastPlanId: 'plan-1',
         SettingKeys.lastSubjectId: 'subject-1',
         SettingKeys.themeMode: 'dark',
         SettingKeys.keepScreenOn: 'false',
@@ -74,7 +74,7 @@ void main() {
       expect(settings.unfinishedThresholdHours, 12);
       expect(settings.autoStopHours, 2);
       expect(settings.minSessionSeconds, 90);
-      expect(settings.lastPlanId, 'project-1');
+      expect(settings.lastPlanId, 'plan-1');
       expect(settings.lastSubjectId, 'subject-1');
       expect(settings.themeMode, AppThemeMode.dark);
       expect(settings.keepScreenOn, isFalse);
