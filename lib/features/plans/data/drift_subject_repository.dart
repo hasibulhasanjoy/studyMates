@@ -189,6 +189,35 @@ class DriftSubjectRepository implements SubjectRepository {
   }
 
   @override
+  Future<Subject> setSubjectColor(String id, int? color) async {
+    final now = _nowMs;
+
+    // Get the subject first
+    final subjectQuery = _database.select(_database.subjects)
+      ..where((s) => s.id.equals(id));
+    final subjectRow = await subjectQuery.getSingleOrNull();
+
+    if (subjectRow == null) {
+      throw RepositoryException(
+        ValidationCode.eNotFound,
+        'This item no longer exists.',
+      );
+    }
+
+    await (_database.update(
+      _database.subjects,
+    )..where((s) => s.id.equals(id))).write(
+      SubjectsCompanion(color: Value(color), updatedAt: Value(now)),
+    );
+
+    // Re-read the subject to return updated entity
+    final row = await (_database.select(
+      _database.subjects,
+    )..where((s) => s.id.equals(id))).getSingle();
+    return _fromRow(row);
+  }
+
+  @override
   Future<Subject> setSubjectArchived(
     String id, {
     required bool archived,

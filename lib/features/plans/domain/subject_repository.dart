@@ -44,6 +44,12 @@ abstract class SubjectRepository {
   /// Throws E_NOT_FOUND if missing; E_NAME_EMPTY or E_NAME_TAKEN on conflict.
   Future<Subject> renameSubject(String id, String name);
 
+  /// Set the colour override of the subject with [id].
+  ///
+  /// [color] is null to clear the override and inherit the parent plan colour.
+  /// Throws E_NOT_FOUND if missing.
+  Future<Subject> setSubjectColor(String id, int? color);
+
   /// Archive or unarchive the subject with [id].
   ///
   /// Throws E_NOT_FOUND if missing.

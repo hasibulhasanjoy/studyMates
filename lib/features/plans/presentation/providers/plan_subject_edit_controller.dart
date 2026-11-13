@@ -240,12 +240,19 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
           );
         }
         // Then rename
-        final renamed = await _subjectRepository.renameSubject(
+        var saved = await _subjectRepository.renameSubject(
           state.existingSubjectId!,
           trimmedName,
         );
+        // Then persist a colour override change (null clears it).
+        if (currentSubject != null && currentSubject.color != state.color) {
+          saved = await _subjectRepository.setSubjectColor(
+            state.existingSubjectId!,
+            state.color,
+          );
+        }
         state = state.copyWith(isSaving: false);
-        return SaveResult.success(entity: renamed);
+        return SaveResult.success(entity: saved);
       }
 
       state = state.copyWith(isSaving: false);

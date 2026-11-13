@@ -7,15 +7,20 @@ import '../../../core/theme/tokens.dart';
 import '../domain/plan.dart';
 import '../domain/subject.dart';
 import '../domain/subject_color.dart';
+import 'plan_delete_flow.dart';
+import 'plan_error_messages.dart';
+import 'plan_subject_edit_sheet.dart';
+import 'providers/library_providers.dart';
 import 'providers/plan_detail_providers.dart';
+import 'providers/plan_subject_edit_controller.dart';
 import 'widgets/recent_sessions_section.dart';
 
 /// Subject Detail: total, recent sessions, the color and the breadcrumb
 /// (UI spec §5.10).
 ///
 /// Watches the subject and its parent plan by id, so renames, color changes and
-/// archive changes update live. Actions arrive in a later step.
-class SubjectDetailScreen extends ConsumerWidget {
+/// archive changes update live. Edit, archive and delete live in the app bar.
+class SubjectDetailScreen extends ConsumerStatefulWidget {
   const SubjectDetailScreen({
     super.key,
     required this.planId,
@@ -26,8 +31,14 @@ class SubjectDetailScreen extends ConsumerWidget {
   final String subjectId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final subjectAsync = ref.watch(subjectByIdProvider(subjectId));
+  ConsumerState<SubjectDetailScreen> createState() =>
+      _SubjectDetailScreenState();
+}
+
+class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final subjectAsync = ref.watch(subjectByIdProvider(widget.subjectId));
 
     return subjectAsync.when(
       loading: () => _DetailScaffold(
@@ -71,6 +82,58 @@ class SubjectDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _openEditSubject(Subject subject) async {
+    await showPlanSubjectEditSheet(context, null, subject: subject);
+  }
+
+  Future<void> _toggleArchive(Subject subject) async {
+    try {
+      await ref
+          .read(subjectRepositoryProvider)
+          .setSubjectArchived(subject.id, archived: !subject.isArchived);
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(planErrorMessage(error));
+    }
+  }
+
+  Future<void> _deleteSubject(Subject subject) async {
+    final controller = PlanSubjectEditController(
+      mode: EditMode.subjectEdit,
+      planRepository: ref.read(planRepositoryProvider),
+      subjectRepository: ref.read(subjectRepositoryProvider),
+      existingSubject: subject,
+    );
+
+    final outcome = await showDeleteWithArchiveFallback(
+      context: context,
+      delete: controller.delete,
+      archive: () async {
+        try {
+          await ref
+              .read(subjectRepositoryProvider)
+              .setSubjectArchived(subject.id, archived: true);
+          return true;
+        } catch (error) {
+          if (mounted) _showMessage(planErrorMessage(error));
+          return false;
+        }
+      },
+    );
+    controller.dispose();
+
+    if (!mounted) return;
+    if (outcome == DeleteFlowOutcome.deleted) {
+      context.pop();
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   PreferredSizeWidget _buildAppBar(BuildContext context, Subject subject) {
     final theme = Theme.of(context);
 
@@ -86,9 +149,50 @@ class SubjectDetailScreen extends ConsumerWidget {
         icon: const Icon(Icons.arrow_back),
         onPressed: () => context.pop(),
       ),
+      actions: [
+        IconButton(
+          key: const Key('subject_edit_action'),
+          tooltip: 'Edit subject',
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () => _openEditSubject(subject),
+        ),
+        SizedBox(
+          width: kMinTouchTarget,
+          height: kMinTouchTarget,
+          child: PopupMenuButton<_SubjectMenuAction>(
+            key: const Key('subject_overflow_menu'),
+            tooltip: 'More',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) {
+              switch (action) {
+                case _SubjectMenuAction.archive:
+                  _toggleArchive(subject);
+                case _SubjectMenuAction.delete:
+                  _deleteSubject(subject);
+              }
+            },
+            itemBuilder: (menuContext) => [
+              PopupMenuItem<_SubjectMenuAction>(
+                key: const Key('subject_archive_menu_item'),
+                value: _SubjectMenuAction.archive,
+                child: Text(subject.isArchived ? 'Unarchive' : 'Archive'),
+              ),
+              PopupMenuItem<_SubjectMenuAction>(
+                key: const Key('subject_delete_menu_item'),
+                value: _SubjectMenuAction.delete,
+                child: const Text('Delete subject'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: kSpace8),
+      ],
     );
   }
 }
+
+/// The Subject Detail overflow menu actions.
+enum _SubjectMenuAction { archive, delete }
 
 /// The loaded subject body: the header card and the recent sessions placeholder.
 class _SubjectDetailBody extends StatelessWidget {
