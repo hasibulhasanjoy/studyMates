@@ -13,6 +13,7 @@ import 'plan_subject_edit_sheet.dart';
 import 'providers/library_providers.dart';
 import 'providers/plan_detail_providers.dart';
 import 'providers/plan_subject_edit_controller.dart';
+import 'widgets/move_subject_sheet.dart';
 import 'widgets/recent_sessions_section.dart';
 
 /// Subject Detail: total, recent sessions, the color and the breadcrumb
@@ -84,6 +85,10 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 
   Future<void> _openEditSubject(Subject subject) async {
     await showPlanSubjectEditSheet(context, null, subject: subject);
+  }
+
+  Future<void> _openMoveSubject(Subject subject) async {
+    await showMoveSubjectSheet(context, subject);
   }
 
   Future<void> _toggleArchive(Subject subject) async {
@@ -167,6 +172,8 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
               switch (action) {
                 case _SubjectMenuAction.archive:
                   _toggleArchive(subject);
+                case _SubjectMenuAction.move:
+                  _openMoveSubject(subject);
                 case _SubjectMenuAction.delete:
                   _deleteSubject(subject);
               }
@@ -176,6 +183,11 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
                 key: const Key('subject_archive_menu_item'),
                 value: _SubjectMenuAction.archive,
                 child: Text(subject.isArchived ? 'Unarchive' : 'Archive'),
+              ),
+              PopupMenuItem<_SubjectMenuAction>(
+                key: const Key('subject_move_menu_item'),
+                value: _SubjectMenuAction.move,
+                child: const Text('Move to another plan'),
               ),
               PopupMenuItem<_SubjectMenuAction>(
                 key: const Key('subject_delete_menu_item'),
@@ -192,7 +204,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 }
 
 /// The Subject Detail overflow menu actions.
-enum _SubjectMenuAction { archive, delete }
+enum _SubjectMenuAction { archive, move, delete }
 
 /// The loaded subject body: the header card and the recent sessions placeholder.
 class _SubjectDetailBody extends StatelessWidget {
