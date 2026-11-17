@@ -224,6 +224,12 @@ void main() {
       );
       final ielts = await harness.createPlan('IELTS');
       await harness.createSubject(planId: ielts.id, name: 'english');
+      await insertSession(
+        harness,
+        planId: bcs.id,
+        subjectId: english.id,
+        id: 'session-conflict',
+      );
 
       await harness.pumpAt(
         tester,
@@ -241,6 +247,11 @@ void main() {
       final stored = await harness.subjectRepository.getSubject(english.id);
       expect(stored!.planId, bcs.id);
       expect(await subjectIdsInPlan(harness, bcs.id), hasLength(1));
+      // The session stays in the old plan too: a conflict changes nothing.
+      expect(
+        await sessionPlanId(harness, sessionId: 'session-conflict'),
+        bcs.id,
+      );
 
       await unmountPlansApp(tester);
     });
