@@ -13,6 +13,7 @@ Flutter (Android) study-time tracker. Local-first, offline, personal-tracking MV
 - Before coding a ticket, read its section and the spec sections it lists. Do not read the whole docs each time.
 - Precedence: functional spec wins for data and rules, UI spec wins for layout and visuals. If they conflict or are unclear, stop and ask me. Do not guess.
 - After each ticket: run `flutter analyze` and the tests, tick the ticket in docs/progress.md, commit with the ticket ID.
+- Run tests with: `flutter test --fail-fast --reporter expanded` (or `.\run_tests.ps1` on Windows for external timeout protection).
 - No hard-coded colors, sizes or fonts; use the tokens from T-03.
 - Domain code (`domain/` folders) has no Flutter imports. No business logic in widgets.
 - All timestamps are UTC epoch milliseconds. Never keep a running counter as the source of truth for the timer.
