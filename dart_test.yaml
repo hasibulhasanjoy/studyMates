@@ -1,0 +1,8 @@
+# Dart test configuration
+# https://dart.dev/tools/pub/pubspec#test-configuration
+
+# Individual test timeout: 60 seconds of inactivity
+timeout: 60s
+
+# Suite loading timeout: 2 minutes
+suite_load_timeout: 2m
