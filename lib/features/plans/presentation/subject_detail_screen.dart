@@ -37,6 +37,8 @@ class SubjectDetailScreen extends ConsumerStatefulWidget {
 }
 
 class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
+  bool _hasSeenSubject = false;
+
   @override
   Widget build(BuildContext context) {
     final subjectAsync = ref.watch(subjectByIdProvider(widget.subjectId));
@@ -53,8 +55,22 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
       ),
       data: (subject) {
         if (subject == null) {
-          return const Scaffold(body: SizedBox.shrink());
+          if (_hasSeenSubject) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && context.canPop()) {
+                context.pop();
+              }
+            });
+            return const Scaffold(body: SizedBox.shrink());
+          }
+          return _DetailScaffold(
+            body: _DetailNotFound(
+              key: const Key('subject_detail_not_found'),
+              message: 'Subject not found.',
+            ),
+          );
         }
+        _hasSeenSubject = true;
 
         final planAsync = ref.watch(planByIdProvider(subject.planId));
 
@@ -70,7 +86,20 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
           ),
           data: (plan) {
             if (plan == null) {
-              return const Scaffold(body: SizedBox.shrink());
+              if (_hasSeenSubject) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && context.canPop()) {
+                    context.pop();
+                  }
+                });
+                return const Scaffold(body: SizedBox.shrink());
+              }
+              return _DetailScaffold(
+                body: _DetailNotFound(
+                  key: const Key('subject_detail_plan_not_found'),
+                  message: 'Plan not found.',
+                ),
+              );
             }
 
             return Scaffold(
@@ -356,6 +385,45 @@ class _DetailError extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when the route id is unknown or malformed.
+class _DetailNotFound extends StatelessWidget {
+  const _DetailNotFound({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: kSpace16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: kSpace16),
+            FilledButton.tonal(
+              key: const Key('detail_not_found_back'),
+              onPressed: () => context.pop(),
+              child: const Text('Back'),
             ),
           ],
         ),

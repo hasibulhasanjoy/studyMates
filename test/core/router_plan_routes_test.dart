@@ -71,6 +71,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byType(PlanDetailScreen), findsOneWidget);
+      expect(find.byKey(const Key('plan_detail_not_found')), findsOneWidget);
 
       await _unmount(tester);
     });

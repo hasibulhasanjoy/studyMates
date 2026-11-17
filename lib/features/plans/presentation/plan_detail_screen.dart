@@ -32,6 +32,7 @@ class PlanDetailScreen extends ConsumerStatefulWidget {
 
 class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   bool _showArchived = false;
+  bool _hasSeenPlan = false;
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +51,24 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
       ),
       data: (plan) {
         if (plan == null) {
-          return const Scaffold(body: SizedBox.shrink());
+          if (_hasSeenPlan) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && context.canPop()) {
+                context.pop();
+              }
+            });
+            return const Scaffold(body: SizedBox.shrink());
+          }
+          return _DetailScaffold(
+            body: _DetailNotFound(
+              key: const Key('plan_detail_not_found'),
+              message: 'Plan not found.',
+            ),
+          );
         }
+        _hasSeenPlan = true;
 
-return Scaffold(
+        return Scaffold(
           appBar: _buildAppBar(context, plan),
           body: subjectsAsync.when(
             loading: () => const _DetailLoading(
@@ -325,6 +340,45 @@ class _DetailError extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when the route id is unknown or malformed.
+class _DetailNotFound extends StatelessWidget {
+  const _DetailNotFound({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: kSpace16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: kSpace16),
+            FilledButton.tonal(
+              key: const Key('plan_not_found_back'),
+              onPressed: () => context.pop(),
+              child: const Text('Back'),
             ),
           ],
         ),
