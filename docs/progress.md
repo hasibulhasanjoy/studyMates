@@ -17,7 +17,9 @@ Update this file after every ticket. Do not edit the other docs to record progre
 
 - [x] T-08 Plan and subject repositories
 - [x] T-09 Library screen and Add/Edit sheet
-- [ ] T-10 Plan Detail and Subject Detail
+- [x] T-10 Plan Detail and Subject Detail
+
+Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject time in SubjectListTile, Subject Detail total, RecentSessionsSection.
 
 ## Phase 2: Timer core
 
