@@ -23,7 +23,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 
 ## Phase 2: Timer core
 
-- [ ] T-11 Timer repository and state machine
+- [x] T-11 Timer repository and state machine
 - [ ] T-12 Timer providers and elapsed time
 - [ ] T-13 Subject Picker sheet
 - [ ] T-14 Today screen
