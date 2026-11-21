@@ -163,9 +163,8 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, Subject subject) {
@@ -409,10 +408,7 @@ class _DetailNotFound extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.search_off,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.search_off, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: kSpace16),
             Text(
               message,

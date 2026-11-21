@@ -71,9 +71,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
         return Scaffold(
           appBar: _buildAppBar(context, plan),
           body: subjectsAsync.when(
-            loading: () => const _DetailLoading(
-              key: Key('plan_detail_subjects_loading'),
-            ),
+            loading: () =>
+                const _DetailLoading(key: Key('plan_detail_subjects_loading')),
             error: (error, stackTrace) => const _DetailError(
               key: Key('plan_detail_subjects_error'),
               message: 'Something went wrong while loading the subjects.',
@@ -99,11 +98,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   }
 
   Future<void> _openAddSubject(Plan plan) async {
-    await showPlanSubjectEditSheet(
-      context,
-      plan.id,
-      lockParentPlan: true,
-    );
+    await showPlanSubjectEditSheet(context, plan.id, lockParentPlan: true);
   }
 
   Future<void> _openEditPlan(Plan plan) async {
@@ -153,9 +148,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, Plan plan) {
@@ -364,10 +358,7 @@ class _DetailNotFound extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.search_off,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+            Icon(Icons.search_off, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(height: kSpace16),
             Text(
               message,

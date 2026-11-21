@@ -221,7 +221,9 @@ void _assertConsistent(Session s) {
         );
       }
       if (s.endedAt != null) {
-        throw StateError('RUNNING session ${s.id} must have endedAt null (I4).');
+        throw StateError(
+          'RUNNING session ${s.id} must have endedAt null (I4).',
+        );
       }
       break;
     case SessionStatus.paused:

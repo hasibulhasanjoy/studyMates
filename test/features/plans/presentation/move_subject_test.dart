@@ -61,9 +61,9 @@ void main() {
       PlansAppHarness harness, {
       required String sessionId,
     }) async {
-      final row = await (harness.db.select(harness.db.sessions)
-            ..where((s) => s.id.equals(sessionId)))
-          .getSingleOrNull();
+      final row = await (harness.db.select(
+        harness.db.sessions,
+      )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
       return row?.planId;
     }
 
@@ -75,9 +75,9 @@ void main() {
       PlansAppHarness harness,
       String planId,
     ) async {
-      final rows = await (harness.db.select(harness.db.subjects)
-            ..where((s) => s.planId.equals(planId)))
-          .get();
+      final rows = await (harness.db.select(
+        harness.db.subjects,
+      )..where((s) => s.planId.equals(planId))).get();
       return rows.map((row) => row.id).toList();
     }
 
@@ -92,10 +92,7 @@ void main() {
       );
       await harness.createPlan('IELTS');
       final archived = await harness.createPlan('Archived Plan');
-      await harness.planRepository.setPlanArchived(
-        archived.id,
-        archived: true,
-      );
+      await harness.planRepository.setPlanArchived(archived.id, archived: true);
 
       await harness.pumpAt(
         tester,
@@ -103,12 +100,12 @@ void main() {
       );
       await openMoveSheet(tester);
 
-      expect(find.byKey(const Key('move_subject_sheet_surface')), findsOneWidget);
-      expect(find.byKey(Key('move_plan_option_${bcs.id}')), findsNothing);
       expect(
-        find.byKey(Key('move_plan_option_${archived.id}')),
-        findsNothing,
+        find.byKey(const Key('move_subject_sheet_surface')),
+        findsOneWidget,
       );
+      expect(find.byKey(Key('move_plan_option_${bcs.id}')), findsNothing);
+      expect(find.byKey(Key('move_plan_option_${archived.id}')), findsNothing);
       expect(find.text('IELTS'), findsOneWidget);
 
       await unmountPlansApp(tester);
@@ -143,39 +140,43 @@ void main() {
       await unmountPlansApp(tester);
     });
 
-    testWidgets('successful move updates the breadcrumb and the old plan stream', (
-      tester,
-    ) async {
-      final harness = await pumpPlansApp(tester);
-      final bcs = await harness.createPlan('BCS');
-      final english = await harness.createSubject(
-        planId: bcs.id,
-        name: 'English',
-      );
-      final ielts = await harness.createPlan('IELTS');
+    testWidgets(
+      'successful move updates the breadcrumb and the old plan stream',
+      (tester) async {
+        final harness = await pumpPlansApp(tester);
+        final bcs = await harness.createPlan('BCS');
+        final english = await harness.createSubject(
+          planId: bcs.id,
+          name: 'English',
+        );
+        final ielts = await harness.createPlan('IELTS');
 
-      await harness.pumpAt(
-        tester,
-        AppRoutes.subjectDetailPath(bcs.id, english.id),
-      );
-      expect(find.text('BCS › English'), findsOneWidget);
+        await harness.pumpAt(
+          tester,
+          AppRoutes.subjectDetailPath(bcs.id, english.id),
+        );
+        expect(find.text('BCS › English'), findsOneWidget);
 
-      await openMoveSheet(tester);
-      await tester.tap(find.byKey(Key('move_plan_option_${ielts.id}')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('move_subject_confirm_button')));
-      await tester.pumpAndSettle();
+        await openMoveSheet(tester);
+        await tester.tap(find.byKey(Key('move_plan_option_${ielts.id}')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('move_subject_confirm_button')));
+        await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('move_subject_sheet_surface')), findsNothing);
-      expect(find.text('IELTS › English'), findsOneWidget);
+        expect(
+          find.byKey(const Key('move_subject_sheet_surface')),
+          findsNothing,
+        );
+        expect(find.text('IELTS › English'), findsOneWidget);
 
-      expect(await subjectIdsInPlan(harness, bcs.id), isEmpty);
+        expect(await subjectIdsInPlan(harness, bcs.id), isEmpty);
 
-      final stored = await harness.subjectRepository.getSubject(english.id);
-      expect(stored!.planId, ielts.id);
+        final stored = await harness.subjectRepository.getSubject(english.id);
+        expect(stored!.planId, ielts.id);
 
-      await unmountPlansApp(tester);
-    });
+        await unmountPlansApp(tester);
+      },
+    );
 
     testWidgets('moving a subject with a session updates the session plan_id', (
       tester,
@@ -206,55 +207,58 @@ void main() {
 
       final stored = await harness.subjectRepository.getSubject(english.id);
       expect(stored!.planId, ielts.id);
-      expect(
-        await sessionPlanId(harness, sessionId: 'session-move'),
-        ielts.id,
-      );
+      expect(await sessionPlanId(harness, sessionId: 'session-move'), ielts.id);
 
       await unmountPlansApp(tester);
     });
 
-    testWidgets('a name conflict in the target plan shows the error and changes '
-        'nothing', (tester) async {
-      final harness = await pumpPlansApp(tester);
-      final bcs = await harness.createPlan('BCS');
-      final english = await harness.createSubject(
-        planId: bcs.id,
-        name: 'English',
-      );
-      final ielts = await harness.createPlan('IELTS');
-      await harness.createSubject(planId: ielts.id, name: 'english');
-      await insertSession(
-        harness,
-        planId: bcs.id,
-        subjectId: english.id,
-        id: 'session-conflict',
-      );
+    testWidgets(
+      'a name conflict in the target plan shows the error and changes '
+      'nothing',
+      (tester) async {
+        final harness = await pumpPlansApp(tester);
+        final bcs = await harness.createPlan('BCS');
+        final english = await harness.createSubject(
+          planId: bcs.id,
+          name: 'English',
+        );
+        final ielts = await harness.createPlan('IELTS');
+        await harness.createSubject(planId: ielts.id, name: 'english');
+        await insertSession(
+          harness,
+          planId: bcs.id,
+          subjectId: english.id,
+          id: 'session-conflict',
+        );
 
-      await harness.pumpAt(
-        tester,
-        AppRoutes.subjectDetailPath(bcs.id, english.id),
-      );
-      await openMoveSheet(tester);
-      await tester.tap(find.byKey(Key('move_plan_option_${ielts.id}')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('move_subject_confirm_button')));
-      await tester.pumpAndSettle();
+        await harness.pumpAt(
+          tester,
+          AppRoutes.subjectDetailPath(bcs.id, english.id),
+        );
+        await openMoveSheet(tester);
+        await tester.tap(find.byKey(Key('move_plan_option_${ielts.id}')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('move_subject_confirm_button')));
+        await tester.pumpAndSettle();
 
-      expect(find.text('This name already exists.'), findsOneWidget);
-      expect(find.byKey(const Key('move_subject_confirm_button')), findsOneWidget);
+        expect(find.text('This name already exists.'), findsOneWidget);
+        expect(
+          find.byKey(const Key('move_subject_confirm_button')),
+          findsOneWidget,
+        );
 
-      final stored = await harness.subjectRepository.getSubject(english.id);
-      expect(stored!.planId, bcs.id);
-      expect(await subjectIdsInPlan(harness, bcs.id), hasLength(1));
-      // The session stays in the old plan too: a conflict changes nothing.
-      expect(
-        await sessionPlanId(harness, sessionId: 'session-conflict'),
-        bcs.id,
-      );
+        final stored = await harness.subjectRepository.getSubject(english.id);
+        expect(stored!.planId, bcs.id);
+        expect(await subjectIdsInPlan(harness, bcs.id), hasLength(1));
+        // The session stays in the old plan too: a conflict changes nothing.
+        expect(
+          await sessionPlanId(harness, sessionId: 'session-conflict'),
+          bcs.id,
+        );
 
-      await unmountPlansApp(tester);
-    });
+        await unmountPlansApp(tester);
+      },
+    );
 
     testWidgets('an override color stays put after the move, while an '
         'inherited color follows the new plan', (tester) async {

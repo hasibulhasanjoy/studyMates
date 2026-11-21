@@ -204,11 +204,8 @@ class DriftSubjectRepository implements SubjectRepository {
       );
     }
 
-    await (_database.update(
-      _database.subjects,
-    )..where((s) => s.id.equals(id))).write(
-      SubjectsCompanion(color: Value(color), updatedAt: Value(now)),
-    );
+    await (_database.update(_database.subjects)..where((s) => s.id.equals(id)))
+        .write(SubjectsCompanion(color: Value(color), updatedAt: Value(now)));
 
     // Re-read the subject to return updated entity
     final row = await (_database.select(

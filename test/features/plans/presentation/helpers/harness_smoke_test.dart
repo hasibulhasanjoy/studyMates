@@ -15,10 +15,7 @@ void main() {
       expect(find.text('Library'), findsOneWidget);
 
       final general = await harness.generalPlan();
-      expect(
-        find.byKey(ValueKey('plan_card_${general.id}')),
-        findsOneWidget,
-      );
+      expect(find.byKey(ValueKey('plan_card_${general.id}')), findsOneWidget);
       expect(find.text('General'), findsOneWidget);
 
       await unmountPlansApp(tester);

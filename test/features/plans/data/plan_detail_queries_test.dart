@@ -24,33 +24,36 @@ void main() {
   });
 
   group('T-10 step 1: plan detail queries', () {
-    test('the plan stream emits the plan, then the new name after a rename', () async {
-      final plan = await planRepository.createPlan(name: 'BCS');
+    test(
+      'the plan stream emits the plan, then the new name after a rename',
+      () async {
+        final plan = await planRepository.createPlan(name: 'BCS');
 
-      final emissions = <Plan?>[];
-      final subscription = planRepository.watchPlan(plan.id).listen(
-        emissions.add,
-      );
-      await pumpEventQueue();
+        final emissions = <Plan?>[];
+        final subscription = planRepository
+            .watchPlan(plan.id)
+            .listen(emissions.add);
+        await pumpEventQueue();
 
-      expect(emissions, hasLength(1));
-      expect(emissions.single?.name, 'BCS');
+        expect(emissions, hasLength(1));
+        expect(emissions.single?.name, 'BCS');
 
-      await planRepository.renamePlan(plan.id, 'BCS 2');
-      await pumpEventQueue();
+        await planRepository.renamePlan(plan.id, 'BCS 2');
+        await pumpEventQueue();
 
-      expect(emissions.last?.name, 'BCS 2');
+        expect(emissions.last?.name, 'BCS 2');
 
-      await subscription.cancel();
-    });
+        await subscription.cancel();
+      },
+    );
 
     test('the plan stream emits null after the plan is deleted', () async {
       final plan = await planRepository.createPlan(name: 'BCS');
 
       final emissions = <Plan?>[];
-      final subscription = planRepository.watchPlan(plan.id).listen(
-        emissions.add,
-      );
+      final subscription = planRepository
+          .watchPlan(plan.id)
+          .listen(emissions.add);
       await pumpEventQueue();
 
       expect(emissions.single?.id, plan.id);
@@ -63,24 +66,27 @@ void main() {
       await subscription.cancel();
     });
 
-    test('the subjects stream emits a new subject after one is added', () async {
-      final plan = await planRepository.createPlan(name: 'BCS');
+    test(
+      'the subjects stream emits a new subject after one is added',
+      () async {
+        final plan = await planRepository.createPlan(name: 'BCS');
 
-      final emissions = <List<Subject>>[];
-      final subscription = subjectRepository
-          .watchSubjects(plan.id, includeArchived: true)
-          .listen(emissions.add);
-      await pumpEventQueue();
+        final emissions = <List<Subject>>[];
+        final subscription = subjectRepository
+            .watchSubjects(plan.id, includeArchived: true)
+            .listen(emissions.add);
+        await pumpEventQueue();
 
-      expect(emissions.single, isEmpty);
+        expect(emissions.single, isEmpty);
 
-      await subjectRepository.createSubject(planId: plan.id, name: 'English');
-      await pumpEventQueue();
+        await subjectRepository.createSubject(planId: plan.id, name: 'English');
+        await pumpEventQueue();
 
-      expect(emissions.last.single.name, 'English');
+        expect(emissions.last.single.name, 'English');
 
-      await subscription.cancel();
-    });
+        await subscription.cancel();
+      },
+    );
 
     test('an archived subject still appears in the stream', () async {
       final plan = await planRepository.createPlan(name: 'BCS');

@@ -20,7 +20,9 @@ Future<Plan?> showMoveSubjectSheet(
   final container = ProviderScope.containerOf(context);
 
   // Only non-archived plans are offered; the current plan is never listed.
-  final allPlans = await loadPlanOptions(container.read(planRepositoryProvider));
+  final allPlans = await loadPlanOptions(
+    container.read(planRepositoryProvider),
+  );
   final options = allPlans.where((plan) => plan.id != subject.planId).toList();
 
   if (!context.mounted) return null;
@@ -29,10 +31,8 @@ Future<Plan?> showMoveSubjectSheet(
     context: context,
     useRootNavigator: true,
     isScrollControlled: true,
-    builder: (sheetContext) => _MoveSubjectSheet(
-      subject: subject,
-      plans: options,
-    ),
+    builder: (sheetContext) =>
+        _MoveSubjectSheet(subject: subject, plans: options),
   );
 }
 

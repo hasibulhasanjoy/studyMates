@@ -23,11 +23,13 @@ void main() {
 
     final repo = container.read(timerRepositoryProvider);
 
-    final plan = await (db.select(db.plans)
-          ..where((p) => p.isDefault.equals(true)))
-        .getSingle();
+    final plan = await (db.select(
+      db.plans,
+    )..where((p) => p.isDefault.equals(true))).getSingle();
 
-    await db.into(db.subjects).insert(
+    await db
+        .into(db.subjects)
+        .insert(
           SubjectsCompanion.insert(
             id: 'sub-1',
             planId: plan.id,

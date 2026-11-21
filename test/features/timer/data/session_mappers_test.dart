@@ -64,7 +64,9 @@ void main() {
         startedAt: t0800,
         endedAt: null,
       );
-      final segs = [segmentRow(id: 'g1', sessionId: 's1', startAt: t0800, endAt: null)];
+      final segs = [
+        segmentRow(id: 'g1', sessionId: 's1', startAt: t0800, endAt: null),
+      ];
 
       final session = sessionFromRows(row, segs);
       expect(session.status, domain.SessionStatus.running);
@@ -78,7 +80,11 @@ void main() {
       expect(comp.status.value, dbconv.SessionStatus.running);
       expect(comp.endedAt.value, isNull);
 
-      final segComp = segmentToCompanion(session.segments.single, 's1', nowMs: 999);
+      final segComp = segmentToCompanion(
+        session.segments.single,
+        's1',
+        nowMs: 999,
+      );
       expect(segComp.sessionId.value, 's1');
       expect(segComp.startAt.value, t0800);
       expect(segComp.endAt.value, isNull);
@@ -100,7 +106,10 @@ void main() {
       expect(session.status, domain.SessionStatus.paused);
       expect(session.endedAt, isNull);
       expect(session.segments.single.endAt, t0840);
-      expect(sessionToCompanion(session).status.value, dbconv.SessionStatus.paused);
+      expect(
+        sessionToCompanion(session).status.value,
+        dbconv.SessionStatus.paused,
+      );
     });
 
     test('COMPLETED session', () {
@@ -118,7 +127,10 @@ void main() {
       expect(session.status, domain.SessionStatus.completed);
       expect(session.endedAt, t0930);
       expect(session.segments, hasLength(2));
-      expect(sessionToCompanion(session).status.value, dbconv.SessionStatus.completed);
+      expect(
+        sessionToCompanion(session).status.value,
+        dbconv.SessionStatus.completed,
+      );
       expect(sessionToCompanion(session).endedAt.value, t0930);
     });
   });
@@ -169,15 +181,30 @@ void main() {
     final rows = <({SessionRow session, SegmentRow? segment})>[
       (
         session: s2,
-        segment: segmentRow(id: 'g3', sessionId: 's2', startAt: t0900, endAt: t0930),
+        segment: segmentRow(
+          id: 'g3',
+          sessionId: 's2',
+          startAt: t0900,
+          endAt: t0930,
+        ),
       ),
       (
         session: s1,
-        segment: segmentRow(id: 'g2', sessionId: 's1', startAt: t0840, endAt: t0900),
+        segment: segmentRow(
+          id: 'g2',
+          sessionId: 's1',
+          startAt: t0840,
+          endAt: t0900,
+        ),
       ),
       (
         session: s1,
-        segment: segmentRow(id: 'g1', sessionId: 's1', startAt: t0800, endAt: t0840),
+        segment: segmentRow(
+          id: 'g1',
+          sessionId: 's1',
+          startAt: t0800,
+          endAt: t0840,
+        ),
       ),
     ];
 
@@ -191,5 +218,4 @@ void main() {
     expect(sessions[1].segments, hasLength(1));
     expect(sessions[1].segments.single.id, 'g3');
   });
-
 }

@@ -61,10 +61,7 @@ void main() {
     ) async {
       final harness = await pumpPlansApp(tester);
 
-      await harness.pumpAt(
-        tester,
-        AppRoutes.planDetailPath('unknown-plan-id'),
-      );
+      await harness.pumpAt(tester, AppRoutes.planDetailPath('unknown-plan-id'));
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('plan_detail_not_found')), findsOneWidget);
@@ -116,34 +113,38 @@ void main() {
       await unmountPlansApp(tester);
     });
 
-    testWidgets('archived plan opened from Library archived toggle works and offers Unarchive', (
-      tester,
-    ) async {
-      final harness = await pumpPlansApp(tester);
-      final bcs = await harness.createPlan('BCS');
-      await harness.planRepository.setPlanArchived(bcs.id, archived: true);
+    testWidgets(
+      'archived plan opened from Library archived toggle works and offers Unarchive',
+      (tester) async {
+        final harness = await pumpPlansApp(tester);
+        final bcs = await harness.createPlan('BCS');
+        await harness.planRepository.setPlanArchived(bcs.id, archived: true);
 
-      await harness.pumpAt(tester, AppRoutes.library);
-      expect(find.byType(LibraryScreen), findsOneWidget);
-      expect(find.text('BCS'), findsNothing);
+        await harness.pumpAt(tester, AppRoutes.library);
+        expect(find.byType(LibraryScreen), findsOneWidget);
+        expect(find.text('BCS'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('show_archived_toggle')));
-      await tester.pumpAndSettle();
-      expect(find.text('BCS'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('show_archived_toggle')));
+        await tester.pumpAndSettle();
+        expect(find.text('BCS'), findsOneWidget);
 
-      await tester.tap(find.text('BCS'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('BCS'));
+        await tester.pumpAndSettle();
 
-      expect(find.byType(PlanDetailScreen), findsOneWidget);
-      expect(find.byKey(const Key('plan_show_archived_toggle')), findsOneWidget);
+        expect(find.byType(PlanDetailScreen), findsOneWidget);
+        expect(
+          find.byKey(const Key('plan_show_archived_toggle')),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.byKey(const Key('plan_overflow_menu')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('plan_archive_menu_item')), findsOneWidget);
-      expect(find.text('Unarchive'), findsOneWidget);
-      expect(find.text('Archive'), findsNothing);
-      await unmountPlansApp(tester);
-    });
+        await tester.tap(find.byKey(const Key('plan_overflow_menu')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('plan_archive_menu_item')), findsOneWidget);
+        expect(find.text('Unarchive'), findsOneWidget);
+        expect(find.text('Archive'), findsNothing);
+        await unmountPlansApp(tester);
+      },
+    );
 
     testWidgets('archiving a plan leaves its subjects attached and untouched', (
       tester,
@@ -175,78 +176,80 @@ void main() {
       await unmountPlansApp(tester);
     });
 
-    testWidgets('plan detail has no overflow at text scale 1.3 with Bangla name', (
-      tester,
-    ) async {
-      final harness = await pumpPlansApp(tester);
-      final plan = await harness.createPlan('বাংলা পরিকল্পনা বিষয়');
-      await harness.createSubject(
-        planId: plan.id,
-        name: 'বাংলা সাহিত্য ও ব্যাকরণ বিষয়',
-      );
+    testWidgets(
+      'plan detail has no overflow at text scale 1.3 with Bangla name',
+      (tester) async {
+        final harness = await pumpPlansApp(tester);
+        final plan = await harness.createPlan('বাংলা পরিকল্পনা বিষয়');
+        await harness.createSubject(
+          planId: plan.id,
+          name: 'বাংলা সাহিত্য ও ব্যাকরণ বিষয়',
+        );
 
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await harness.pumpAt(tester, AppRoutes.planDetailPath(plan.id));
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
-          child: UncontrolledProviderScope(
-            container: harness.container,
-            child: MaterialApp.router(
-              routerConfig: harness.container.read(routerProvider),
+        await harness.pumpAt(tester, AppRoutes.planDetailPath(plan.id));
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: UncontrolledProviderScope(
+              container: harness.container,
+              child: MaterialApp.router(
+                routerConfig: harness.container.read(routerProvider),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      await unmountPlansApp(tester);
-    });
+        expect(tester.takeException(), isNull);
+        await unmountPlansApp(tester);
+      },
+    );
 
-    testWidgets('subject detail has no overflow at text scale 1.3 with Bangla name', (
-      tester,
-    ) async {
-      final harness = await pumpPlansApp(tester);
-      final plan = await harness.createPlan('বাংলা পরিকল্পনা');
-      final subject = await harness.createSubject(
-        planId: plan.id,
-        name: 'বাংলা সাহিত্য ও ব্যাকরণ বিষয়',
-      );
+    testWidgets(
+      'subject detail has no overflow at text scale 1.3 with Bangla name',
+      (tester) async {
+        final harness = await pumpPlansApp(tester);
+        final plan = await harness.createPlan('বাংলা পরিকল্পনা');
+        final subject = await harness.createSubject(
+          planId: plan.id,
+          name: 'বাংলা সাহিত্য ও ব্যাকরণ বিষয়',
+        );
 
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      await harness.pumpAt(
-        tester,
-        AppRoutes.subjectDetailPath(plan.id, subject.id),
-      );
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
-          child: UncontrolledProviderScope(
-            container: harness.container,
-            child: MaterialApp.router(
-              routerConfig: harness.container.read(routerProvider),
+        await harness.pumpAt(
+          tester,
+          AppRoutes.subjectDetailPath(plan.id, subject.id),
+        );
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: UncontrolledProviderScope(
+              container: harness.container,
+              child: MaterialApp.router(
+                routerConfig: harness.container.read(routerProvider),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      expect(tester.takeException(), isNull);
-      await unmountPlansApp(tester);
-    });
+        expect(tester.takeException(), isNull);
+        await unmountPlansApp(tester);
+      },
+    );
 
     testWidgets('tap targets are at least 48dp on plan and subject detail', (
       tester,
@@ -302,145 +305,144 @@ void main() {
     });
 
     group('loading and error states', () {
-      testWidgets('plan detail renders loading and error states without exceptions', (
-        tester,
-      ) async {
-        final db = openMemoryDb();
-        await db.select(db.plans).get();
-        addTearDown(db.close);
+      testWidgets(
+        'plan detail renders loading and error states without exceptions',
+        (tester) async {
+          final db = openMemoryDb();
+          await db.select(db.plans).get();
+          addTearDown(db.close);
 
-        final loadingController = StreamController<Plan?>();
-        addTearDown(loadingController.close);
+          final loadingController = StreamController<Plan?>();
+          addTearDown(loadingController.close);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              planByIdProvider('p1').overrideWith(
-                (ref) => loadingController.stream,
-              ),
-              subjectsOfPlanProvider('p1').overrideWith(
-                (ref) => Stream.value(const <Subject>[]),
-              ),
-            ],
-            child: const StudyMatesApp(),
-          ),
-        );
-        await tester.pump();
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(StudyMatesApp)),
-        );
-        container.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
-        await tester.pump();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appDatabaseProvider.overrideWithValue(db),
+                planByIdProvider('p1')
+                    .overrideWith((ref) => loadingController.stream),
+                subjectsOfPlanProvider('p1')
+                    .overrideWith((ref) => Stream.value(const <Subject>[])),
+              ],
+              child: const StudyMatesApp(),
+            ),
+          );
+          await tester.pump();
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(StudyMatesApp)),
+          );
+          container.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
+          await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('plan_detail_loading')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('plan_detail_loading')), findsOneWidget);
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 1));
-        await tester.pump(const Duration(milliseconds: 1));
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump(const Duration(milliseconds: 1));
 
-        final errorController = StreamController<Plan?>();
-        addTearDown(errorController.close);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              planByIdProvider('p1').overrideWith(
-                (ref) => errorController.stream,
-              ),
-              subjectsOfPlanProvider('p1').overrideWith(
-                (ref) => Stream.value(const <Subject>[]),
-              ),
-            ],
-            child: const StudyMatesApp(),
-          ),
-        );
-        await tester.pump();
-        final c2 = ProviderScope.containerOf(
-          tester.element(find.byType(StudyMatesApp)),
-        );
-        c2.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
-        await tester.pump();
-        errorController.addError(StateError('boom'));
-        await tester.pumpAndSettle();
+          final errorController = StreamController<Plan?>();
+          addTearDown(errorController.close);
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appDatabaseProvider.overrideWithValue(db),
+                planByIdProvider('p1')
+                    .overrideWith((ref) => errorController.stream),
+                subjectsOfPlanProvider('p1')
+                    .overrideWith((ref) => Stream.value(const <Subject>[])),
+              ],
+              child: const StudyMatesApp(),
+            ),
+          );
+          await tester.pump();
+          final c2 = ProviderScope.containerOf(
+            tester.element(find.byType(StudyMatesApp)),
+          );
+          c2.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
+          await tester.pump();
+          errorController.addError(StateError('boom'));
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('plan_detail_error')), findsOneWidget);
-        expect(find.text('boom'), findsNothing);
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('plan_detail_error')), findsOneWidget);
+          expect(find.text('boom'), findsNothing);
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 1));
-        await tester.pump(const Duration(milliseconds: 1));
-      });
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump(const Duration(milliseconds: 1));
+        },
+      );
 
-      testWidgets('subject detail renders loading and error states without exceptions', (
-        tester,
-      ) async {
-        final db = openMemoryDb();
-        await db.select(db.plans).get();
-        addTearDown(db.close);
+      testWidgets(
+        'subject detail renders loading and error states without exceptions',
+        (tester) async {
+          final db = openMemoryDb();
+          await db.select(db.plans).get();
+          addTearDown(db.close);
 
-        final loadingController = StreamController<Subject?>();
-        addTearDown(loadingController.close);
+          final loadingController = StreamController<Subject?>();
+          addTearDown(loadingController.close);
 
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              subjectByIdProvider('s1').overrideWith(
-                (ref) => loadingController.stream,
-              ),
-            ],
-            child: const StudyMatesApp(),
-          ),
-        );
-        await tester.pump();
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(StudyMatesApp)),
-        );
-        container.read(routerProvider).go(
-          AppRoutes.subjectDetailPath('p1', 's1'),
-        );
-        await tester.pump();
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appDatabaseProvider.overrideWithValue(db),
+                subjectByIdProvider('s1')
+                    .overrideWith((ref) => loadingController.stream),
+              ],
+              child: const StudyMatesApp(),
+            ),
+          );
+          await tester.pump();
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(StudyMatesApp)),
+          );
+          container
+              .read(routerProvider)
+              .go(AppRoutes.subjectDetailPath('p1', 's1'));
+          await tester.pump();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('subject_detail_loading')), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(
+            find.byKey(const Key('subject_detail_loading')),
+            findsOneWidget,
+          );
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 1));
-        await tester.pump(const Duration(milliseconds: 1));
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump(const Duration(milliseconds: 1));
 
-        final errorController = StreamController<Subject?>();
-        addTearDown(errorController.close);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              appDatabaseProvider.overrideWithValue(db),
-              subjectByIdProvider('s1').overrideWith(
-                (ref) => errorController.stream,
-              ),
-            ],
-            child: const StudyMatesApp(),
-          ),
-        );
-        await tester.pump();
-        final c2 = ProviderScope.containerOf(
-          tester.element(find.byType(StudyMatesApp)),
-        );
-        c2.read(routerProvider).go(AppRoutes.subjectDetailPath('p1', 's1'));
-        await tester.pump();
-        errorController.addError(StateError('boom'));
-        await tester.pumpAndSettle();
+          final errorController = StreamController<Subject?>();
+          addTearDown(errorController.close);
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appDatabaseProvider.overrideWithValue(db),
+                subjectByIdProvider('s1')
+                    .overrideWith((ref) => errorController.stream),
+              ],
+              child: const StudyMatesApp(),
+            ),
+          );
+          await tester.pump();
+          final c2 = ProviderScope.containerOf(
+            tester.element(find.byType(StudyMatesApp)),
+          );
+          c2.read(routerProvider).go(AppRoutes.subjectDetailPath('p1', 's1'));
+          await tester.pump();
+          errorController.addError(StateError('boom'));
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.byKey(const Key('subject_detail_error')), findsOneWidget);
-        expect(find.text('boom'), findsNothing);
+          expect(tester.takeException(), isNull);
+          expect(find.byKey(const Key('subject_detail_error')), findsOneWidget);
+          expect(find.text('boom'), findsNothing);
 
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pump(const Duration(milliseconds: 1));
-        await tester.pump(const Duration(milliseconds: 1));
-      });
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump(const Duration(milliseconds: 1));
+        },
+      );
     });
   });
 }

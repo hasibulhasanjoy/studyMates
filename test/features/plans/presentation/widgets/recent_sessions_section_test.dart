@@ -14,10 +14,7 @@ void main() {
       );
 
       expect(find.text('Recent sessions'), findsOneWidget);
-      expect(
-        find.text('No sessions yet. Ready when you are.'),
-        findsOneWidget,
-      );
+      expect(find.text('No sessions yet. Ready when you are.'), findsOneWidget);
     });
   });
 }

@@ -91,7 +91,10 @@ void main() {
       final bcs = await harness.createPlan('BCS');
       await harness.createSubject(planId: bcs.id, name: 'English');
       final math = await harness.createSubject(planId: bcs.id, name: 'Math');
-      await harness.pumpAt(tester, AppRoutes.subjectDetailPath(bcs.id, math.id));
+      await harness.pumpAt(
+        tester,
+        AppRoutes.subjectDetailPath(bcs.id, math.id),
+      );
 
       await tester.tap(find.byKey(const Key('subject_edit_action')));
       await tester.pumpAndSettle();
@@ -102,10 +105,7 @@ void main() {
       expect(find.text('This name already exists.'), findsOneWidget);
       expect(find.byKey(const Key('edit_sheet_scroll')), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.text('Math'),
-        ),
+        find.descendant(of: find.byType(AppBar), matching: find.text('Math')),
         findsOneWidget,
       );
 

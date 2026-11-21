@@ -36,10 +36,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(SubjectListTile(subject: subject, planColor: planColor)),
       );
-      expect(
-        _dotColor(tester),
-        Color(subjectDisplayColor(planColor, null)),
-      );
+      expect(_dotColor(tester), Color(subjectDisplayColor(planColor, null)));
 
       const override = kSubjectCoral;
       await tester.pumpWidget(
@@ -81,9 +78,7 @@ void main() {
         _wrap(SubjectListTile(subject: subject, planColor: planColor)),
       );
 
-      final row = tester.renderObject<RenderBox>(
-        find.byType(SubjectListTile),
-      );
+      final row = tester.renderObject<RenderBox>(find.byType(SubjectListTile));
       expect(
         row.size.height,
         greaterThanOrEqualTo(kMinTouchTarget),
@@ -113,7 +108,8 @@ void main() {
     testWidgets('a Bangla name does not overflow at text scale 1.3', (
       tester,
     ) async {
-      const banglaName = 'ইংরেজি বিষয়ের নাম অনেক লম্বা হয়ে গেলে এটিও ঠিকভাবে '
+      const banglaName =
+          'ইংরেজি বিষয়ের নাম অনেক লম্বা হয়ে গেলে এটিও ঠিকভাবে '
           'দেখানো উচিত';
 
       await tester.pumpWidget(
@@ -145,9 +141,8 @@ Color _dotColor(WidgetTester tester) {
 Widget _wrap(Widget child, {double textScale = 1}) => MaterialApp(
   theme: lightTheme,
   builder: (context, appChild) => MediaQuery(
-    data: MediaQuery.of(
-      context,
-    ).copyWith(textScaler: TextScaler.linear(textScale)),
+    data: MediaQuery.of(context)
+        .copyWith(textScaler: TextScaler.linear(textScale)),
     child: appChild!,
   ),
   home: Scaffold(

@@ -17,8 +17,8 @@ final planByIdProvider = StreamProvider.autoDispose.family<Plan?, String>(
 ///
 /// The screens filter archived subjects themselves, so the "Show archived"
 /// toggle needs no new query.
-final subjectsOfPlanProvider =
-    StreamProvider.autoDispose.family<List<Subject>, String>(
+final subjectsOfPlanProvider = StreamProvider.autoDispose
+    .family<List<Subject>, String>(
       (ref, planId) => ref
           .watch(subjectRepositoryProvider)
           .watchSubjects(planId, includeArchived: true),

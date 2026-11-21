@@ -46,11 +46,8 @@ class PlansAppHarness {
     required String planId,
     required String name,
     int? color,
-  }) => subjectRepository.createSubject(
-    planId: planId,
-    name: name,
-    color: color,
-  );
+  }) =>
+      subjectRepository.createSubject(planId: planId, name: name, color: color);
 
   /// Starts the app's router at [route] and settles.
   ///

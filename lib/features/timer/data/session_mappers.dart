@@ -42,9 +42,7 @@ domain.Session sessionFromRows(SessionRow row, List<SegmentRow> segmentRows) {
   final sorted = List<SegmentRow>.of(segmentRows)
     ..sort((a, b) => a.startAt.compareTo(b.startAt));
   final segments = sorted
-      .map(
-        (r) => domain.Segment(id: r.id, startAt: r.startAt, endAt: r.endAt),
-      )
+      .map((r) => domain.Segment(id: r.id, startAt: r.startAt, endAt: r.endAt))
       .toList(growable: false);
 
   final session = domain.Session(

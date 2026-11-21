@@ -149,10 +149,7 @@ void main() {
       expect(s.segments[2].startAt, t0945);
       expect(s.segments[2].endAt, t1015);
 
-      expect(
-        sessionDuration(s.segments, t1015),
-        const Duration(minutes: 100),
-      );
+      expect(sessionDuration(s.segments, t1015), const Duration(minutes: 100));
     });
   });
 
@@ -161,12 +158,7 @@ void main() {
     final t0840 = utcMs(8, 40);
     final t0930 = utcMs(9, 30);
 
-    var s = applyStart(
-      id: 's1',
-      planId: 'p1',
-      segmentId: 'seg-1',
-      now: t0800,
-    );
+    var s = applyStart(id: 's1', planId: 'p1', segmentId: 'seg-1', now: t0800);
     s = applyPause(s, t0840);
     s = applyStop(s, stopAt: t0930, now: t0930);
 
@@ -194,11 +186,7 @@ void main() {
     );
 
     final cases = <({Session? state, String action, void Function() run})>[
-      (
-        state: null,
-        action: 'pause',
-        run: () => applyPause(null, t0830),
-      ),
+      (state: null, action: 'pause', run: () => applyPause(null, t0830)),
       (
         state: null,
         action: 'resume',
@@ -209,16 +197,8 @@ void main() {
         action: 'stop',
         run: () => applyStop(null, stopAt: t0830, now: t0830),
       ),
-      (
-        state: null,
-        action: 'discard',
-        run: () => requireDiscardable(null),
-      ),
-      (
-        state: paused,
-        action: 'pause',
-        run: () => applyPause(paused, t0900),
-      ),
+      (state: null, action: 'discard', run: () => requireDiscardable(null)),
+      (state: paused, action: 'pause', run: () => applyPause(paused, t0900)),
       (
         state: running,
         action: 'resume',
@@ -327,23 +307,25 @@ void main() {
     });
   });
 
-  test('pause with now equal to open segment start throws E_END_BEFORE_START',
-      () {
-    final t0800 = utcMs(8, 0);
-    final running = runningSession(
-      segments: [Segment(id: 'seg-1', startAt: t0800, endAt: null)],
-    );
-    expect(
-      () => applyPause(running, t0800),
-      throwsA(
-        isA<RepositoryException>().having(
-          (e) => e.code,
-          'code',
-          ValidationCode.eEndBeforeStart,
+  test(
+    'pause with now equal to open segment start throws E_END_BEFORE_START',
+    () {
+      final t0800 = utcMs(8, 0);
+      final running = runningSession(
+        segments: [Segment(id: 'seg-1', startAt: t0800, endAt: null)],
+      );
+      expect(
+        () => applyPause(running, t0800),
+        throwsA(
+          isA<RepositoryException>().having(
+            (e) => e.code,
+            'code',
+            ValidationCode.eEndBeforeStart,
+          ),
         ),
-      ),
-    );
-  });
+      );
+    },
+  );
 
   group('note length validation', () {
     test('281 chars throws ArgumentError', () {
@@ -353,8 +335,12 @@ void main() {
       );
       final longNote = 'a' * 281;
       expect(
-        () => applyStop(running, stopAt: t0800 + 1000, now: t0800 + 1000,
-            note: longNote),
+        () => applyStop(
+          running,
+          stopAt: t0800 + 1000,
+          now: t0800 + 1000,
+          note: longNote,
+        ),
         throwsA(isA<ArgumentError>()),
       );
     });

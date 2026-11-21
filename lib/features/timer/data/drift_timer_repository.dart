@@ -49,19 +49,16 @@ class DriftTimerRepository implements TimerRepository {
       );
 
       // I7 + plan existence.
-      final plan = await (_db.select(_db.plans)
-            ..where((p) => p.id.equals(planId)))
-          .getSingleOrNull();
+      final plan = await (_db.select(
+        _db.plans,
+      )..where((p) => p.id.equals(planId))).getSingleOrNull();
       if (plan == null) {
-        throw RepositoryException(
-          ValidationCode.eNotFound,
-          'Plan not found.',
-        );
+        throw RepositoryException(ValidationCode.eNotFound, 'Plan not found.');
       }
       if (subjectId != null) {
-        final subject = await (_db.select(_db.subjects)
-              ..where((s) => s.id.equals(subjectId)))
-            .getSingleOrNull();
+        final subject = await (_db.select(
+          _db.subjects,
+        )..where((s) => s.id.equals(subjectId))).getSingleOrNull();
         if (subject == null) {
           throw RepositoryException(
             ValidationCode.eNotFound,
@@ -76,14 +73,16 @@ class DriftTimerRepository implements TimerRepository {
       }
 
       // I6: no completed session has started_at <= now < ended_at.
-      final overlappingCompleted = await (_db.select(_db.sessions)
-            ..where(
-              (s) =>
-                  s.status.equals(dbconv.SessionStatus.completed.storedValue) &
-                  s.startedAt.isSmallerOrEqualValue(now) &
-                  s.endedAt.isBiggerThanValue(now),
-            ))
-          .get();
+      final overlappingCompleted =
+          await (_db.select(_db.sessions)..where(
+                (s) =>
+                    s.status.equals(
+                      dbconv.SessionStatus.completed.storedValue,
+                    ) &
+                    s.startedAt.isSmallerOrEqualValue(now) &
+                    s.endedAt.isBiggerThanValue(now),
+              ))
+              .get();
       if (overlappingCompleted.isNotEmpty) {
         throw RepositoryException(
           ValidationCode.eOverlap,
@@ -92,7 +91,9 @@ class DriftTimerRepository implements TimerRepository {
       }
 
       await _db.into(_db.sessions).insert(sessionToCompanion(next));
-      await _db.into(_db.sessionSegments).insert(
+      await _db
+          .into(_db.sessionSegments)
+          .insert(
             segmentToCompanion(next.segments.single, sessionId, nowMs: now),
           );
 
@@ -169,8 +170,9 @@ class DriftTimerRepository implements TimerRepository {
         throw const InvalidTransitionException(from: 'none', action: 'discard');
       }
       requireDiscardable(current);
-      await (_db.delete(_db.sessions)..where((s) => s.id.equals(current.id)))
-          .go();
+      await (_db.delete(
+        _db.sessions,
+      )..where((s) => s.id.equals(current.id))).go();
       // Segments removed by FK cascade (PRAGMA foreign_keys = ON).
       final _ = now;
     });
@@ -193,9 +195,9 @@ class DriftTimerRepository implements TimerRepository {
     if (before.status == domain.SessionStatus.running &&
         after.status == domain.SessionStatus.paused) {
       final closed = after.segments.last;
-      await (_db.update(_db.sessionSegments)
-            ..where((seg) => seg.id.equals(closed.id)))
-          .write(
+      await (_db.update(
+        _db.sessionSegments,
+      )..where((seg) => seg.id.equals(closed.id))).write(
         SessionSegmentsCompanion(
           endAt: Value(closed.endAt),
           updatedAt: Value(now),
@@ -205,15 +207,15 @@ class DriftTimerRepository implements TimerRepository {
         after.status == domain.SessionStatus.running) {
       final segId = insertedSegmentId ?? after.segments.last.id;
       final seg = after.segments.lastWhere((s) => s.id == segId);
-      await _db.into(_db.sessionSegments).insert(
-            segmentToCompanion(seg, after.id, nowMs: now),
-          );
+      await _db
+          .into(_db.sessionSegments)
+          .insert(segmentToCompanion(seg, after.id, nowMs: now));
     } else if (before.status == domain.SessionStatus.running &&
         after.status == domain.SessionStatus.completed) {
       final closed = after.segments.last;
-      await (_db.update(_db.sessionSegments)
-            ..where((seg) => seg.id.equals(closed.id)))
-          .write(
+      await (_db.update(
+        _db.sessionSegments,
+      )..where((seg) => seg.id.equals(closed.id))).write(
         SessionSegmentsCompanion(
           endAt: Value(closed.endAt),
           updatedAt: Value(now),
@@ -222,8 +224,9 @@ class DriftTimerRepository implements TimerRepository {
     }
     // PAUSED -> COMPLETED: segments unchanged.
 
-    await (_db.update(_db.sessions)..where((s) => s.id.equals(after.id)))
-        .write(sessionUpdate);
+    await (_db.update(
+      _db.sessions,
+    )..where((s) => s.id.equals(after.id))).write(sessionUpdate);
   }
 
   Future<domain.Session?> _loadActiveSessionInTx() async {
@@ -235,7 +238,9 @@ class DriftTimerRepository implements TimerRepository {
     final sessions = groupJoinRows(_mapJoinedRows(rows));
     if (sessions.isEmpty) return null;
     if (sessions.length > 1) {
-      throw StateError('Invariant I1 violated: multiple active sessions found.');
+      throw StateError(
+        'Invariant I1 violated: multiple active sessions found.',
+      );
     }
     return sessions.single;
   }
@@ -264,7 +269,7 @@ class DriftTimerRepository implements TimerRepository {
 
   JoinedSelectStatement<HasResultSet, dynamic> _querySessionsWithSegments({
     Expression<bool> Function($SessionsTable s, $SessionSegmentsTable seg)?
-        where,
+    where,
   }) {
     final query = _db.select(_db.sessions).join([
       leftOuterJoin(
@@ -280,7 +285,7 @@ class DriftTimerRepository implements TimerRepository {
 
   Stream<List<({SessionRow session, SegmentRow? segment})>> _watchJoined(
     Expression<bool> Function($SessionsTable s, $SessionSegmentsTable seg)
-        where,
+    where,
   ) {
     final query = _db.select(_db.sessions).join([
       leftOuterJoin(
@@ -290,15 +295,15 @@ class DriftTimerRepository implements TimerRepository {
     ])..where(where(_db.sessions, _db.sessionSegments));
 
     return query.watch().map(
-          (rows) => rows
-              .map(
-                (row) => (
-                  session: row.readTable(_db.sessions),
-                  segment: row.readTableOrNull(_db.sessionSegments),
-                ),
-              )
-              .toList(),
-        );
+      (rows) => rows
+          .map(
+            (row) => (
+              session: row.readTable(_db.sessions),
+              segment: row.readTableOrNull(_db.sessionSegments),
+            ),
+          )
+          .toList(),
+    );
   }
 
   @override
@@ -311,7 +316,9 @@ class DriftTimerRepository implements TimerRepository {
       final sessions = groupJoinRows(rows);
       if (sessions.isEmpty) return null;
       if (sessions.length > 1) {
-        throw StateError('Invariant I1 violated: multiple active sessions found.');
+        throw StateError(
+          'Invariant I1 violated: multiple active sessions found.',
+        );
       }
       return sessions.single;
     });
@@ -322,19 +329,20 @@ class DriftTimerRepository implements TimerRepository {
     int fromMs,
     int toMs,
   ) async {
-    final rows = await (_db.select(_db.sessions).join([
-      leftOuterJoin(
-        _db.sessionSegments,
-        _db.sessionSegments.sessionId.equalsExp(_db.sessions.id),
-      ),
-    ])
-          ..where(
-            _db.sessions.status
-                    .equals(dbconv.SessionStatus.completed.storedValue) &
-                _db.sessions.startedAt.isBiggerOrEqualValue(fromMs) &
-                _db.sessions.startedAt.isSmallerThanValue(toMs),
-          ))
-        .get();
+    final rows =
+        await (_db.select(_db.sessions).join([
+              leftOuterJoin(
+                _db.sessionSegments,
+                _db.sessionSegments.sessionId.equalsExp(_db.sessions.id),
+              ),
+            ])..where(
+              _db.sessions.status.equals(
+                    dbconv.SessionStatus.completed.storedValue,
+                  ) &
+                  _db.sessions.startedAt.isBiggerOrEqualValue(fromMs) &
+                  _db.sessions.startedAt.isSmallerThanValue(toMs),
+            ))
+            .get();
     final mapped = rows
         .map(
           (row) => (

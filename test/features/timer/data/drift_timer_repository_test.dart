@@ -46,13 +46,13 @@ class DbSnapshot {
   }
 
   @override
-  int get hashCode => Object.hash(
-        sessions.length,
-        segments.length,
-        settings.length,
-      );
+  int get hashCode =>
+      Object.hash(sessions.length, segments.length, settings.length);
 
-  static bool _deepEq(List<Map<String, Object?>> a, List<Map<String, Object?>> b) {
+  static bool _deepEq(
+    List<Map<String, Object?>> a,
+    List<Map<String, Object?>> b,
+  ) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
       if (a[i].length != b[i].length) return false;
@@ -74,44 +74,42 @@ Future<DbSnapshot> snapshot(AppDatabase db) async {
   final segments = await db.select(db.sessionSegments).get();
   final settings = await db.select(db.settings).get();
 
-  final sessionMaps = sessions
-      .map(
-        (s) => <String, Object?>{
-          'id': s.id,
-          'planId': s.planId,
-          'subjectId': s.subjectId,
-          'startedAt': s.startedAt,
-          'endedAt': s.endedAt,
-          'status': s.status.storedValue,
-          'source': s.source.storedValue,
-          'note': s.note,
-          'needsReview': s.needsReview,
-        },
-      )
-      .toList()
-    ..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String));
+  final sessionMaps =
+      sessions
+          .map(
+            (s) => <String, Object?>{
+              'id': s.id,
+              'planId': s.planId,
+              'subjectId': s.subjectId,
+              'startedAt': s.startedAt,
+              'endedAt': s.endedAt,
+              'status': s.status.storedValue,
+              'source': s.source.storedValue,
+              'note': s.note,
+              'needsReview': s.needsReview,
+            },
+          )
+          .toList()
+        ..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String));
 
-  final segmentMaps = segments
-      .map(
-        (s) => <String, Object?>{
-          'id': s.id,
-          'sessionId': s.sessionId,
-          'startAt': s.startAt,
-          'endAt': s.endAt,
-        },
-      )
-      .toList()
-    ..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String));
+  final segmentMaps =
+      segments
+          .map(
+            (s) => <String, Object?>{
+              'id': s.id,
+              'sessionId': s.sessionId,
+              'startAt': s.startAt,
+              'endAt': s.endAt,
+            },
+          )
+          .toList()
+        ..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String));
 
-  final settingMaps = settings
-      .map(
-        (s) => <String, Object?>{
-          'key': s.key,
-          'value': s.value,
-        },
-      )
-      .toList()
-    ..sort((a, b) => (a['key']! as String).compareTo(b['key']! as String));
+  final settingMaps =
+      settings
+          .map((s) => <String, Object?>{'key': s.key, 'value': s.value})
+          .toList()
+        ..sort((a, b) => (a['key']! as String).compareTo(b['key']! as String));
 
   return DbSnapshot(
     sessions: sessionMaps,
@@ -121,9 +119,9 @@ Future<DbSnapshot> snapshot(AppDatabase db) async {
 }
 
 Future<String> generalPlanId(AppDatabase db) async {
-  final row = await (db.select(db.plans)
-        ..where((p) => p.isDefault.equals(true)))
-      .getSingle();
+  final row = await (db.select(
+    db.plans,
+  )..where((p) => p.isDefault.equals(true))).getSingle();
   return row.id;
 }
 
@@ -134,7 +132,9 @@ Future<void> seedSubject(
   required String name,
   int createdAt = 0,
 }) async {
-  await db.into(db.subjects).insert(
+  await db
+      .into(db.subjects)
+      .insert(
         SubjectsCompanion.insert(
           id: id,
           planId: planId,
@@ -168,7 +168,12 @@ void main() {
 
     TimerRepository repoWithIds(List<String> ids) {
       final seq = IdSeq(ids);
-      return DriftTimerRepository(db, settings, clock.call, idGenerator: seq.call);
+      return DriftTimerRepository(
+        db,
+        settings,
+        clock.call,
+        idGenerator: seq.call,
+      );
     }
 
     test('full lifecycle dry run (UI §6.1) yields 100 minutes', () async {
@@ -222,32 +227,29 @@ void main() {
         (t0900, t0930),
         (t0945, t1015),
       ]);
-      expect(
-        sessionDuration(s.segments, t1015),
-        const Duration(minutes: 100),
-      );
-    });
-
-    test('stop while paused: ended_at equals pause time and stopAt ignored',
-        () async {
-      repo = repoWithIds(['sess-1', 'seg-1']);
-      clock.now = utcMs(8, 0);
-      await repo.start(planId: planId, subjectId: 'sub-1');
-      clock.now = utcMs(8, 40);
-      await repo.pause();
-      clock.now = utcMs(9, 30);
-      final stopped = await repo.stop(stopAt: utcMs(9, 30));
-      expect(stopped.status, domain.SessionStatus.completed);
-      expect(stopped.endedAt, utcMs(8, 40));
-      expect(
-        sessionDuration(stopped.segments, utcMs(9, 30)),
-        const Duration(minutes: 40),
-      );
+      expect(sessionDuration(s.segments, t1015), const Duration(minutes: 100));
     });
 
     test(
-        'invalid transitions throw and leave database unchanged (snapshot equality)',
-        () async {
+      'stop while paused: ended_at equals pause time and stopAt ignored',
+      () async {
+        repo = repoWithIds(['sess-1', 'seg-1']);
+        clock.now = utcMs(8, 0);
+        await repo.start(planId: planId, subjectId: 'sub-1');
+        clock.now = utcMs(8, 40);
+        await repo.pause();
+        clock.now = utcMs(9, 30);
+        final stopped = await repo.stop(stopAt: utcMs(9, 30));
+        expect(stopped.status, domain.SessionStatus.completed);
+        expect(stopped.endedAt, utcMs(8, 40));
+        expect(
+          sessionDuration(stopped.segments, utcMs(9, 30)),
+          const Duration(minutes: 40),
+        );
+      },
+    );
+
+    test('invalid transitions throw and leave database unchanged (snapshot equality)', () async {
       // start: sess-1, seg-1; first resume: seg-2
       repo = repoWithIds(['sess-1', 'seg-1', 'seg-2', 'seg-3']);
 
@@ -343,139 +345,156 @@ void main() {
       expect(await snapshot(db), equals(before));
     });
 
-    test('I7 subject of another plan throws and rolls back including settings',
-        () async {
-      // create another plan
-      await db.into(db.plans).insert(
-            PlansCompanion.insert(
-              id: 'plan-other',
-              name: 'Other',
-              color: 0xFF000000,
-              icon: 'book',
-              createdAt: 0,
-              updatedAt: 0,
+    test(
+      'I7 subject of another plan throws and rolls back including settings',
+      () async {
+        // create another plan
+        await db
+            .into(db.plans)
+            .insert(
+              PlansCompanion.insert(
+                id: 'plan-other',
+                name: 'Other',
+                color: 0xFF000000,
+                icon: 'book',
+                createdAt: 0,
+                updatedAt: 0,
+              ),
+            );
+        await seedSubject(
+          db,
+          id: 'sub-other',
+          planId: 'plan-other',
+          name: 'OtherSub',
+        );
+
+        repo = repoWithIds(['sess-bad', 'seg-bad']);
+        // establish known settings state
+        await settings.setLastUsed(planId: planId, subjectId: 'sub-1');
+        final before = await snapshot(db);
+        clock.now = utcMs(8, 0);
+
+        await expectLater(
+          repo.start(planId: planId, subjectId: 'sub-other'),
+          throwsA(isA<ArgumentError>()),
+        );
+        final after = await snapshot(db);
+        expect(after, equals(before));
+        // no orphan session/segment
+        expect(after.sessions, isEmpty);
+        expect(after.segments, isEmpty);
+      },
+    );
+
+    test(
+      'I6 overlap: completed session containing now throws E_OVERLAP',
+      () async {
+        // insert a completed session [08:00, 09:00)
+        await db
+            .into(db.sessions)
+            .insert(
+              SessionsCompanion.insert(
+                id: 'done-1',
+                planId: planId,
+                subjectId: const Value('sub-1'),
+                startedAt: utcMs(8, 0),
+                endedAt: Value(utcMs(9, 0)),
+                status: dbconv.SessionStatus.completed,
+                source: dbconv.SessionSource.timer,
+                createdAt: 0,
+                updatedAt: 0,
+              ),
+            );
+        await db
+            .into(db.sessionSegments)
+            .insert(
+              SessionSegmentsCompanion.insert(
+                id: 'dseg-1',
+                sessionId: 'done-1',
+                startAt: utcMs(8, 0),
+                endAt: Value(utcMs(9, 0)),
+                createdAt: 0,
+                updatedAt: 0,
+              ),
+            );
+
+        repo = repoWithIds(['sess-1', 'seg-1']);
+        clock.now = utcMs(8, 30); // inside [08:00, 09:00)
+        final before = await snapshot(db);
+        await expectLater(
+          repo.start(planId: planId, subjectId: 'sub-1'),
+          throwsA(
+            isA<RepositoryException>().having(
+              (e) => e.code,
+              'code',
+              ValidationCode.eOverlap,
             ),
-          );
-      await seedSubject(
-        db,
-        id: 'sub-other',
-        planId: 'plan-other',
-        name: 'OtherSub',
-      );
+          ),
+        );
+        expect(await snapshot(db), equals(before));
+      },
+    );
 
-      repo = repoWithIds(['sess-bad', 'seg-bad']);
-      // establish known settings state
-      await settings.setLastUsed(planId: planId, subjectId: 'sub-1');
-      final before = await snapshot(db);
-      clock.now = utcMs(8, 0);
+    test(
+      'settings: start stores last plan/subject; null subject clears',
+      () async {
+        repo = repoWithIds(['sess-1', 'seg-1', 'sess-2', 'seg-2', 'seg-3']);
+        clock.now = utcMs(8, 0);
+        await repo.start(planId: planId, subjectId: 'sub-1');
+        expect((await settings.read()).lastPlanId, planId);
+        expect((await settings.read()).lastSubjectId, 'sub-1');
 
-      await expectLater(
-        repo.start(planId: planId, subjectId: 'sub-other'),
-        throwsA(isA<ArgumentError>()),
-      );
-      final after = await snapshot(db);
-      expect(after, equals(before));
-      // no orphan session/segment
-      expect(after.sessions, isEmpty);
-      expect(after.segments, isEmpty);
-    });
+        clock.now = utcMs(9, 0);
+        await repo.stop(stopAt: utcMs(9, 0));
+        clock.now = utcMs(10, 0);
+        await repo.start(planId: planId); // no subject
+        expect((await settings.read()).lastPlanId, planId);
+        expect((await settings.read()).lastSubjectId, isNull);
+      },
+    );
 
-    test('I6 overlap: completed session containing now throws E_OVERLAP',
-        () async {
-      // insert a completed session [08:00, 09:00)
-      await db.into(db.sessions).insert(
-            SessionsCompanion.insert(
-              id: 'done-1',
-              planId: planId,
-              subjectId: const Value('sub-1'),
-              startedAt: utcMs(8, 0),
-              endedAt: Value(utcMs(9, 0)),
-              status: dbconv.SessionStatus.completed,
-              source: dbconv.SessionSource.timer,
-              createdAt: 0,
-              updatedAt: 0,
+    test(
+      'stop validations: stopAt before open start throws and DB unchanged',
+      () async {
+        repo = repoWithIds(['sess-1', 'seg-1']);
+        clock.now = utcMs(8, 0);
+        await repo.start(planId: planId, subjectId: 'sub-1');
+        final before = await snapshot(db);
+        await expectLater(
+          repo.stop(stopAt: utcMs(7, 50)),
+          throwsA(
+            isA<RepositoryException>().having(
+              (e) => e.code,
+              'code',
+              ValidationCode.eEndBeforeStart,
             ),
-          );
-      await db.into(db.sessionSegments).insert(
-            SessionSegmentsCompanion.insert(
-              id: 'dseg-1',
-              sessionId: 'done-1',
-              startAt: utcMs(8, 0),
-              endAt: Value(utcMs(9, 0)),
-              createdAt: 0,
-              updatedAt: 0,
+          ),
+        );
+        expect(await snapshot(db), equals(before));
+      },
+    );
+
+    test(
+      'stop validations: stopAt in future throws and DB unchanged',
+      () async {
+        repo = repoWithIds(['sess-1', 'seg-1']);
+        clock.now = utcMs(8, 0);
+        await repo.start(planId: planId, subjectId: 'sub-1');
+        clock.now = utcMs(8, 10);
+        final before = await snapshot(db);
+        await expectLater(
+          repo.stop(stopAt: utcMs(8, 20)),
+          throwsA(
+            isA<RepositoryException>().having(
+              (e) => e.code,
+              'code',
+              ValidationCode.eFuture,
             ),
-          );
-
-      repo = repoWithIds(['sess-1', 'seg-1']);
-      clock.now = utcMs(8, 30); // inside [08:00, 09:00)
-      final before = await snapshot(db);
-      await expectLater(
-        repo.start(planId: planId, subjectId: 'sub-1'),
-        throwsA(
-          isA<RepositoryException>().having(
-            (e) => e.code,
-            'code',
-            ValidationCode.eOverlap,
           ),
-        ),
-      );
-      expect(await snapshot(db), equals(before));
-    });
-
-    test('settings: start stores last plan/subject; null subject clears',
-        () async {
-      repo = repoWithIds(['sess-1', 'seg-1', 'sess-2', 'seg-2', 'seg-3']);
-      clock.now = utcMs(8, 0);
-      await repo.start(planId: planId, subjectId: 'sub-1');
-      expect((await settings.read()).lastPlanId, planId);
-      expect((await settings.read()).lastSubjectId, 'sub-1');
-
-      clock.now = utcMs(9, 0);
-      await repo.stop(stopAt: utcMs(9, 0));
-      clock.now = utcMs(10, 0);
-      await repo.start(planId: planId); // no subject
-      expect((await settings.read()).lastPlanId, planId);
-      expect((await settings.read()).lastSubjectId, isNull);
-    });
-
-    test('stop validations: stopAt before open start throws and DB unchanged',
-        () async {
-      repo = repoWithIds(['sess-1', 'seg-1']);
-      clock.now = utcMs(8, 0);
-      await repo.start(planId: planId, subjectId: 'sub-1');
-      final before = await snapshot(db);
-      await expectLater(
-        repo.stop(stopAt: utcMs(7, 50)),
-        throwsA(
-          isA<RepositoryException>().having(
-            (e) => e.code,
-            'code',
-            ValidationCode.eEndBeforeStart,
-          ),
-        ),
-      );
-      expect(await snapshot(db), equals(before));
-    });
-
-    test('stop validations: stopAt in future throws and DB unchanged', () async {
-      repo = repoWithIds(['sess-1', 'seg-1']);
-      clock.now = utcMs(8, 0);
-      await repo.start(planId: planId, subjectId: 'sub-1');
-      clock.now = utcMs(8, 10);
-      final before = await snapshot(db);
-      await expectLater(
-        repo.stop(stopAt: utcMs(8, 20)),
-        throwsA(
-          isA<RepositoryException>().having(
-            (e) => e.code,
-            'code',
-            ValidationCode.eFuture,
-          ),
-        ),
-      );
-      expect(await snapshot(db), equals(before));
-    });
+        );
+        expect(await snapshot(db), equals(before));
+      },
+    );
 
     test('note: 280 chars saved; 281 throws', () async {
       repo = repoWithIds(['sess-1', 'seg-1', 'sess-2', 'seg-2']);
@@ -497,30 +516,30 @@ void main() {
       expect(await snapshot(db), equals(before));
     });
 
-    test('discard removes session and segments, watchActiveSession emits null',
-        () async {
-      repo = repoWithIds(['sess-1', 'seg-1']);
-      clock.now = utcMs(8, 0);
-      await repo.start(planId: planId, subjectId: 'sub-1');
-
-      final emissions = <domain.Session?>[];
-      final sub = repo.watchActiveSession().listen(emissions.add);
-      await pumpEventQueue();
-
-      await repo.discard();
-      await pumpEventQueue();
-
-      final rows = await db.select(db.sessions).get();
-      final segRows = await db.select(db.sessionSegments).get();
-      expect(rows, isEmpty);
-      expect(segRows, isEmpty);
-      expect(emissions.last, isNull);
-      await sub.cancel();
-    });
-
     test(
-        'watchActiveSession emits null, then session after start, then updates after pause/resume',
-        () async {
+      'discard removes session and segments, watchActiveSession emits null',
+      () async {
+        repo = repoWithIds(['sess-1', 'seg-1']);
+        clock.now = utcMs(8, 0);
+        await repo.start(planId: planId, subjectId: 'sub-1');
+
+        final emissions = <domain.Session?>[];
+        final sub = repo.watchActiveSession().listen(emissions.add);
+        await pumpEventQueue();
+
+        await repo.discard();
+        await pumpEventQueue();
+
+        final rows = await db.select(db.sessions).get();
+        final segRows = await db.select(db.sessionSegments).get();
+        expect(rows, isEmpty);
+        expect(segRows, isEmpty);
+        expect(emissions.last, isNull);
+        await sub.cancel();
+      },
+    );
+
+    test('watchActiveSession emits null, then session after start, then updates after pause/resume', () async {
       repo = repoWithIds(['sess-1', 'seg-1', 'seg-2']);
       clock.now = utcMs(8, 0);
 
@@ -556,8 +575,7 @@ void main() {
       await expectation;
     });
 
-    test('range query: completed sessions in [from,to), boundaries, active excluded',
-        () async {
+    test('range query: completed sessions in [from,to), boundaries, active excluded', () async {
       repo = repoWithIds([
         's1', 'g1', // at from
         's2', 'g2', // inside
@@ -565,7 +583,12 @@ void main() {
         's4', 'g4', // active
       ]);
 
-      Future<void> makeCompleted(String sid, String gid, int start, int end) async {
+      Future<void> makeCompleted(
+        String sid,
+        String gid,
+        int start,
+        int end,
+      ) async {
         final seq = IdSeq([sid, gid]);
         final r = DriftTimerRepository(
           db,
@@ -622,77 +645,81 @@ void main() {
       await sub.cancel();
     });
 
-    test('restart restore: temp-file DB keeps active session across reopen',
-        () async {
-      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-      final dir = await Directory.systemTemp.createTemp('studymates_t11_');
-      final file = File('${dir.path}${Platform.pathSeparator}timer.db');
-      try {
-        var fileDb = AppDatabase(NativeDatabase(file));
-        await fileDb.customStatement('PRAGMA foreign_keys = ON');
-        final fileSettings = SettingsRepositoryImpl(fileDb);
-        final fileClock = FakeClock(utcMs(8, 0));
-        final filePlanId = await generalPlanId(fileDb);
-        await seedSubject(
-          fileDb,
-          id: 'sub-1',
-          planId: filePlanId,
-          name: 'English',
-        );
-        final startSeq = IdSeq(['sess-1', 'seg-1', 'seg-2']);
-        var fileRepo = DriftTimerRepository(
-          fileDb,
-          fileSettings,
-          fileClock.call,
-          idGenerator: startSeq.call,
-        );
-
-        fileClock.now = utcMs(8, 0);
-        await fileRepo.start(planId: filePlanId, subjectId: 'sub-1');
-        fileClock.now = utcMs(8, 20);
-        await fileRepo.pause();
-        fileClock.now = utcMs(8, 30);
-        await fileRepo.resume();
-
-        await fileDb.close();
-
-        fileDb = AppDatabase(NativeDatabase(file));
-        await fileDb.customStatement('PRAGMA foreign_keys = ON');
-        final reopenedSettings = SettingsRepositoryImpl(fileDb);
-        final reopenClock = FakeClock(utcMs(9, 0));
-        fileRepo = DriftTimerRepository(
-          fileDb,
-          reopenedSettings,
-          reopenClock.call,
-        );
-
-        final active = await fileRepo.watchActiveSession().first;
-        expect(active, isNotNull);
-        expect(active!.status, domain.SessionStatus.running);
-        expect(active.segments, hasLength(2));
-        expect(active.segments[0].startAt, utcMs(8, 0));
-        expect(active.segments[0].endAt, utcMs(8, 20));
-        expect(active.segments[1].startAt, utcMs(8, 30));
-        expect(active.segments[1].endAt, isNull);
-        expect(
-          sessionDuration(active.segments, utcMs(9, 0)),
-          const Duration(minutes: 50),
-        );
-        await fileDb.close();
-      } finally {
-        driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
+    test(
+      'restart restore: temp-file DB keeps active session across reopen',
+      () async {
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+        final dir = await Directory.systemTemp.createTemp('studymates_t11_');
+        final file = File('${dir.path}${Platform.pathSeparator}timer.db');
         try {
-          if (dir.existsSync()) dir.deleteSync(recursive: true);
-        } on FileSystemException {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          if (dir.existsSync()) dir.deleteSync(recursive: true);
+          var fileDb = AppDatabase(NativeDatabase(file));
+          await fileDb.customStatement('PRAGMA foreign_keys = ON');
+          final fileSettings = SettingsRepositoryImpl(fileDb);
+          final fileClock = FakeClock(utcMs(8, 0));
+          final filePlanId = await generalPlanId(fileDb);
+          await seedSubject(
+            fileDb,
+            id: 'sub-1',
+            planId: filePlanId,
+            name: 'English',
+          );
+          final startSeq = IdSeq(['sess-1', 'seg-1', 'seg-2']);
+          var fileRepo = DriftTimerRepository(
+            fileDb,
+            fileSettings,
+            fileClock.call,
+            idGenerator: startSeq.call,
+          );
+
+          fileClock.now = utcMs(8, 0);
+          await fileRepo.start(planId: filePlanId, subjectId: 'sub-1');
+          fileClock.now = utcMs(8, 20);
+          await fileRepo.pause();
+          fileClock.now = utcMs(8, 30);
+          await fileRepo.resume();
+
+          await fileDb.close();
+
+          fileDb = AppDatabase(NativeDatabase(file));
+          await fileDb.customStatement('PRAGMA foreign_keys = ON');
+          final reopenedSettings = SettingsRepositoryImpl(fileDb);
+          final reopenClock = FakeClock(utcMs(9, 0));
+          fileRepo = DriftTimerRepository(
+            fileDb,
+            reopenedSettings,
+            reopenClock.call,
+          );
+
+          final active = await fileRepo.watchActiveSession().first;
+          expect(active, isNotNull);
+          expect(active!.status, domain.SessionStatus.running);
+          expect(active.segments, hasLength(2));
+          expect(active.segments[0].startAt, utcMs(8, 0));
+          expect(active.segments[0].endAt, utcMs(8, 20));
+          expect(active.segments[1].startAt, utcMs(8, 30));
+          expect(active.segments[1].endAt, isNull);
+          expect(
+            sessionDuration(active.segments, utcMs(9, 0)),
+            const Duration(minutes: 50),
+          );
+          await fileDb.close();
+        } finally {
+          driftRuntimeOptions.dontWarnAboutMultipleDatabases = false;
+          try {
+            if (dir.existsSync()) dir.deleteSync(recursive: true);
+          } on FileSystemException {
+            await Future<void>.delayed(const Duration(milliseconds: 50));
+            if (dir.existsSync()) dir.deleteSync(recursive: true);
+          }
         }
-      }
-    });
+      },
+    );
 
     test('status/segments mismatch row throws StateError on load', () async {
       // corrupted row: RUNNING but no open segment
-      await db.into(db.sessions).insert(
+      await db
+          .into(db.sessions)
+          .insert(
             SessionsCompanion.insert(
               id: 'bad-1',
               planId: planId,
@@ -705,7 +732,9 @@ void main() {
               updatedAt: 0,
             ),
           );
-      await db.into(db.sessionSegments).insert(
+      await db
+          .into(db.sessionSegments)
+          .insert(
             SessionSegmentsCompanion.insert(
               id: 'bseg-1',
               sessionId: 'bad-1',
