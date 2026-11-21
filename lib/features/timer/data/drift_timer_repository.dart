@@ -7,6 +7,7 @@ import 'package:studymates/features/plans/domain/repository_exception.dart';
 import 'package:studymates/features/settings/domain/settings_repository.dart';
 import 'package:studymates/features/timer/data/session_mappers.dart';
 import 'package:studymates/features/timer/domain/session.dart' as domain;
+import 'package:studymates/features/timer/domain/subject_selection.dart';
 import 'package:studymates/features/timer/domain/timer_exceptions.dart';
 import 'package:studymates/features/timer/domain/timer_repository.dart';
 import 'package:studymates/features/timer/domain/timer_transitions.dart';
@@ -365,6 +366,34 @@ class DriftTimerRepository implements TimerRepository {
           s.startedAt.isBiggerOrEqualValue(fromMs) &
           s.startedAt.isSmallerThanValue(toMs),
     ).map(groupJoinRows);
+  }
+
+  @override
+  Stream<List<SubjectSelection>> watchRecentSelections({int limit = 30}) {
+    // One row per (plan_id, subject_id): a null subject_id is its own group,
+    // which is exactly the "No subject" pair. MAX(started_at) is the ordering
+    // key; invalid pairs (archived or missing plan/subject) are filtered out by
+    // the picker logic, not here.
+    final query = _db.customSelect(
+      'SELECT plan_id, subject_id, MAX(started_at) AS last_started '
+      'FROM sessions '
+      'GROUP BY plan_id, subject_id '
+      'ORDER BY last_started DESC '
+      'LIMIT ?',
+      variables: [Variable.withInt(limit)],
+      readsFrom: {_db.sessions},
+    );
+
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (row) => SubjectSelection(
+              planId: row.read<String>('plan_id'),
+              subjectId: row.readNullable<String>('subject_id'),
+            ),
+          )
+          .toList(),
+    );
   }
 }
 

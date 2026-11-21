@@ -1,4 +1,5 @@
 import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymates/features/timer/domain/subject_selection.dart';
 
 /// Write/read interface for the timer session state machine.
 ///
@@ -56,4 +57,17 @@ abstract interface class TimerRepository {
     int fromMs,
     int toMs,
   );
+
+  /// Stream of the distinct `(planId, subjectId)` pairs used by sessions,
+  /// most recently started first (T-13 Subject Picker "Recent" row).
+  ///
+  /// All session statuses (RUNNING, PAUSED, COMPLETED) and both sources
+  /// contribute. A null [SubjectSelection.subjectId] is its own pair, distinct
+  /// from a real subject of the same plan.
+  ///
+  /// [limit] caps the number of pairs the query returns (30 by default). The
+  /// picker validates and filters the pairs afterwards and then takes the top
+  /// few, so this is intentionally larger than the number of chips shown.
+  /// Re-emits on sessions changes.
+  Stream<List<SubjectSelection>> watchRecentSelections({int limit = 30});
 }

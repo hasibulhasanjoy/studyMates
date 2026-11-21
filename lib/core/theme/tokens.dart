@@ -129,6 +129,10 @@ const double kRadiusBottomSheet = 28;
 /// Minimum touch target size in logical pixels.
 const double kMinTouchTarget = 48;
 
+/// Maximum height of a tall bottom sheet (the Subject Picker) as a fraction of
+/// the screen height, so the search field and the pinned button stay visible.
+const double kSheetMaxHeightFraction = 0.85;
+
 // ---------------------------------------------------------------------------
 // Button sizes
 // ---------------------------------------------------------------------------

@@ -52,6 +52,24 @@ class DriftSubjectRepository implements SubjectRepository {
   }
 
   @override
+  Stream<List<Subject>> watchAllSubjects({bool includeArchived = false}) {
+    final query = _database.select(_database.subjects);
+
+    // Sort by plan then name, case-insensitively. The picker re-sorts and
+    // groups, so this is only a stable, deterministic default.
+    query.orderBy([
+      (s) => OrderingTerm(expression: s.planId.lower()),
+      (s) => OrderingTerm(expression: s.name.lower()),
+    ]);
+
+    if (!includeArchived) {
+      query.where((s) => s.isArchived.equals(false));
+    }
+
+    return query.watch().map((rows) => rows.map(_fromRow).toList());
+  }
+
+  @override
   Stream<Subject?> watchSubject(String id) {
     final query = _database.select(_database.subjects)
       ..where((s) => s.id.equals(id));

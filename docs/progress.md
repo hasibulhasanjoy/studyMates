@@ -25,7 +25,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 
 - [x] T-11 Timer repository and state machine
 - [x] T-12 Timer providers and elapsed time
-- [ ] T-13 Subject Picker sheet
+- [x] T-13 Subject Picker sheet
 - [ ] T-14 Today screen
 - [ ] T-15 Focus Screen and Stop Summary
 - [ ] T-16 Mini timer bar
@@ -99,4 +99,9 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - **T-12:** Reused the clock abstraction that already exists from T-11 (`typedef Clock = int Function()`, `int systemClock()`, and `clockProvider` in `lib/features/timer/data/timer_providers.dart`) instead of the spec's `abstract class Clock`/`SystemClock`/`clockProvider` in `lib/core/time/clock.dart`. It is the same single source of "now"; no second abstraction was added.
 - **T-12:** The `elapsedProvider`/`pausedTotalProvider` listeners in the real-Drifts tests keep the one-second ticker alive so reads reflect the current clock; the ticker is still `autoDispose` and only runs while a timer widget listens.
 - **T-12:** `DateTime.now()` outside `lib/core/time/clock.dart` (`systemClock`) is pre-existing T-04/T-05/T-08/T-11 code (default clocks and DB seeding), not introduced by T-12.
+- **T-13:** New API for T-14: `showSubjectPicker(context, current: ...)` in `lib/features/timer/presentation/subject_picker_sheet.dart` returns `Future<SubjectSelection?>`, and `initialSubjectSelectionProvider` (same feature) gives the pre-selected pair. All picker logic is pure in `lib/features/timer/domain/subject_picker_logic.dart`.
+- **T-13:** Added one read-only method to `TimerRepository`/`DriftTimerRepository`: `watchRecentSelections({int limit = 30})` (a grouped `MAX(started_at)` query over `sessions`) for the Recent row. No timer invariants changed.
+- **T-13:** Added one read-only method to `SubjectRepository`/`DriftSubjectRepository`: `watchAllSubjects({bool includeArchived})`. The picker needs subjects across all plans; the existing interface only exposed per-plan streams. Not in the ticket's modify list, but required for C2/C3. Reported as a deviation.
+- **T-13:** Added one token `kSheetMaxHeightFraction = 0.85` to `core/theme/tokens.dart` (the sheet's height cap) so no size is inlined.
+- **T-13:** The `subjectPickerDataProvider` drops subjects whose plan is archived (a one-line join) so its data is fully D4-visible; `buildPickerGroups` still re-applies D4 defensively. The old placeholder `showSubjectPickerSheet` (in `today_screen.dart` and `lib/features/plans/presentation/subject_picker_sheet.dart`) is left untouched for T-14 to replace.
 

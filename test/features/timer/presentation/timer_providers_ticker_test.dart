@@ -11,6 +11,7 @@ import 'package:studymates/features/timer/data/timer_providers.dart';
 import 'package:studymates/features/timer/domain/segment.dart';
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/session_timing.dart';
+import 'package:studymates/features/timer/domain/subject_selection.dart';
 import 'package:studymates/features/timer/domain/timer_repository.dart';
 import 'package:studymates/features/timer/presentation/timer_providers.dart';
 
@@ -105,6 +106,10 @@ class FakeTimerRepository implements TimerRepository {
     int fromMs,
     int toMs,
   ) => throw UnimplementedError();
+
+  @override
+  Stream<List<SubjectSelection>> watchRecentSelections({int limit = 30}) =>
+      throw UnimplementedError();
 }
 
 ProviderContainer buildContainer({

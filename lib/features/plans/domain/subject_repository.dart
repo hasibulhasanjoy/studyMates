@@ -20,6 +20,14 @@ abstract class SubjectRepository {
     bool includeArchived = false,
   });
 
+  /// Watch every subject across all plans, optionally including archived ones.
+  ///
+  /// Archived rows are hidden unless [includeArchived] is true. The Subject
+  /// Picker (T-13) uses this to group subjects under their plan headers; it
+  /// passes the default (non-archived) list and the picker logic applies the
+  /// archive rules defensively too.
+  Stream<List<Subject>> watchAllSubjects({bool includeArchived = false});
+
   /// Watch the subject with [id].
   ///
   /// Emits `null` when the subject does not exist or is deleted.
