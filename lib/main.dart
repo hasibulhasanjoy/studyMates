@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/db/app_database.dart';
+import 'core/lifecycle/app_lifecycle_provider.dart';
 import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
+import 'features/timer/presentation/timer_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +25,14 @@ class StudyMatesApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+
+    // Keep the lifecycle observer and the active-session stream warm from app
+    // start so an active session is restored silently on launch (T-12, §8.3).
+    // `listen` (not `watch`) so neither a lifecycle change nor a session change
+    // rebuilds the whole app; screens read these where they actually need them.
+    ref.listen(appLifecycleProvider, (_, __) {});
+    ref.listen(activeSessionProvider, (_, __) {});
+
     return MaterialApp.router(
       title: 'StudyMates',
       debugShowCheckedModeBanner: false,

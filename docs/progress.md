@@ -24,7 +24,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 ## Phase 2: Timer core
 
 - [x] T-11 Timer repository and state machine
-- [ ] T-12 Timer providers and elapsed time
+- [x] T-12 Timer providers and elapsed time
 - [ ] T-13 Subject Picker sheet
 - [ ] T-14 Today screen
 - [ ] T-15 Focus Screen and Stop Summary
@@ -96,4 +96,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - **T-07:** Added `<void>` type argument to `showModalBottomSheet` calls in focus_screen.dart, today_screen.dart, project_subject_edit_sheet.dart, subject_picker_sheet.dart.
 - **T-07:** Updated widget test to check for placeholder text instead of app title.
 - **T-07b:** Test renames: `seedProject` → `seedPlan`, `db.projects` → `db.plans`, `ProjectsCompanion` → `PlansCompanion`, all `projectId`/`project_id` → `planId`/`plan_id`, `lastProjectId` → `lastPlanId`, test descriptions and comment "project" → "plan". One test in `app_settings_test.dart` expected `'last_project_id'` as the key value — updated to `'last_plan_id'` to match the renamed key.
+- **T-12:** Reused the clock abstraction that already exists from T-11 (`typedef Clock = int Function()`, `int systemClock()`, and `clockProvider` in `lib/features/timer/data/timer_providers.dart`) instead of the spec's `abstract class Clock`/`SystemClock`/`clockProvider` in `lib/core/time/clock.dart`. It is the same single source of "now"; no second abstraction was added.
+- **T-12:** The `elapsedProvider`/`pausedTotalProvider` listeners in the real-Drifts tests keep the one-second ticker alive so reads reflect the current clock; the ticker is still `autoDispose` and only runs while a timer widget listens.
+- **T-12:** `DateTime.now()` outside `lib/core/time/clock.dart` (`systemClock`) is pre-existing T-04/T-05/T-08/T-11 code (default clocks and DB seeding), not introduced by T-12.
 
