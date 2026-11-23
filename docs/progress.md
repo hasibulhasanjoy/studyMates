@@ -29,7 +29,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - [x] T-14 Today screen
 - [x] T-15 Focus Screen and Stop Summary
 - [x] T-16 Mini timer bar
-- [ ] T-16b Add show_timer_notification setting
+- [x] T-16b Add show_timer_notification setting
 
 ## Phase 3: Notification
 
