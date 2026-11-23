@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
-import '../../timer/presentation/today_screen.dart';
+import '../../plans/presentation/subject_picker_sheet.dart';
 
 /// [T-21 / T-22] Placeholder for Session Detail / Edit.
 ///

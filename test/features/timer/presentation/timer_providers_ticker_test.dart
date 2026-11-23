@@ -91,7 +91,12 @@ class FakeTimerRepository implements TimerRepository {
   Future<Session> resume() => throw UnimplementedError();
 
   @override
-  Future<Session> stop({required int stopAt, String? note}) =>
+  Future<Session> stop({
+    int? stopAtMs,
+    int? stopAt,
+    String? note,
+    PlanSubjectSelection? selection,
+  }) =>
       throw UnimplementedError();
 
   @override

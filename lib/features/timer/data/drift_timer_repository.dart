@@ -148,15 +148,65 @@ class DriftTimerRepository implements TimerRepository {
   }
 
   @override
-  Future<domain.Session> stop({required int stopAt, String? note}) async {
+  Future<domain.Session> stop({
+    int? stopAtMs,
+    int? stopAt,
+    String? note,
+    PlanSubjectSelection? selection,
+  }) async {
     final now = _clock();
+    final stopInstant = stopAtMs ?? stopAt;
+    if (stopInstant == null) {
+      throw ArgumentError('A stop instant is required.');
+    }
     return _db.transaction(() async {
       final current = await _loadActiveSessionInTx();
       if (current == null) {
         throw const InvalidTransitionException(from: 'none', action: 'stop');
       }
-      final next = applyStop(current, stopAt: stopAt, now: now, note: note);
-      await _persistTransition(current, next, now: now, note: note);
+      if (selection != null) {
+        final plan = await (_db.select(_db.plans)
+          ..where((row) => row.id.equals(selection.planId))).getSingleOrNull();
+        if (plan == null) {
+          throw RepositoryException(ValidationCode.eNotFound, 'Plan not found.');
+        }
+        if (selection.subjectId != null) {
+          final subject = await (_db.select(_db.subjects)
+            ..where((row) => row.id.equals(selection.subjectId!))).getSingleOrNull();
+          if (subject == null) {
+            throw RepositoryException(
+              ValidationCode.eNotFound,
+              'Subject not found.',
+            );
+          }
+          if (subject.planId != selection.planId) {
+            throw ArgumentError(
+              'Subject ${selection.subjectId} does not belong to plan ${selection.planId} (I7).',
+            );
+          }
+        }
+      }
+      final next = applyStop(
+        current,
+        stopAt: stopInstant,
+        now: now,
+        note: note,
+      );
+      final updated = selection == null
+          ? next
+          : next.copyWith(
+              planId: selection.planId,
+              subjectId: selection.subjectId,
+            );
+      await _persistTransition(current, updated, now: now, note: note);
+      if (selection != null &&
+          (selection.planId != current.planId ||
+              selection.subjectId != current.subjectId)) {
+        await _settings.setLastUsed(
+          planId: selection.planId,
+          subjectId: selection.subjectId,
+        );
+      }
       final persisted = await _loadSessionByIdInTx(current.id);
       return persisted!;
     });

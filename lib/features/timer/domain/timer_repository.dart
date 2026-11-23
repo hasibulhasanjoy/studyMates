@@ -1,6 +1,14 @@
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/subject_selection.dart';
 
+/// Optional plan and subject change applied atomically when stopping a session.
+final class PlanSubjectSelection {
+  const PlanSubjectSelection({required this.planId, this.subjectId});
+
+  final String planId;
+  final String? subjectId;
+}
+
 /// Write/read interface for the timer session state machine.
 ///
 /// - `start`, `pause`, `resume`, `stop`, `discard` run atomically in a DB
@@ -32,11 +40,19 @@ abstract interface class TimerRepository {
 
   /// RUNNING/PAUSED -> COMPLETED.
   ///
-  /// RUNNING: closes the open segment at [stopAt] (`stopAt > open.start`,
-  /// `stopAt <= now`), sets `ended_at = stopAt`. PAUSED: ignores [stopAt], sets
-  /// `ended_at` to the end of the last segment. Note must be <= 280 chars.
+  /// RUNNING: closes the open segment at [stopAtMs] (`stopAtMs > open.start`,
+  /// `stopAtMs <= now`), sets `ended_at = stopAtMs`. PAUSED: ignores the stop
+  /// instant and sets `ended_at` to the end of the last segment. A supplied
+  /// [selection] updates the plan and subject in the same transaction. Note
+  /// must be <= 280 chars. [stopAt] remains as a compatibility alias for T-11
+  /// callers; new callers should use [stopAtMs].
   /// Throws `InvalidTransitionException` if no active session.
-  Future<Session> stop({required int stopAt, String? note});
+  Future<Session> stop({
+    int? stopAtMs,
+    int? stopAt,
+    String? note,
+    PlanSubjectSelection? selection,
+  });
 
   /// Deletes the active RUNNING/PAUSED session (segments cascade).
   ///

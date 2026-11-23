@@ -1,15 +1,79 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/router/app_router.dart';
 import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymates/core/services/haptics_service.dart';
+import 'package:studymates/core/services/wakelock_service.dart';
+import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/features/plans/data/drift_plan_repository.dart';
+import 'package:studymates/features/plans/domain/plan.dart';
+import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
+import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymates/features/timer/presentation/screens/focus_screen.dart';
+import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
+import 'package:studymates/features/timer/presentation/timer_providers.dart';
+import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/main.dart';
 
 import 'db/db_test_utils.dart';
+
+class _FakeHaptics implements HapticsService {
+  @override
+  Future<void> light() async {}
+  @override
+  Future<void> medium() async {}
+}
+
+class _FakeWakelock implements WakelockService {
+  @override
+  Future<void> enable() async {}
+  @override
+  Future<void> disable() async {}
+}
+
+Plan _plan({String id = 'p1', String name = 'BCS'}) => Plan(
+  id: id,
+  name: name,
+  color: 0xFF5B5BD6,
+  icon: 'book',
+  isArchived: false,
+  isDefault: false,
+  createdAt: 0,
+  updatedAt: 0,
+);
+
+Subject _subject({String id = 's1', String name = 'English'}) => Subject(
+  id: id,
+  planId: 'p1',
+  name: name,
+  color: null,
+  isArchived: false,
+  createdAt: 0,
+  updatedAt: 0,
+);
+
+final _t0800 = DateTime.utc(2026, 11, 10, 8, 0).millisecondsSinceEpoch;
+
+Session _session() => Session(
+  id: 's1',
+  planId: 'p1',
+  subjectId: 's1',
+  startedAt: _t0800,
+  endedAt: null,
+  status: SessionStatus.running,
+  source: SessionSource.timer,
+  note: null,
+  needsReview: false,
+  createdAt: _t0800,
+  updatedAt: _t0800,
+  segments: [],
+);
 
 /// T-10 step 2: the id-keyed detail routes and their path helpers.
 void main() {
@@ -74,6 +138,52 @@ void main() {
       expect(find.byKey(const Key('plan_detail_not_found')), findsOneWidget);
 
       await _unmount(tester);
+    });
+
+    testWidgets('the Focus route builds FocusScreen', (tester) async {
+      final haptics = _FakeHaptics();
+      final wakelock = _FakeWakelock();
+      await tester.pumpWidget(
+        ProviderScope(
+            overrides: [
+            activeSessionProvider.overrideWithValue(AsyncData<Session?>(_session())),
+            elapsedProvider.overrideWithValue(Duration.zero),
+            pausedTotalProvider.overrideWithValue(Duration.zero),
+            keepScreenOnProvider.overrideWithValue(true),
+            hapticsServiceProvider.overrideWithValue(haptics),
+            wakelockServiceProvider.overrideWithValue(wakelock),
+            minSessionSecondsProvider.overrideWithValue(60),
+            pickerPlansProvider.overrideWithValue(
+              AsyncData<List<Plan>>([_plan()]),
+            ),
+            pickerSubjectsProvider.overrideWithValue(
+              AsyncData<List<Subject>>([_subject()]),
+            ),
+          ],
+          child: MaterialApp.router(
+            routerConfig: GoRouter(
+              initialLocation: AppRoutes.focus,
+              routes: [
+                GoRoute(
+                  path: AppRoutes.focus,
+                  builder: (_, __) => const FocusScreen(),
+                ),
+                GoRoute(
+                  path: AppRoutes.today,
+                  builder: (_, __) => const Scaffold(
+                    body: Center(child: Text('Today')),
+                  ),
+                ),
+              ],
+            ),
+            theme: lightTheme,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(FocusScreen), findsOneWidget);
     });
   });
 }

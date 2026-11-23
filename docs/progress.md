@@ -27,7 +27,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - [x] T-12 Timer providers and elapsed time
 - [x] T-13 Subject Picker sheet
 - [x] T-14 Today screen
-- [ ] T-15 Focus Screen and Stop Summary
+- [x] T-15 Focus Screen and Stop Summary
 - [ ] T-16 Mini timer bar
 
 ## Phase 3: Notification
@@ -104,4 +104,18 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - **T-13:** Added one read-only method to `SubjectRepository`/`DriftSubjectRepository`: `watchAllSubjects({bool includeArchived})`. The picker needs subjects across all plans; the existing interface only exposed per-plan streams. Not in the ticket's modify list, but required for C2/C3. Reported as a deviation.
 - **T-13:** Added one token `kSheetMaxHeightFraction = 0.85` to `core/theme/tokens.dart` (the sheet's height cap) so no size is inlined.
 - **T-13:** The `subjectPickerDataProvider` drops subjects whose plan is archived (a one-line join) so its data is fully D4-visible; `buildPickerGroups` still re-applies D4 defensively. The old placeholder `showSubjectPickerSheet` (in `today_screen.dart` and `lib/features/plans/presentation/subject_picker_sheet.dart`) is left untouched for T-14 to replace.
+
+- **T-15:** Focus Screen (`lib/features/timer/presentation/screens/focus_screen.dart`) renders plan › subject label, clock, Pause/Resume/Stop/Minimize controls, FocusRing, optional note field (280 max), and opens the StopSummarySheet on Stop. Wakelock is enabled/disabled via `listenManual(keepScreenOnProvider, fireImmediately: true)`; the `WakelockService` is captured in `initState` and reused in `dispose()` to avoid `ref.read` on a disposed context. All timestamps use UTC epoch ms via `clockProvider`; no running counter is kept.
+
+- **T-15:** `TimerRepository.stop()` gained `PlanSubjectSelection? selection` and `int? stopAtMs` params (`stopAt` kept as compatibility alias). `DriftTimerRepository.stop()` writes the session end + segments + optional subject change + settings last-used subject in a single drift transaction.
+
+- **T-15:** `StopFlowController.prepare(stopAtMs)` builds `StopSummaryData` from `activeSessionProvider` + `minSessionSecondsProvider`; `save()` calls `repo.stop()` then clears the note draft. Sheet Save maps `StopResult.saved` → `context.go(AppRoutes.today)`.
+
+- **T-15:** Pre-existing bug fixed (unrelated to T-15 but blocked router tests): `session_detail_screen.dart` called undefined `showSubjectPickerSheet(context)`; replaced with import of `showSubjectPickerSheet` from `plans/presentation/subject_picker_sheet.dart`. Removed now-unused `today_screen.dart` import from the same file.
+
+- **T-15:** `widget_test.dart` now overrides `appDatabaseProvider` with an in-memory DB (the app listens to `activeSessionProvider` at startup, which needs the DB). Changed "Placeholder" assertion to `findsNothing` since T-14 replaced placeholder text with real greeting/date content.
+
+- **T-15:** `timer_providers_ticker_test.dart` fake `TimerRepository.stop()` signature updated to match the new `stop({stopAtMs?, stopAt?, note?, selection?})` interface. `stop_summary_sheet_test.dart` removed unused `segment.dart` import.
+
+- **T-15:** `router_plan_routes_test.dart` added Focus route test (renders `FocusScreen` via `MaterialApp.router` + `GoRouter`, with all providers overridden).
 
