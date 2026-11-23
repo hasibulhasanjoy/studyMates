@@ -254,14 +254,25 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
 
   Future<void> _stop(Session session) async {
     if (_actionBusy) return;
-    await ref.read(hapticsServiceProvider).medium();
-    if (!mounted) return;
-    final stopAt = ref.read(clockProvider)();
-    final data = ref.read(stopFlowControllerProvider.notifier).prepare(stopAt);
-    final outcome = await showStopSummarySheet(context, data);
-    if (!mounted) return;
-    if (outcome == StopSheetOutcome.keepGoing) return;
-    context.go(AppRoutes.today);
+    setState(() => _actionBusy = true);
+    try {
+      final stopAt = ref.read(clockProvider)();
+      final data = ref.read(stopFlowControllerProvider.notifier).prepare(stopAt);
+      await ref.read(hapticsServiceProvider).medium().catchError((_) {});
+      if (!mounted) return;
+      final outcome = await showStopSummarySheet(context, data);
+      if (!mounted) return;
+      if (outcome == StopSheetOutcome.keepGoing) return;
+      context.go(AppRoutes.today);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't stop the timer. Try again.")),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _actionBusy = false);
+    }
   }
 
   void _minimize() {

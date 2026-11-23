@@ -10,7 +10,7 @@ import '../../features/plans/presentation/plan_detail_screen.dart';
 import '../../features/plans/presentation/subject_detail_screen.dart';
 import '../../features/recovery/presentation/set_end_time_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
-import '../../features/timer/presentation/focus_screen.dart';
+import '../../features/timer/presentation/screens/focus_screen.dart';
 import '../widgets/app_shell.dart';
 import 'app_routes.dart';
 import 'app_destinations.dart';
