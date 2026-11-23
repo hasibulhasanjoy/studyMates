@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 
 import '../../../core/db/app_database.dart';
+import 'timer_notification_setting_reader.dart';
 import '../domain/app_settings.dart';
 import '../domain/app_theme_mode.dart';
 import '../domain/invalid_setting_exception.dart';
@@ -124,6 +125,29 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> setKeepScreenOn(bool value) {
     return _write(SettingKeys.keepScreenOn, '$value');
+  }
+
+  @override
+  Future<bool> getShowTimerNotification() {
+    return readShowTimerNotificationOnce(_db);
+  }
+
+  @override
+  Future<void> setShowTimerNotification(bool value) {
+    return _write(SettingKeys.showTimerNotification, '$value');
+  }
+
+  @override
+  Stream<bool> watchShowTimerNotification() {
+    return (_db.select(_db.settings)
+          ..where((row) => row.key.equals(SettingKeys.showTimerNotification)))
+        .watchSingleOrNull()
+        .map((row) {
+          final raw = row?.value;
+          if (raw == 'true') return true;
+          if (raw == 'false') return false;
+          return SettingDefaults.showTimerNotification;
+        });
   }
 
   @override

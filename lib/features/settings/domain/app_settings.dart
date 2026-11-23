@@ -18,6 +18,7 @@ final class AppSettings {
     required this.themeMode,
     required this.keepScreenOn,
     required this.onboardingDone,
+    this.showTimerNotification = true,
   });
 
   /// Every key at its default, as returned for a fresh database.
@@ -31,6 +32,7 @@ final class AppSettings {
     themeMode: SettingDefaults.themeMode,
     keepScreenOn: SettingDefaults.keepScreenOn,
     onboardingDone: SettingDefaults.onboardingDone,
+    showTimerNotification: SettingDefaults.showTimerNotification,
   );
 
   /// Parses raw `key -> value` rows; a missing key yields its default.
@@ -81,6 +83,10 @@ final class AppSettings {
         rows[SettingKeys.onboardingDone],
         SettingDefaults.onboardingDone,
       ),
+      showTimerNotification: _readBool(
+        rows[SettingKeys.showTimerNotification],
+        SettingDefaults.showTimerNotification,
+      ),
     );
   }
 
@@ -111,6 +117,9 @@ final class AppSettings {
   /// Onboarding has been completed or skipped.
   final bool onboardingDone;
 
+  /// Whether to show the persistent timer notification.
+  final bool showTimerNotification;
+
   AppSettings copyWith({
     int? dayStartMinutes,
     int? unfinishedThresholdHours,
@@ -121,6 +130,7 @@ final class AppSettings {
     AppThemeMode? themeMode,
     bool? keepScreenOn,
     bool? onboardingDone,
+    bool? showTimerNotification,
   }) {
     return AppSettings(
       dayStartMinutes: dayStartMinutes ?? this.dayStartMinutes,
@@ -137,6 +147,8 @@ final class AppSettings {
       themeMode: themeMode ?? this.themeMode,
       keepScreenOn: keepScreenOn ?? this.keepScreenOn,
       onboardingDone: onboardingDone ?? this.onboardingDone,
+      showTimerNotification:
+          showTimerNotification ?? this.showTimerNotification,
     );
   }
 
@@ -179,7 +191,8 @@ final class AppSettings {
       lastSubjectId == other.lastSubjectId &&
       themeMode == other.themeMode &&
       keepScreenOn == other.keepScreenOn &&
-      onboardingDone == other.onboardingDone;
+      onboardingDone == other.onboardingDone &&
+      showTimerNotification == other.showTimerNotification;
 
   @override
   int get hashCode => Object.hash(
@@ -192,6 +205,7 @@ final class AppSettings {
     themeMode,
     keepScreenOn,
     onboardingDone,
+    showTimerNotification,
   );
 
   @override

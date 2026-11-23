@@ -45,6 +45,15 @@ abstract interface class SettingsRepository {
   /// Sets whether onboarding is done (completed or skipped).
   Future<void> setOnboardingDone(bool value);
 
+  /// Gets whether to show the persistent timer notification.
+  Future<bool> getShowTimerNotification();
+
+  /// Sets whether to show the persistent timer notification.
+  Future<void> setShowTimerNotification(bool value);
+
+  /// Watches whether to show the persistent timer notification.
+  Stream<bool> watchShowTimerNotification();
+
   /// Writes `last_plan_id` and `last_subject_id` together in one
   /// transaction; a null [subjectId] deletes the `last_subject_id` row.
   ///

@@ -120,6 +120,12 @@ final keepScreenOnProvider = Provider<bool>((ref) {
   );
 });
 
+/// Whether to show the persistent timer notification.
+final showTimerNotificationProvider = StreamProvider<bool>((ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchShowTimerNotification();
+});
+
 /// Whether onboarding is done (completed or skipped).
 final onboardingDoneProvider = Provider<bool>((ref) {
   final s = ref.watch(appSettingsProvider);

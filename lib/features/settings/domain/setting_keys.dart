@@ -43,6 +43,9 @@ final class SettingKeys {
 
   /// Whether onboarding has been completed or skipped.
   static const String onboardingDone = 'onboarding_done';
+
+  /// Whether to show the persistent timer notification.
+  static const String showTimerNotification = 'show_timer_notification';
 }
 
 /// Defaults returned for a missing row (functional spec §7.1, UI spec §5.11).
@@ -61,6 +64,7 @@ final class SettingDefaults {
   static const AppThemeMode themeMode = AppThemeMode.system;
   static const bool keepScreenOn = true;
   static const bool onboardingDone = false;
+  static const bool showTimerNotification = true;
 }
 
 /// Validation bounds for the numeric settings.
