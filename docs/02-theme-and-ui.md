@@ -2,7 +2,7 @@
 
 Personal Study Tracking MVP · Flutter · Android · UI/UX section of the master specification
 
-Revision 1.2 (12 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
+Revision 1.3 (23 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
 
 ## 1. Scope and Principles
 
@@ -263,6 +263,7 @@ Date header and day total, stacked bar by subject, chronological session list (t
 | Day starts at | 12:00 AM (hint: “Sessions count toward the day they start.”; changing it warns “This will regroup your existing history.”) |
 | Theme | System |
 | Keep screen on during focus | On |
+| Show timer notification | On. Subtitle: "Pause and stop from the notification bar." Disabled, with the hint "Allow notifications for StudyMates in system settings to use this.", when Android notification permission is denied. |
 | Manage Plans and Subjects | Opens Library |
 | Export all logs (CSV) | n/a |
 | About / version | n/a |
@@ -308,7 +309,7 @@ A session belongs to the study day in which its **first segment started**, using
 | App killed or phone restarted while running | On relaunch the active session is restored silently (Today shows the running card, the notification is restored). Only when it is older than the unfinished threshold (default 8 h) show the banner “Session running since 8:00 AM” with Continue, or Stop and set the end time. |
 | Forgot to stop while running | Last segment is open. Log row shows a warning badge; Session Detail asks to set the end time for that segment. |
 | Forgot to stop while paused | Last segment is already closed at the pause time, so duration is correct. Offer a one-tap “Finish session” that keeps the pause time as the end. |
-| Running-session notification | Persistent Android notification showing elapsed active time with Pause and Stop actions. Tapping it opens the Focus Screen. |
+| Running-session notification | Persistent Android notification showing elapsed active time with Pause and Stop actions. Tapping it opens the Focus Screen. It can be turned off in Settings (Show timer notification). |
 | Deleting a Plan or Subject with history | Blocked; offer Archive. |
 | Changing “Day starts at” later | Past daily totals regroup; show a warning on the setting. |
 
@@ -342,3 +343,7 @@ No social features, no daily or weekly goals, no streaks, no edit history for se
 **1.2 (12 Nov 2026)**
 
 - Renamed the parent level from Project to Plan in all copy, screen names and notes. No layout or behavior changed.
+
+**1.3 (23 Nov 2026)**
+
+- Added the Show timer notification switch to Settings (5.11) and a note in the notification edge case (section 7).

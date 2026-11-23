@@ -1,6 +1,6 @@
 # StudyMates: Personal Study Tracking MVP Specification
 
-Version 1.2 | 12 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
+Version 1.3 | 23 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
 
 ## 1. How to use this document
 
@@ -104,7 +104,7 @@ All timestamps are INTEGER UTC epoch milliseconds. Schema version starts at 1 wi
 | session\_segments | id TEXT PK; session\_id FK sessions (CASCADE); start\_at INTEGER NOT NULL; end\_at INTEGER NULL (null means open). Indexes on (session\_id, start\_at) and (start\_at) |
 | settings | key TEXT PK; value TEXT |
 
-Settings keys and defaults: day\_start\_minutes = 0 (minutes after midnight, 0-1439); unfinished\_threshold\_hours = 8; auto\_stop\_hours = 0 (off); min\_session\_seconds = 60; last\_plan\_id; last\_subject\_id; theme\_mode = system; keep\_screen\_on = true; onboarding\_done = false.
+Settings keys and defaults: day\_start\_minutes = 0 (minutes after midnight, 0-1439); unfinished\_threshold\_hours = 8; auto\_stop\_hours = 0 (off); min\_session\_seconds = 60; last\_plan\_id; last\_subject\_id; theme\_mode = system; keep\_screen\_on = true; show\_timer\_notification = true; onboarding\_done = false.
 
 Seed on first launch: one plan named General with is\_default = true, color Indigo (#5B5BD6) and icon key `book`. The icon column is kept for later; the MVP UI has no icon picker.
 
@@ -142,7 +142,7 @@ Elapsed = sum of closed segment lengths + (now - open segment start\_at, if RUNN
 
 ### 8.3 App launch and resume
 
-1. Load the active session if any and restore the Home screen and notification.
+1. Load the active session if any and restore the Home screen and, when show\_timer\_notification is on, the notification.
 2. Run the auto-stop check (FR-EDT-10) if enabled.
 3. Run the pending check (8.4) and show the unfinished-session banner if needed.
 
@@ -202,7 +202,7 @@ Priority: M = must, S = should.
 | FR-TMR-7 | If total duration at stop is below min\_session\_seconds, prompt Save or Discard. | S |
 | FR-TMR-8 | Pre-select the last used plan and subject. | S |
 | FR-TMR-9 | The elapsed display ticks every second while the Focus Screen, the Today card or the mini timer bar is visible. | M |
-| FR-TMR-10 | A persistent notification reflects the timer state (section 14). | M |
+| FR-TMR-10 | While show\_timer\_notification is on, a persistent notification reflects the timer state (section 14). | M |
 
 ### 9.4 Logs (FR-LOG)
 
@@ -263,6 +263,7 @@ Priority: M = must, S = should.
 | FR-SET-6 | Export all logs to CSV through the share sheet. Columns: session\_id, plan, subject, started\_at (ISO local), ended\_at, duration\_minutes, paused\_minutes, note, source. | S |
 | FR-SET-7 | Theme mode: System, Light, Dark (default System). | S |
 | FR-SET-8 | Keep screen on while the Focus Screen is open (default on). | S |
+| FR-SET-9 | Show timer notification switch (default on). Turning it off removes the timer notification and stops it from being posted. Tracking is unaffected. See section 14. | S |
 
 ### 9.8 Onboarding (FR-ONB)
 
@@ -348,8 +349,14 @@ Durations are shown as 2h 30m in lists and HH:MM:SS on the timer.
 - **PAUSED:** ongoing notification without chronometer, text Paused with the elapsed time at pause. Actions: Resume, Stop.
 - Tapping the notification opens the app on the Focus Screen when a session is active, otherwise on Today.
 - Actions run in a background isolate. That isolate opens its own Drift connection to the same database file (WAL mode) and calls the same timer repository methods, then updates the notification. It must work while the app is killed.
-- Update the notification on every state change from the UI too. Remove it on completion or discard.
-- On Android 13 and above request POST\_NOTIFICATIONS on first launch. If denied, the timer still works and Today shows a one-time hint.
+- Update the notification on every state change from the UI too. Remove it on completion or discard. Every post or update goes through the show\_timer\_notification check below.
+- On Android 13 and above request POST\_NOTIFICATIONS on first launch. If denied, the timer still works and Today shows a one-time hint. The hint is not shown when show\_timer\_notification is off.
+- **Setting show\_timer\_notification (default true, FR-SET-9):**
+  - A notification is posted only when the setting is on AND, on Android 13 and above, POST\_NOTIFICATIONS is granted.
+  - Off: nothing is posted and any existing timer notification is cancelled immediately. Timer, segments and recovery are unaffected, because elapsed time is derived from stored data.
+  - Turned on while a session is active: post immediately for the current state (RUNNING or PAUSED).
+  - The UI isolate and the background isolate post through one shared function. It reads the setting from the database on every call and never caches it in memory.
+  - If the permission is denied on Android 13 and above, the Settings switch keeps its stored value but is disabled, with the hint "Allow notifications for StudyMates in system settings to use this." A denial never changes the stored value. The permission state is re-checked when the app resumes. On Android 12 and below there is no runtime permission and the switch is always enabled.
 - Do not use a foreground service initially. On Android 14 and above the user may swipe the notification away. That is acceptable because tracking stays correct and the state is restored when the app opens. Fallback only if the owner reports unreliability: flutter\_foreground\_task.
 
 ## 15. Validation rules and messages
@@ -388,7 +395,7 @@ Manual sessions that overlap an active session's range \[started\_at, now\] are 
 - **Recovery:** forgotten RUNNING; forgotten PAUSED default; RUNNING with endAt earlier than the open segment start.
 - **StatsCalculator:** total, session count, average per studied day, best day, longest session, subject buckets including No subject; a session crossing the day boundary counts fully on its start day.
 - **Repositories (in-memory Drift):** uniqueness, delete and archive rules, default plan, invariants I1 to I7.
-- **Widget smoke tests:** Today and the Focus Screen in each timer state; Add or Edit session shows validation errors.
+- **Notification setting:** with show\_timer\_notification off nothing is posted and an existing notification is cancelled; turning it on during an active session posts the current state; the shared function reads the setting on every call (fake notification plugin); Settings switch is disabled when permission is denied (widget test).
 
 ## 18. Build phases
 
@@ -455,3 +462,5 @@ Every phase ends with all its tests passing and flutter analyze clean.
 - Notification tap opens the Focus Screen when a session is active.
 
 **1.2 (12 Nov 2026)** Renamed the parent level from Project to Plan everywhere: UI copy, tables and columns (`plans`, `plan_id`), settings key `last_plan_id`, requirement IDs (FR-PRJ became FR-PLN) and the folder `features/plans/`. No behavior changed.
+
+**1.3 (23 Nov 2026)** Added the show\_timer\_notification setting (default on): settings key (7.1), FR-SET-9, FR-TMR-10 and 8.3 wording, notification rules in section 14, tests in section 17. No other behavior changed.

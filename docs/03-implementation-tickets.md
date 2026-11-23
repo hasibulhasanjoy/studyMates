@@ -1,6 +1,6 @@
 # StudyMates: MVP Implementation Tickets
 
-Version 1.2 | 12 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.2 and `02-theme-and-ui.md` v1.2.
+Version 1.3 | 23 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.3 and `02-theme-and-ui.md` v1.3.
 
 Build the tickets **in the order listed**. Each ticket depends only on earlier ones, so there is never a choice to make about what comes next. Tick each one off in `docs/progress.md`.
 
@@ -18,7 +18,7 @@ Build the tickets **in the order listed**. Each ticket depends only on earlier o
 | --- | --- | --- |
 | Phase 0: Foundation | T-01 to T-07, T-07b | App runs, themed, database created, three-tab shell with every screen reachable. |
 | Phase 1: Plans and Subjects | T-08 to T-10 | You can create BCS > English, archive it, and the delete rules behave. |
-| Phase 2: Timer core | T-11 to T-16 | Killing the app mid-session keeps the correct elapsed time and pauses are excluded. |
+| Phase 2: Timer core | T-11 to T-16, T-16b | Killing the app mid-session keeps the correct elapsed time and pauses are excluded. |
 | Phase 3: Notification | T-17 to T-18 | Pause and Stop work from the notification with the app killed. |
 | Phase 4: Logs and editing | T-19 to T-23 | Edit dry runs A and B pass. |
 | Phase 5: Recovery | T-24 to T-26 | Forgotten RUNNING and PAUSED scenarios work. |
@@ -153,7 +153,7 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. Typed accessors with defaults: `day_start_minutes` 0, `unfinished_threshold_hours` 8, `auto_stop_hours` 0, `min_session_seconds` 60, `last_plan_id`, `last_subject_id`, `theme_mode` system, `keep_screen_on` true, `onboarding_done` false.
+1. Typed accessors with defaults: `day_start_minutes` 0, `unfinished_threshold_hours` 8, `auto_stop_hours` 0, `min_session_seconds` 60, `last_plan_id`, `last_subject_id`, `theme_mode` system, `keep_screen_on` true, `onboarding_done` false. (`show_timer_notification` is added later in T-16b.)
 2. Range checks (`day_start_minutes` 0 to 1439).
 3. Riverpod stream providers so screens react to changes.
 4. Decision, already made: study-day grouping is computed at read time from `started_at` and the current `day_start_minutes`, so changing it regroups all history. Never store a day key.
@@ -370,6 +370,28 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 
 ---
 
+### T-16b · Add show_timer_notification setting
+
+**Spec:** 01-functional-spec.md §7.1, §14, FR-SET-9  
+**Depends on:** T-06
+
+Phase 0 is already built, so this adds one key to the existing settings repository. No UI yet (the switch comes in T-34).
+
+**Tasks**
+
+1. Add the key `show_timer_notification`, boolean, default `true`, stored like the other boolean settings.
+2. Add a typed accessor, an update method and a stream provider, matching the existing pattern.
+3. Add a one-shot read method that works from a plain `AppDatabase` without Riverpod, so the background isolate in T-18 can call it.
+
+**Done when**
+
+- Fresh database returns `true`
+- Updating the value emits on the stream
+- The value survives reopening the database
+- The one-shot read works with a second `AppDatabase` on the same file
+
+---
+
 ## Phase 3: Notification
 
 **Source:** Func spec §18 phase 3, §14  
@@ -377,27 +399,32 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 
 ### T-17 · Timer notification
 
-**Spec:** 01-functional-spec.md §14, FR-TMR-10  
-**Depends on:** T-15
+**Spec:** 01-functional-spec.md §14, FR-TMR-10, FR-SET-9  
+**Depends on:** T-15, T-16b
 
 **Tasks**
 
 1. Channel `study_timer`, low importance, no sound.
-2. RUNNING: ongoing notification with the chronometer on and `when = now - elapsedMs`; title `Studying: Plan > Subject`; actions Pause and Stop.
-3. PAUSED: ongoing, no chronometer, text `Paused` and the elapsed time; actions Resume and Stop.
-4. Update it on every state change from the UI. Remove it on completion or discard.
-5. Tapping opens the Focus Screen when a session is active, otherwise Today.
-6. Request `POST_NOTIFICATIONS` on first launch (Android 13+). If denied the timer still works and Today shows a one-time hint (store a flag).
-7. No foreground service. The Stop action completes the session immediately with `ended_at = now` and no note.
+2. Create one shared function (for example `TimerNotificationService.sync`) that is the only place that posts, updates or cancels the notification. It takes the database or repositories as parameters so T-18 can call it from a background isolate. On every call it: reads `show_timer_notification` from the database (never cached), checks notification permission, then posts, updates or cancels. It cancels when there is no active session, when the setting is off, or when permission is denied.
+3. RUNNING: ongoing notification with the chronometer on and `when = now - elapsedMs`; title `Studying: Plan > Subject`; actions Pause and Stop.
+4. PAUSED: ongoing, no chronometer, text `Paused` and the elapsed time; actions Resume and Stop.
+5. Call `sync` from the UI on every state change. Remove the notification on completion or discard.
+6. Listen to the setting stream in the UI isolate. When it changes, call `sync` immediately: off cancels the notification, on posts it for the active session.
+7. Tapping opens the Focus Screen when a session is active, otherwise Today.
+8. Request `POST_NOTIFICATIONS` on first launch (Android 13+) with `flutter_local_notifications` (no extra package). If denied the timer still works and Today shows a one-time hint (store a flag), but never when `show_timer_notification` is off. Expose a provider with the current permission state, re-checked on `AppLifecycleState.resumed`, for the Settings switch in T-34.
+9. No foreground service. The Stop action completes the session immediately with `ended_at = now` and no note.
 
 **Done when**
 
 - Notification mirrors the timer state
 - Denying the permission does not affect tracking
+- With the setting off nothing is posted and an existing notification is removed
+- Turning the setting on mid-session posts the current state
+- Unit tests with a fake notification plugin cover off, on and mid-session toggling
 
 ### T-18 · Notification actions in a background isolate
 
-**Spec:** 01-functional-spec.md §14 (background isolate)  
+**Spec:** 01-functional-spec.md §14 (background isolate), FR-SET-9  
 **Depends on:** T-17
 
 **Tasks**
@@ -406,11 +433,13 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 2. The handler opens its own `AppDatabase` on the same database file (WAL), calls the same `TimerRepository` methods, updates the notification and closes the connection.
 3. When the UI isolate is alive, make it notice the change (re-read on resume or invalidate providers) because Drift streams do not cross isolates by themselves.
 4. This is the riskiest ticket of the project. Budget extra time and test on a real device.
+5. The handler must call the same `sync` function from T-17, which reads `show_timer_notification` from the handler's own database connection. Do not cache the setting in the isolate.
 
 **Done when**
 
 - App swiped away, tap Pause in the notification, open the app: it shows Paused with the correct time
 - Tap Stop with the app killed: the session is completed and later shows in the Log
+- With the setting off, a background action never posts a notification
 
 ---
 
@@ -679,13 +708,14 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 
 ### T-34 · Settings screen
 
-**Spec:** 02-theme-and-ui.md §5.11; 01-functional-spec.md FR-SET-1 to 5, 7, 8, FR-DSH-9, 10  
-**Depends on:** T-06, T-32
+**Spec:** 02-theme-and-ui.md §5.11; 01-functional-spec.md FR-SET-1 to 5, 7 to 9, FR-DSH-9, 10  
+**Depends on:** T-06, T-17, T-32
 
 **Tasks**
 
 1. Day starts at: time picker (default 12:00 AM), hint `Sessions count toward the day they start.`, and a confirmation `This will regroup your existing history.` when changed.
 2. Theme System, Light, Dark applied immediately. Keep screen on during focus.
+2b. Show timer notification switch (default on), directly below Keep screen on. Changing it takes effect immediately (T-17 reacts to the stream). On Android 13+ with notification permission denied, show the stored value but disable the switch, with the hint "Allow notifications for StudyMates in system settings to use this." Use the permission provider from T-17.
 3. Unfinished threshold (S), auto-stop hours (S, off by default), minimum session seconds (S).
 4. Manage Plans and Subjects opens the Library. About shows the app version (`package_info_plus`).
 
@@ -693,6 +723,8 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 
 - Changing the day start regroups Log and Stats immediately
 - Settings survive a restart
+- Turning the switch off removes the notification during a running session and turning it on brings it back
+- With permission denied the switch is disabled with the hint
 
 ### T-35 · CSV export (S)
 
@@ -761,7 +793,7 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 **Tasks**
 
 1. Check that every test listed in §17 exists and passes. Run `flutter analyze` and the whole suite.
-2. Manual device checklist: kill the app mid-session; reboot the phone mid-session; leave it in the background for an hour; change the timezone; change the day start; Android 13 or later notification permission both denied and allowed; swipe the notification away; font scale 1.3; 48dp targets; light and dark; a Bangla subject name; airplane mode.
+2. Manual device checklist: kill the app mid-session; reboot the phone mid-session; leave it in the background for an hour; change the timezone; change the day start; Android 13 or later notification permission both denied and allowed; swipe the notification away; font scale 1.3; 48dp targets; light and dark; a Bangla subject name; airplane mode; toggle Show timer notification off and on during a running session; permission denied shows the disabled switch; grant the permission in system settings, return to the app, the switch is enabled.
 3. Confirm the release manifest has no INTERNET permission (inspect the merged release manifest).
 4. Performance check with a year of seeded data.
 
