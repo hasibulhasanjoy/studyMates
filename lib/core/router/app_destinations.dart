@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 import '../widgets/placeholder_screen.dart';
+import '../../features/timer/presentation/today_screen.dart';
 import 'app_routes.dart';
 
 class AppDestination {
@@ -28,11 +29,7 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.today,
     iconFilled: Symbols.today_rounded,
     showsMiniTimerBar: false,
-    builder: (_) => const PlaceholderScreen(
-      title: 'Today',
-      ownerTicket: 'T-14',
-      showSettingsAction: true,
-    ),
+    builder: (_) => const TodayScreen(),
   ),
   AppDestination(
     label: AppNavLabels.log,

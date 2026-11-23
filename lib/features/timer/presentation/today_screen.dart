@@ -1,137 +1,246 @@
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:material_symbols_icons/material_symbols_icons.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/domain/time/date_only.dart';
+import '../../../../core/theme/text_styles.dart';
+import '../../../../core/theme/tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/settings_action.dart';
+import './timer_providers.dart';
+import '../domain/session.dart';
+import '../domain/subject_selection.dart';
+import '../domain/today_summary.dart';
+import './providers/start_selection_provider.dart';
+import './providers/start_session_controller.dart';
+import './providers/today_providers.dart';
+import 'widgets/active_session_card.dart';
+import 'widgets/start_card.dart';
+import 'subject_picker_sheet.dart';
+import 'widgets/today_sessions_list.dart';
+import 'widgets/today_total_card.dart';
 
-/// [T-14] Placeholder.
+/// The Today tab (home screen).
 ///
-/// Temporary links exercise the reachability chain in the shell.
-/// Subject Picker is a bottom sheet (no route).
-/// The "Unfinished session banner" link goes to Set end time.
-class TodayScreen extends StatelessWidget {
+/// Composes the total card, start/active card, and sessions list. Owns
+/// navigation (Focus Screen, Settings), haptics, snackbar, and lifecycle
+/// handling for study-day rollover.
+class TodayScreen extends ConsumerStatefulWidget {
   const TodayScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Today', style: Theme.of(context).textTheme.headlineSmall),
-        centerTitle: false,
-        actions: const [SettingsAction()],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Placeholder · built in T-14',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Temporary navigation links',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.radio_button_checked, size: 18),
-              label: const Text('Start (go to Focus Screen)'),
-              onPressed: () => context.push(AppRoutes.focus),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: Icon(Symbols.today_rounded, fill: 0, size: 18),
-              label: const Text('Subject chip (open picker sheet)'),
-              onPressed: () => showSubjectPickerSheet(context),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              icon: Icon(Symbols.warning_rounded, fill: 0, size: 18),
-              label: const Text('Unfinished session banner'),
-              onPressed: () =>
-                  context.push(AppRoutes.setEndTimePath(kPlaceholderId)),
-            ),
-          ],
-        ),
-      ),
-    );
+  ConsumerState<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends ConsumerState<TodayScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
   }
-}
 
-/// Opens the Subject Picker bottom sheet.
-void showSubjectPickerSheet(BuildContext context) {
-  // T-13 replaces this with the real picker.
-  showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    builder: (context) => const _SubjectPickerSheetContent(),
-  );
-}
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-class _SubjectPickerSheetContent extends StatelessWidget {
-  const _SubjectPickerSheetContent();
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.invalidate(currentStudyDayWindowProvider);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final radius = Theme.of(context).bottomSheetTheme.shape;
-    final shape = radius is RoundedRectangleBorder
-        ? radius.borderRadius
-        : BorderRadius.circular(28);
+    final theme = Theme.of(context);
+    final window = ref.watch(currentStudyDayWindowProvider);
+    final greeting = ref.watch(greetingProvider);
+    final activeAsync = ref.watch(activeSessionProvider);
+    final summaryAsync = ref.watch(todaySummaryProvider);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: shape,
-      ),
-      child: SafeArea(
+    final dateText = DateFormat('EEE, d MMM')
+        .format(zoneToDateTime(window.date));
+
+    return Scaffold(
+      body: SafeArea(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 32,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.outline,
-                borderRadius: BorderRadius.circular(2),
+            // Header: greeting + date + gear
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kScreenPaddingH,
+                kSpace12,
+                kScreenPaddingH,
+                kSpace8,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          greeting,
+                          style: AppTextStyles.headline.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: kSpace4),
+                        Text(
+                          dateText,
+                          style: AppTextStyles.body.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SettingsAction(),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'Subject Picker (placeholder — T-13)',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Text(
-                'T-13 replaces this with the real picker.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: kScreenPaddingH,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Today total + stacked bar
+                    summaryAsync.when(
+                      data: (TodaySummary summary) => TodayTotalCard(
+                        totalMs: summary.totalMs,
+                        stack: summary.stack,
+                      ),
+                      loading: () =>
+                          TodayTotalCard(totalMs: null, stack: const []),
+                      error: (_, __) =>
+                          TodayTotalCard(totalMs: null, stack: const []),
+                    ),
+                    const SizedBox(height: kSpace16),
+
+                    // Start card or active session card
+                    activeAsync.when(
+                      data: (Session? session) {
+                        if (session == null) {
+                          return const _StartCardWrapper();
+                        }
+                        final elapsed = ref.watch(elapsedProvider);
+                        return ActiveSessionCard(
+                          isRunning: session.status == SessionStatus.running,
+                          elapsed: elapsed,
+                          onOpen: () => context.push(AppRoutes.focus),
+                        );
+                      },
+                      loading: () => const _StartCardWrapper(),
+                      error: (_, __) => const _StartCardWrapper(),
+                    ),
+                    const SizedBox(height: kSpace16),
+
+                    // Sessions list
+                    summaryAsync.when(
+                      data: (TodaySummary summary) => TodaySessionsList(
+                        rows: summary.rows,
+                        zone: ref.watch(zoneRulesProvider),
+                      ),
+                      loading: () => TodaySessionsList(
+                        rows: const [],
+                        zone: ref.watch(zoneRulesProvider),
+                      ),
+                      error: (_, __) => TodaySessionsList(
+                        rows: const [],
+                        zone: ref.watch(zoneRulesProvider),
+                        error: 'Couldn\'t load your sessions.',
+                      ),
+                    ),
+                    const SizedBox(height: kSpace32), // clear bottom nav
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 24),
           ],
         ),
       ),
     );
   }
 }
+
+/// Wraps [StartCard] with the provider reads it needs.
+class _StartCardWrapper extends ConsumerWidget {
+  const _StartCardWrapper();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final target = ref.watch(startTargetProvider);
+    final controller = ref.watch(startSessionControllerProvider);
+
+    if (target == null) {
+      return const SizedBox.shrink();
+    }
+
+    return StartCard(
+      plan: target.plan,
+      subject: target.subject,
+      onTapChip: () => _openPicker(context, ref, target),
+      onStart: () => _startSession(context, ref, controller),
+      isStarting: controller.isInProgress,
+    );
+  }
+
+  Future<void> _openPicker(
+    BuildContext context,
+    WidgetRef ref,
+    StartTarget current,
+  ) async {
+    final selection = await showSubjectPicker(
+      context,
+      current: SubjectSelection(
+        planId: current.plan.id,
+        subjectId: current.subject?.id,
+      ),
+    );
+    if (selection != null && context.mounted) {
+      ref
+          .read(startSelectionProvider.notifier)
+          .select(selection.planId, subjectId: selection.subjectId);
+    }
+  }
+
+  Future<void> _startSession(
+    BuildContext context,
+    WidgetRef ref,
+    StartSessionController controller,
+  ) async {
+    HapticFeedback.lightImpact();
+
+    final result = await controller.start();
+    if (!context.mounted) return;
+
+    switch (result) {
+      case Started():
+        context.push(AppRoutes.focus);
+      case Rejected(code: 'E_ACTIVE_EXISTS', message: final message):
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      case Rejected():
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Couldn't start the session. Try again."),
+          ),
+        );
+    }
+  }
+}
+
+/// Converts a [DateOnly] to a [DateTime] for display.
+DateTime zoneToDateTime(DateOnly date) =>
+    DateTime(date.year, date.month, date.day);
