@@ -28,7 +28,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - [x] T-13 Subject Picker sheet
 - [x] T-14 Today screen
 - [x] T-15 Focus Screen and Stop Summary
-- [ ] T-16 Mini timer bar
+- [x] T-16 Mini timer bar
 
 ## Phase 3: Notification
 
@@ -118,4 +118,10 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 - **T-15:** `timer_providers_ticker_test.dart` fake `TimerRepository.stop()` signature updated to match the new `stop({stopAtMs?, stopAt?, note?, selection?})` interface. `stop_summary_sheet_test.dart` removed unused `segment.dart` import.
 
 - **T-15:** `router_plan_routes_test.dart` added Focus route test (renders `FocusScreen` via `MaterialApp.router` + `GoRouter`, with all providers overridden).
+
+- **T-16:** No new provider was needed for the label: `activeSessionLabelProvider` was added in `lib/features/timer/presentation/providers/active_session_label_provider.dart` as the single derived provider combining `activeSessionProvider` with the live plan/subject streams, so renames update the bar immediately.
+- **T-16:** The `showsMiniTimerBar` flag already existed on `AppDestination` (Log/Stats true, Today false); `AppShell` already conditionally rendered `MiniTimerBarSlot`. T-16 replaced the slot stub (`lib/core/widgets/mini_timer_bar_slot.dart`) with the real `MiniTimerBar` and focused route is a root-navigator route (`AppRoutes.focus` uses `parentNavigatorKey: rootNavigatorKey`), so the bar never appears on Today or Focus.
+- **T-16:** `elapsedProvider` is autoDispose and frozen while PAUSED; no new ticker or counter was added. Loading/error states render nothing (no flicker).
+- **T-16:** Files: `lib/features/timer/presentation/widgets/mini_timer_bar_view.dart` (pure presentational), `lib/features/timer/presentation/widgets/mini_timer_bar.dart` (thin ConsumerWidget), `lib/features/timer/presentation/providers/active_session_label_provider.dart`, `lib/core/widgets/mini_timer_bar_slot.dart` (wiring). Tests under `test/features/timer/presentation/` and `test/core/widgets/`.
+- **T-16:** `FontFeature.tabularFigures()` asserted on the time text; `ExcludeSemantics` wraps the card contents so the whole bar is one `Semantics(button: true)` and the ticking digits are never a live region.
 
