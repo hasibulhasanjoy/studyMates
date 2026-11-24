@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 import '../widgets/placeholder_screen.dart';
+import '../../features/logs/presentation/log_screen.dart';
 import '../../features/timer/presentation/today_screen.dart';
 import 'app_routes.dart';
 
@@ -37,11 +38,7 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.list_alt,
     iconFilled: Symbols.list_alt_rounded,
     showsMiniTimerBar: true,
-    builder: (_) => const PlaceholderScreen(
-      title: 'Log',
-      ownerTicket: 'T-19',
-      showSettingsAction: true,
-    ),
+    builder: (_) => const LogScreen(),
   ),
   AppDestination(
     label: AppNavLabels.stats,

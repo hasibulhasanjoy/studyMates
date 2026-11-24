@@ -144,6 +144,34 @@ const double kPrimaryButtonMinHeight = 64;
 const int kPrimaryButtonShadowAlpha = 40;
 
 // ---------------------------------------------------------------------------
+// Log screen
+// ---------------------------------------------------------------------------
+
+/// Minimum height of one Log session row, so a row is a comfortable target.
+const double kLogRowMinHeight = 64;
+
+/// Diameter of the subject color dot on a Log row.
+const double kLogDotSize = 12;
+
+/// Distance between a Log row card and its neighbors.
+const double kLogRowGap = kSpace8;
+
+/// Bottom padding of the Log list so the FAB never covers the last row.
+const double kLogListBottomPadding = 96;
+
+/// Remaining scroll extent below which the next page is requested.
+const double kLogLoadMoreThreshold = 400;
+
+/// Vertical padding inside a status badge.
+const double kBadgePaddingV = 2;
+
+/// Horizontal padding inside a status badge.
+const double kBadgePaddingH = kSpace8;
+
+/// Alpha (0-255) of the soft background behind a warning status badge.
+const int kWarningBadgeBackgroundAlpha = 28;
+
+// ---------------------------------------------------------------------------
 // Motion
 // ---------------------------------------------------------------------------
 
