@@ -41,5 +41,3 @@ abstract final class AppNavLabels {
   static const String stats = 'Stats';
   static const String settings = 'Settings';
 }
-
-const String kPlaceholderId = 'placeholder';

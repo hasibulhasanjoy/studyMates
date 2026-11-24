@@ -33,17 +33,9 @@ final class ActiveSessionView {
   /// Chronological, unmodifiable list of segments.
   final List<Segment> segments;
 
-  /// True when this view actually carries a session (false for the sentinel).
+  /// True when this view actually carries a session.
   final bool hasSession;
 
   bool get isRunning => status == SessionStatus.running;
   bool get isPaused => status == SessionStatus.paused;
 }
-
-/// Sentinel for "no active session".
-final ActiveSessionView noActiveSession = ActiveSessionView(
-  status: SessionStatus.completed,
-  planName: '',
-  segments: const [],
-  hasSession: false,
-);

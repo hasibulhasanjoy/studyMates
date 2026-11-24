@@ -42,11 +42,3 @@ StopSummaryData buildStopSummary({
     stopAtMs: stopAtMs,
   );
 }
-
-Duration pausedSoFar(List<Segment> segments, int nowMs) {
-  if (segments.isEmpty) return Duration.zero;
-  final spanMs = nowMs - segments.first.startAt;
-  final activeMs = sessionDuration(segments, nowMs).inMilliseconds;
-  final pausedMs = spanMs - activeMs;
-  return Duration(milliseconds: pausedMs > 0 ? pausedMs : 0);
-}

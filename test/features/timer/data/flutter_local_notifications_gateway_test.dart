@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:studymates/features/timer/domain/notification_constants.dart';
 import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
-import 'package:studymates/features/timer/data/android_notification_mapper.dart';
+import 'package:studymates/features/timer/data/flutter_local_notifications_gateway.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show Importance, Priority;
 

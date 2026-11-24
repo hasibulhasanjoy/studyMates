@@ -5,7 +5,14 @@ import 'package:studymates/features/timer/domain/stop_summary.dart';
 int at(int hour, int minute, [int second = 0]) =>
     DateTime.utc(2026, 11, 10, hour, minute, second).millisecondsSinceEpoch;
 
-Segment segment(int startHour, int startMinute, int? endHour, int? endMinute, [int startSecond = 0, int endSecond = 0]) => Segment(
+Segment segment(
+  int startHour,
+  int startMinute,
+  int? endHour,
+  int? endMinute, [
+  int startSecond = 0,
+  int endSecond = 0,
+]) => Segment(
   id: '$startHour:$startMinute',
   startAt: at(startHour, startMinute, startSecond),
   endAt: endHour == null ? null : at(endHour, endMinute!, endSecond),
@@ -15,7 +22,11 @@ void main() {
   group('buildStopSummary', () {
     test('running with two earlier pauses follows the UI dry run', () {
       final data = buildStopSummary(
-        segments: [segment(8, 0, 8, 40), segment(9, 0, 9, 30), segment(9, 45, null, null)],
+        segments: [
+          segment(8, 0, 8, 40),
+          segment(9, 0, 9, 30),
+          segment(9, 45, null, null),
+        ],
         stopAtMs: at(10, 15),
         minSessionSeconds: 60,
       );
@@ -72,13 +83,6 @@ void main() {
         minSessionSeconds: 20,
       );
       expect(data.isShort, isFalse);
-    });
-
-    test('pausedSoFar counts the pause in progress', () {
-      expect(
-        pausedSoFar([segment(8, 0, 8, 40)], at(9, 0)),
-        const Duration(minutes: 20),
-      );
     });
   });
 }
