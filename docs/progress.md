@@ -33,7 +33,7 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 
 ## Phase 3: Notification
 
-- [ ] T-17 Timer notification
+- [x] T-17 Timer notification
 - [ ] T-18 Notification actions in a background isolate
 
 ## Phase 4: Logs and editing

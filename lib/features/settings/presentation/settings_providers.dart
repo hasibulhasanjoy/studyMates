@@ -4,6 +4,7 @@ import '../../../core/db/app_database.dart';
 import '../data/settings_repository_impl.dart';
 import '../domain/app_settings.dart';
 import '../domain/app_theme_mode.dart';
+import '../domain/setting_keys.dart';
 import '../domain/settings_repository.dart';
 
 /// Builds a [SettingsRepositoryImpl] from the app database.
@@ -124,6 +125,19 @@ final keepScreenOnProvider = Provider<bool>((ref) {
 final showTimerNotificationProvider = StreamProvider<bool>((ref) {
   final repo = ref.watch(settingsRepositoryProvider);
   return repo.watchShowTimerNotification();
+});
+
+/// Whether the Android 13+ POST_NOTIFICATIONS runtime permission has been
+/// asked once (internal flag, not user-facing; assumption 11).
+final notificationPermissionAskedProvider = StreamProvider<bool>((ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchGenericBool(SettingKeys.notificationPermissionAsked);
+});
+
+/// Whether the one-time hint card on Today has been dismissed (assumption 12).
+final notificationHintDismissedProvider = StreamProvider<bool>((ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchGenericBool(SettingKeys.notificationHintDismissed);
 });
 
 /// Whether onboarding is done (completed or skipped).

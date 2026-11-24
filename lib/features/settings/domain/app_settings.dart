@@ -19,6 +19,8 @@ final class AppSettings {
     required this.keepScreenOn,
     required this.onboardingDone,
     this.showTimerNotification = true,
+    this.notificationPermissionAsked = false,
+    this.notificationHintDismissed = false,
   });
 
   /// Every key at its default, as returned for a fresh database.
@@ -87,6 +89,14 @@ final class AppSettings {
         rows[SettingKeys.showTimerNotification],
         SettingDefaults.showTimerNotification,
       ),
+      notificationPermissionAsked: _readBool(
+        rows[SettingKeys.notificationPermissionAsked],
+        SettingDefaults.notificationPermissionAsked,
+      ),
+      notificationHintDismissed: _readBool(
+        rows[SettingKeys.notificationHintDismissed],
+        SettingDefaults.notificationHintDismissed,
+      ),
     );
   }
 
@@ -120,6 +130,13 @@ final class AppSettings {
   /// Whether to show the persistent timer notification.
   final bool showTimerNotification;
 
+  /// Whether the Android 13+ POST_NOTIFICATIONS runtime permission has been
+  /// asked once (internal flag, not user-facing; assumption 11).
+  final bool notificationPermissionAsked;
+
+  /// Whether the one-time hint card on Today has been dismissed (assumption 12).
+  final bool notificationHintDismissed;
+
   AppSettings copyWith({
     int? dayStartMinutes,
     int? unfinishedThresholdHours,
@@ -131,6 +148,8 @@ final class AppSettings {
     bool? keepScreenOn,
     bool? onboardingDone,
     bool? showTimerNotification,
+    bool? notificationPermissionAsked,
+    bool? notificationHintDismissed,
   }) {
     return AppSettings(
       dayStartMinutes: dayStartMinutes ?? this.dayStartMinutes,
@@ -149,6 +168,10 @@ final class AppSettings {
       onboardingDone: onboardingDone ?? this.onboardingDone,
       showTimerNotification:
           showTimerNotification ?? this.showTimerNotification,
+      notificationPermissionAsked:
+          notificationPermissionAsked ?? this.notificationPermissionAsked,
+      notificationHintDismissed:
+          notificationHintDismissed ?? this.notificationHintDismissed,
     );
   }
 
@@ -192,7 +215,9 @@ final class AppSettings {
       themeMode == other.themeMode &&
       keepScreenOn == other.keepScreenOn &&
       onboardingDone == other.onboardingDone &&
-      showTimerNotification == other.showTimerNotification;
+      showTimerNotification == other.showTimerNotification &&
+      notificationPermissionAsked == other.notificationPermissionAsked &&
+      notificationHintDismissed == other.notificationHintDismissed;
 
   @override
   int get hashCode => Object.hash(
@@ -206,6 +231,8 @@ final class AppSettings {
     keepScreenOn,
     onboardingDone,
     showTimerNotification,
+    notificationPermissionAsked,
+    notificationHintDismissed,
   );
 
   @override
@@ -219,5 +246,8 @@ final class AppSettings {
       'lastSubjectId: $lastSubjectId, '
       'themeMode: $themeMode, '
       'keepScreenOn: $keepScreenOn, '
-      'onboardingDone: $onboardingDone)';
+      'onboardingDone: $onboardingDone, '
+      'showTimerNotification: $showTimerNotification, '
+      'notificationPermissionAsked: $notificationPermissionAsked, '
+      'notificationHintDismissed: $notificationHintDismissed)';
 }

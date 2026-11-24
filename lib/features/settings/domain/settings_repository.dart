@@ -1,5 +1,6 @@
 import 'app_settings.dart';
 import 'app_theme_mode.dart';
+import 'package:studymates/core/db/app_database.dart';
 
 /// Typed, validated access to the settings table.
 ///
@@ -53,6 +54,31 @@ abstract interface class SettingsRepository {
 
   /// Watches whether to show the persistent timer notification.
   Stream<bool> watchShowTimerNotification();
+
+  /// Generic watcher for a boolean setting key (used by the internal flags
+  /// `notification_permission_asked` and `notification_hint_dismissed`).
+  Stream<bool> watchGenericBool(String key);
+
+  /// Whether the Android 13+ POST_NOTIFICATIONS runtime permission has been
+  /// asked once (internal flag, not user-facing; assumption 11).
+  Future<bool> getNotificationPermissionAsked();
+
+  /// Sets whether the permission request has been made once.
+  Future<void> setNotificationPermissionAsked(bool value);
+
+  /// Whether the one-time hint card on Today has been dismissed (assumption 12).
+  Future<bool> getNotificationHintDismissed();
+
+  /// Sets whether the hint card has been dismissed.
+  Future<void> setNotificationHintDismissed(bool value);
+
+  /// One-shot read of `notification_permission_asked` from a plain
+  /// [AppDatabase] (no Riverpod), so the background isolate (T-18) can use it.
+  Future<bool> readNotificationPermissionAskedOnce(AppDatabase db);
+
+  /// One-shot read of `notification_hint_dismissed` from a plain
+  /// [AppDatabase] (no Riverpod), so the background isolate (T-18) can use it.
+  Future<bool> readNotificationHintDismissedOnce(AppDatabase db);
 
   /// Writes `last_plan_id` and `last_subject_id` together in one
   /// transaction; a null [subjectId] deletes the `last_subject_id` row.

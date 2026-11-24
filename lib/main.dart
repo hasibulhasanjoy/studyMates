@@ -6,6 +6,7 @@ import 'core/lifecycle/app_lifecycle_provider.dart';
 import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
 import 'features/timer/presentation/timer_providers.dart';
+import 'features/timer/presentation/providers/timer_notification_coordinator.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,6 +33,12 @@ class StudyMatesApp extends ConsumerWidget {
     // rebuilds the whole app; screens read these where they actually need them.
     ref.listen(appLifecycleProvider, (_, __) {});
     ref.listen(activeSessionProvider, (_, __) {});
+
+    // T-17: keep the persistent timer notification in sync with the active
+    // session, the setting and the permission state. Lives for the whole app
+    // (not autoDispose) so a state change while the app is in the background
+    // still triggers a sync.
+    ref.listen(timerNotificationCoordinatorProvider, (_, __) {});
 
     return MaterialApp.router(
       title: 'StudyMates',

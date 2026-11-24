@@ -46,6 +46,13 @@ final class SettingKeys {
 
   /// Whether to show the persistent timer notification.
   static const String showTimerNotification = 'show_timer_notification';
+
+  /// Whether the Android 13+ POST_NOTIFICATIONS runtime permission has been
+  /// asked once (internal flag, not user-facing; assumption 11).
+  static const String notificationPermissionAsked = 'notification_permission_asked';
+
+  /// Whether the one-time hint card on Today has been dismissed (assumption 12).
+  static const String notificationHintDismissed = 'notification_hint_dismissed';
 }
 
 /// Defaults returned for a missing row (functional spec §7.1, UI spec §5.11).
@@ -65,6 +72,8 @@ final class SettingDefaults {
   static const bool keepScreenOn = true;
   static const bool onboardingDone = false;
   static const bool showTimerNotification = true;
+  static const bool notificationPermissionAsked = false;
+  static const bool notificationHintDismissed = false;
 }
 
 /// Validation bounds for the numeric settings.

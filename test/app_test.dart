@@ -9,7 +9,15 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/time/clock.dart';
 import 'package:studymates/features/settings/data/settings_repository_impl.dart';
 import 'package:studymates/features/timer/data/drift_timer_repository.dart';
+import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
 import 'package:studymates/main.dart';
+
+import 'helpers/fake_clock.dart';
+import 'utils/fake_notification_gateway.dart';
+
+/// Fixed instant used to freeze the clock in this boot smoke test.
+final int bootNowMs = DateTime.utc(2026, 11, 12, 8).millisecondsSinceEpoch;
 
 Future<String> defaultPlanId(AppDatabase db) async {
   final row = await (db.select(
@@ -18,10 +26,21 @@ Future<String> defaultPlanId(AppDatabase db) async {
   return row.id;
 }
 
-Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
+Future<void> pumpApp(WidgetTester tester, AppDatabase db, Clock clock) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        // Freeze the clock. A RUNNING session drives the 1-second ticker
+        // (`tickProvider`); with a live clock `elapsedProvider` changes every
+        // second, so `pumpAndSettle` would never settle. A fixed clock makes
+        // each tick emit the same elapsed value and the frame loop terminates.
+        clockProvider.overrideWithValue(clock),
+        // Never touch the real notification plugin in a widget test.
+        notificationGatewayProvider.overrideWithValue(
+          FakeNotificationGateway(),
+        ),
+      ],
       child: const StudyMatesApp(),
     ),
   );
@@ -50,40 +69,43 @@ void main() {
     WidgetTester tester,
   ) async {
     final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(() async {
-      await db.close();
-    });
+    final clock = FakeClock(bootNowMs);
 
-    await pumpApp(tester, db);
+    await pumpApp(tester, db, clock.call);
 
     expect(find.textContaining('Today'), findsWidgets);
     expectNoDialogOrBanner();
 
     await unmountApp(tester);
+    // Close inside the body: after a RUNNING session is seeded, closing the
+    // database in `addTearDown` never completes under the widget-test fake
+    // clock (drift's close needs the event loop to run), which hangs the test.
+    await db.close();
   });
 
   testWidgets(
     'boots with a seeded RUNNING session and shows no dialog or banner',
     (WidgetTester tester) async {
       final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(() async {
-        await db.close();
-      });
+      final clock = FakeClock(bootNowMs);
 
       final planId = await defaultPlanId(db);
       final repo = DriftTimerRepository(
         db,
         SettingsRepositoryImpl(db),
-        systemClock,
+        clock.call,
       );
       await repo.start(planId: planId);
 
-      await pumpApp(tester, db);
+      await pumpApp(tester, db, clock.call);
 
       expect(find.textContaining('Today'), findsWidgets);
       expectNoDialogOrBanner();
 
       await unmountApp(tester);
+      // See the first test: a seeded RUNNING session makes a teardown-time
+      // close hang, so close after unmounting inside the body instead.
+      await db.close();
     },
   );
 }

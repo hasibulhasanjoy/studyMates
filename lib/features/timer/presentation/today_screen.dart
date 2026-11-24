@@ -19,6 +19,7 @@ import './providers/start_selection_provider.dart';
 import './providers/start_session_controller.dart';
 import './providers/today_providers.dart';
 import 'widgets/active_session_card.dart';
+import 'widgets/notification_permission_hint.dart';
 import 'widgets/start_card.dart';
 import 'subject_picker_sheet.dart';
 import 'widgets/today_sessions_list.dart';
@@ -126,6 +127,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       error: (_, __) =>
                           TodayTotalCard(totalMs: null, stack: const []),
                     ),
+                    const SizedBox(height: kSpace16),
+
+                    // One-time notification permission hint (assumption 12).
+                    const NotificationPermissionHint(),
                     const SizedBox(height: kSpace16),
 
                     // Start card or active session card

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' show Value;
 
 import '../../../core/db/app_database.dart';
+import 'notification_flag_reader.dart' as flag_reader;
 import 'timer_notification_setting_reader.dart';
 import '../domain/app_settings.dart';
 import '../domain/app_theme_mode.dart';
@@ -148,6 +149,48 @@ class SettingsRepositoryImpl implements SettingsRepository {
           if (raw == 'false') return false;
           return SettingDefaults.showTimerNotification;
         });
+  }
+
+  @override
+  Future<bool> getNotificationPermissionAsked() {
+    return flag_reader.readNotificationPermissionAskedOnce(_db);
+  }
+
+  @override
+  Future<void> setNotificationPermissionAsked(bool value) {
+    return _write(SettingKeys.notificationPermissionAsked, '$value');
+  }
+
+  @override
+  Future<bool> getNotificationHintDismissed() {
+    return flag_reader.readNotificationHintDismissedOnce(_db);
+  }
+
+  @override
+  Future<void> setNotificationHintDismissed(bool value) {
+    return _write(SettingKeys.notificationHintDismissed, '$value');
+  }
+
+  @override
+  Future<bool> readNotificationPermissionAskedOnce(AppDatabase db) {
+    return flag_reader.readNotificationPermissionAskedOnce(db);
+  }
+
+  @override
+  Future<bool> readNotificationHintDismissedOnce(AppDatabase db) {
+    return flag_reader.readNotificationHintDismissedOnce(db);
+  }
+
+  @override
+  Stream<bool> watchGenericBool(String key) {
+    return (_db.select(
+      _db.settings,
+    )..where((row) => row.key.equals(key))).watchSingleOrNull().map((row) {
+      final raw = row?.value;
+      if (raw == 'true') return true;
+      if (raw == 'false') return false;
+      return false;
+    });
   }
 
   @override
