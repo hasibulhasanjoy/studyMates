@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
+import 'package:studymates/core/db/database_location.dart';
 
 void main() {
   test('file database has WAL mode and busy_timeout of 5000', () async {

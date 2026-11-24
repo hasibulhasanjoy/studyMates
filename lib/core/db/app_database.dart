@@ -1,9 +1,9 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../id/new_id.dart';
 import 'converters.dart'; // needed so the generated .g.dart can see the enums
+import 'database_location.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -16,37 +16,6 @@ const int defaultPlanColorArgb = 0xFF5B5BD6;
 
 /// Name of the seeded default plan.
 const String defaultPlanName = 'General';
-
-/// File name (without extension) of the app database; T-18 reuses this.
-const String appDatabaseName = 'studymates';
-
-/// Runs connection-level setup on the raw sqlite3 database before drift is
-/// fully ready.
-///
-/// The parameter is the raw `package:sqlite3` database object
-/// (`Database`/`CommonDatabase`); it is typed `dynamic` because sqlite3 is
-/// only a transitive dependency (drift/drift_flutter use it internally) and a
-/// direct import would violate `depend_on_referenced_packages`.
-///
-/// - WAL keeps writes durable and cheap for the offline-first app (§16).
-/// - `busy_timeout` makes the future background isolate (T-18) wait instead
-///   of failing with SQLITE_BUSY when the two connections collide.
-void configureConnection(dynamic db) {
-  db.execute('PRAGMA journal_mode = WAL');
-  db.execute('PRAGMA busy_timeout = 5000');
-}
-
-/// Opens the real app connection: a file database in the app documents
-/// directory, with WAL and busy timeout configured.
-///
-/// Does not enable `shareAcrossIsolates`; T-18 decides how the second
-/// connection is made.
-QueryExecutor openAppConnection() {
-  return driftDatabase(
-    name: appDatabaseName,
-    native: const DriftNativeOptions(setup: configureConnection),
-  );
-}
 
 /// The single app database instance provided to the widget tree via
 /// [appDatabaseProvider].
@@ -78,9 +47,12 @@ class AppDatabase extends _$AppDatabase {
       // Nothing to do at schema version 1.
     },
     beforeOpen: (details) async {
-      // Foreign keys must be enabled per connection; this runs for every
-      // executor (app, in-memory tests) outside a transaction.
-      await customStatement('PRAGMA foreign_keys = ON');
+      // Apply the shared connection pragmas to every executor, including
+      // in-memory test databases that do not go through
+      // `configureConnection`. This runs outside a transaction.
+      for (final String pragma in connectionPragmas) {
+        await customStatement(pragma);
+      }
     },
   );
 

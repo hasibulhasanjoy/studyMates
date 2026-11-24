@@ -1,9 +1,9 @@
 /// Real [NotificationGateway] backed by `flutter_local_notifications`.
 ///
-/// This is the ONLY file in the project allowed to import
-/// `flutter_local_notifications` and `device_info_plus`. All decision logic
-/// lives in the domain layer; this file is a thin adapter plus the pure
-/// plan-to-platform details mapping.
+/// Together with the T-18 background entry point, this is the only code allowed
+/// to import `flutter_local_notifications`; `device_info_plus` is imported only
+/// here. All decision logic lives in the domain layer; this file is a thin
+/// adapter plus the pure plan-to-platform details mapping.
 
 library;
 
@@ -17,6 +17,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
         AndroidNotificationCategory,
         AndroidNotificationChannel,
         AndroidNotificationDetails,
+        DidReceiveBackgroundNotificationResponseCallback,
         Importance,
         InitializationSettings,
         NotificationAppLaunchDetails,
@@ -87,8 +88,16 @@ AndroidNotificationAction _toAction(NotificationAction action) {
 
 /// The real adapter. Tests use [FakeNotificationGateway] instead.
 class FlutterLocalNotificationsGateway implements NotificationGateway {
-  FlutterLocalNotificationsGateway()
-    : _plugin = FlutterLocalNotificationsPlugin();
+  FlutterLocalNotificationsGateway({
+    this.onDidReceiveBackgroundNotificationResponse,
+  }) : _plugin = FlutterLocalNotificationsPlugin();
+
+  /// Top-level handler that runs in the background isolate for action taps.
+  ///
+  /// Registered by [initialize]; null in the background isolate itself and in
+  /// tests that do not exercise action callbacks.
+  final DidReceiveBackgroundNotificationResponseCallback?
+  onDidReceiveBackgroundNotificationResponse;
 
   final FlutterLocalNotificationsPlugin _plugin;
   final DeviceInfoPlugin _deviceInfo = DeviceInfoPlugin();
@@ -106,6 +115,8 @@ class FlutterLocalNotificationsGateway implements NotificationGateway {
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         onEvent(_toEvent(response));
       },
+      onDidReceiveBackgroundNotificationResponse:
+          onDidReceiveBackgroundNotificationResponse,
     );
     final channel = AndroidNotificationChannel(
       NotificationConstants.channelId,

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/db/app_database.dart';
+import 'core/db/database_location.dart';
 import 'core/lifecycle/app_lifecycle_provider.dart';
 import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
+import 'features/timer/presentation/timer_external_change_listener.dart';
 import 'features/timer/presentation/timer_providers.dart';
 import 'features/timer/presentation/providers/timer_notification_coordinator.dart';
 
@@ -40,13 +42,15 @@ class StudyMatesApp extends ConsumerWidget {
     // still triggers a sync.
     ref.listen(timerNotificationCoordinatorProvider, (_, __) {});
 
-    return MaterialApp.router(
-      title: 'StudyMates',
-      debugShowCheckedModeBanner: false,
-      theme: lightTheme,
-      darkTheme: darkTheme,
-      themeMode: themeMode,
-      routerConfig: ref.watch(routerProvider),
+    return TimerExternalChangeListener(
+      child: MaterialApp.router(
+        title: 'StudyMates',
+        debugShowCheckedModeBanner: false,
+        theme: lightTheme,
+        darkTheme: darkTheme,
+        themeMode: themeMode,
+        routerConfig: ref.watch(routerProvider),
+      ),
     );
   }
 }

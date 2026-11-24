@@ -34,7 +34,31 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 ## Phase 3: Notification
 
 - [x] T-17 Timer notification
-- [ ] T-18 Notification actions in a background isolate
+- [x] T-18 Notification actions in a background isolate
+
+### T-18 findings (names and paths used)
+
+- Database: `lib/core/db/app_database.dart` currently owns `appDatabaseName = 'studymates'`, `configureConnection` (WAL + `busy_timeout`, no foreign keys) and `openAppConnection()` via `driftDatabase(name: ...)`; `foreign_keys = ON` is applied in `beforeOpen`. T-18 moves all of this into `lib/core/db/database_location.dart`; the same `connectionPragmas` list is applied by the main setup, the background `NativeDatabase(File, setup:)` and `beforeOpen` (covers in-memory test executors).
+- `drift_flutter` 0.3.1 resolves the main file as `getApplicationDocumentsDirectory()/studymates.sqlite`. `openAppConnection()` now also passes `DriftNativeOptions.databasePath` using the new `resolveDatabaseFile()`, so both connections resolve one helper and one name constant.
+- drift 2.35.4: `NativeDatabase(File, setup: ...)`, `GeneratedDatabase.notifyUpdates(Set<TableUpdate>)`, `TableUpdate.onTable(GeneratedTable)`, `UpdateKind`.
+- flutter_local_notifications 23.0.1: `Future<bool?> initialize({settings, onDidReceiveNotificationResponse, onDidReceiveBackgroundNotificationResponse})`; `NotificationResponse.notificationResponseType` and `.actionId`; `NotificationResponseType.selectedNotificationAction`; `AndroidNotificationAction(id, label, showsUserInterface:, cancelNotification:)` (already false in T-17). The `ActionBroadcastReceiver` is already in `android/app/src/main/AndroidManifest.xml` and no ProGuard rules are needed for v19+ (the plugin README says GSON provides them); `res/raw/keep.xml` keeps `ic_stat_timer`.
+- Cross-isolate signal: `IsolateNameServer` from `dart:ui` (port name `studymates_timer_changed`). Drift streams do not cross isolates, hence `notifyUpdates({sessions, session_segments})` on resume or signal.
+- Entry point/bootstrap: `lib/features/timer/data/timer_notification_background.dart` (`notificationTapBackground`, `handleBackgroundNotificationAction`, `BackgroundDeps`); testable orchestration in `notification_action_runner.dart`; UI-side registration in `lib/features/timer/presentation/timer_external_change_listener.dart`.
+- Known gap (D1): Stop from the notification completes immediately with `ended_at = tap instant`, no note, and does not apply the FR-TMR-7 minimum-session rule or the discard choice.
+
+**Verification (T-18)**: `flutter analyze` clean; full `flutter test` suite 861 tests passing (90 s per-test timeout). New test files: `database_location_test.dart` (3), `timer_ui_signal_test.dart` (6), `notification_action_runner_test.dart` (12), `timer_notification_background_test.dart` (8), `notification_background_wiring_test.dart` (2), `android_manifest_test.dart` (3), `timer_external_change_listener_test.dart` (4), `background_action_integration_test.dart` (6). `focus_screen_test.dart` added 1 (14 total). Existing `connection_test.dart`, T-17 notification tests, and `widget_test.dart` still pass.
+
+**Assumptions beyond D1-D12 (T-18):**
+
+- If plugin initialization fails in the background, the action is aborted and logged; no data is changed. D9 only says the handler must not throw.
+- The background handler ignores every response except `selectedNotificationAction` with a known pause/resume/stop action id, including a plain notification tap (D11).
+- A missing database file is logged and ignored; the handler never creates a new database.
+- The UI signal is best effort. A missed signal is recovered by the `resumed` refresh; registration failures are swallowed so app startup is never blocked.
+- The UI refresh notifies only `sessions` and `session_segments`; other Drift streams that read these tables are refreshed by Drift's normal table dependency tracking.
+- Two actions racing against each other are serialized by SQLite/WAL and `busy_timeout`; a losing invalid transition is logged and ignored, and both attempts still run `sync` and the UI signal.
+- The background handler uses the real wall-clock tap instant captured before opening the database; it does not read a cached `show_timer_notification` value (D4, D10).
+
+Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 checks, including release-mode callback and process-death cases).
 
 ## Phase 4: Logs and editing
 

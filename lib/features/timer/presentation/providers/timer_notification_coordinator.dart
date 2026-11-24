@@ -118,8 +118,6 @@ final timerNotificationCoordinatorProvider = Provider<void>((ref) {
       // A missing notification plugin must not break the app.
     }
 
-    // TODO(T-18): register the top-level background action handler here.
-
     try {
       final NotificationEvent? launchEvent = await gateway.getLaunchEvent();
       if (launchEvent != null) {

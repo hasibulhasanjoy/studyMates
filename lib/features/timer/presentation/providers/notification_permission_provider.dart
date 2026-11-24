@@ -18,6 +18,7 @@ import 'package:studymates/features/settings/data/notification_flag_reader.dart'
 import 'package:studymates/features/settings/data/settings_repository_impl.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/flutter_local_notifications_gateway.dart';
+import 'package:studymates/features/timer/data/timer_notification_background.dart';
 import 'package:studymates/features/timer/domain/notification_gateway.dart';
 
 /// Builds a [NotificationGateway] from the app database.
@@ -25,7 +26,9 @@ import 'package:studymates/features/timer/domain/notification_gateway.dart';
 /// The real implementation lives in `data/flutter_local_notifications_gateway.dart`;
 /// tests override [notificationGatewayProvider] with a fake.
 NotificationGateway buildNotificationGateway() {
-  return FlutterLocalNotificationsGateway();
+  return FlutterLocalNotificationsGateway(
+    onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+  );
 }
 
 /// The gateway provider. Override in tests with a fake.

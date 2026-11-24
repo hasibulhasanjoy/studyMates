@@ -108,6 +108,7 @@ Widget _focusScreen({
   required Duration paused,
   required bool keepScreenOn,
   required StopSummaryData summaryData,
+  Stream<Session?>? activeSessionStream,
   required _FakeHaptics haptics,
   required _FakeWakelock wakelock,
   required _MockTimerRepository repo,
@@ -118,7 +119,10 @@ Widget _focusScreen({
       clockProvider.overrideWithValue(
         () => _t0800 + const Duration(hours: 1, minutes: 40).inMilliseconds,
       ),
-      activeSessionProvider.overrideWithValue(AsyncData<Session?>(session)),
+      if (activeSessionStream != null)
+        activeSessionProvider.overrideWith((ref) => activeSessionStream)
+      else
+        activeSessionProvider.overrideWithValue(AsyncData<Session?>(session)),
       elapsedProvider.overrideWithValue(elapsed),
       pausedTotalProvider.overrideWithValue(paused),
       keepScreenOnProvider.overrideWithValue(keepScreenOn),
@@ -358,6 +362,40 @@ void main() {
       verifyNever(() => repo.discard());
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'an active session ending while Focus is open redirects to Today',
+      (tester) async {
+        final controller = StreamController<Session?>();
+        addTearDown(controller.close);
+        controller.add(_session());
+
+        await tester.pumpWidget(
+          _focusScreen(
+            session: _session(),
+            activeSessionStream: controller.stream,
+            elapsed: Duration.zero,
+            paused: Duration.zero,
+            keepScreenOn: true,
+            summaryData: _summaryData,
+            haptics: haptics,
+            wakelock: wakelock,
+            repo: repo,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Pause'), findsOneWidget);
+
+        // The background Stop completed the session in another isolate; the
+        // listener refreshes Drift and this stream emits null.
+        controller.add(null);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Today'), findsOneWidget);
+        expect(find.text('Pause'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('no active session redirects to Today without breaking', (
       tester,
