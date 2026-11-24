@@ -29,4 +29,12 @@ abstract interface class LogRepository {
   /// Fetches `limit + 1` rows so the page can report [LogPage.hasMore]
   /// without a count query (decision D11).
   Stream<LogPage> watchLogPage({required int limit});
+
+  /// Reads one session by id with its segments, plan and subject.
+  ///
+  /// Unlike the edit repository's snapshot, this also returns ACTIVE
+  /// (RUNNING/PAUSED) sessions, because the Session Detail screen must show
+  /// them read-only (ticket T-21, decision D2). Returns null when [sessionId]
+  /// does not exist.
+  Future<LogSessionItem?> getSession(String sessionId);
 }

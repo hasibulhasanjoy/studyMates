@@ -172,6 +172,25 @@ const double kBadgePaddingH = kSpace8;
 const int kWarningBadgeBackgroundAlpha = 28;
 
 // ---------------------------------------------------------------------------
+// Session detail (T-21)
+// ---------------------------------------------------------------------------
+
+/// Minimum height of one editable segment row, so the row is a touch target.
+const double kSegmentRowMinHeight = 56;
+
+/// Size of the leading warning icon in the missing-end banner.
+const double kSessionBannerIconSize = 24;
+
+/// Alpha (0-255) of the tinted background of the missing-end banner.
+const int kSessionBannerBackgroundAlpha = 28;
+
+/// Minimum height of the inline "Remove pause" action.
+const double kSessionInlineActionMinHeight = kMinTouchTarget;
+
+/// Vertical gap between fields inside the segment edit sheet.
+const double kSessionSheetFieldGap = kSpace16;
+
+// ---------------------------------------------------------------------------
 // Motion
 // ---------------------------------------------------------------------------
 

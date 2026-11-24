@@ -42,6 +42,39 @@ final class DriftSessionEditRepository implements SessionEditRepository {
   }
 
   @override
+  Future<OccupiedRange?> findOverlappingSession({
+    required String sessionId,
+    required int startMs,
+    required int endMs,
+    required int nowMs,
+  }) async {
+    final List<SessionRow> rows =
+        await (_db.select(_db.sessions)
+              ..where(
+                (Sessions t) =>
+                    t.id.equals(sessionId).not() &
+                    t.startedAt.isSmallerThanValue(endMs),
+              )
+              ..orderBy([
+                (Sessions t) => OrderingTerm.asc(t.startedAt),
+                (Sessions t) => OrderingTerm.asc(t.id),
+              ]))
+            .get();
+
+    for (final SessionRow row in rows) {
+      final int otherEnd = row.endedAt ?? nowMs;
+      if (startMs < otherEnd) {
+        return OccupiedRange(
+          sessionId: row.id,
+          startedAt: row.startedAt,
+          endedAt: row.endedAt,
+        );
+      }
+    }
+    return null;
+  }
+
+  @override
   Future<EditOutcome> saveEditedSession(SessionEditInput input) {
     final int now = _nowMs();
     return _db.transaction(() => _saveInTransaction(input, now));

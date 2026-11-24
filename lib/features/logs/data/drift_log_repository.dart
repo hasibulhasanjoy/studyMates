@@ -77,6 +77,36 @@ final class DriftLogRepository implements LogRepository {
     return controller.stream;
   }
 
+  @override
+  Future<LogSessionItem?> getSession(String sessionId) async {
+    final TypedResult? row =
+        await (_db.select(_db.sessions).join([
+                  innerJoin(
+                    _db.plans,
+                    _db.plans.id.equalsExp(_db.sessions.planId),
+                  ),
+                  leftOuterJoin(
+                    _db.subjects,
+                    _db.subjects.id.equalsExp(_db.sessions.subjectId),
+                  ),
+                ])
+                ..where(_db.sessions.id.equals(sessionId))
+                ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return null;
+
+    final Map<String, List<domain.Segment>> segmentsBySession =
+        await _loadSegments(<String>[sessionId]);
+    return _itemOf(
+      session: _sessionOf(
+        row.readTable(_db.sessions),
+        segmentsBySession[sessionId] ?? const <domain.Segment>[],
+      ),
+      plan: row.readTable(_db.plans),
+      subject: row.readTableOrNull(_db.subjects),
+    );
+  }
+
   /// Reads `limit + 1` sessions (newest first) and all their segments.
   Future<LogPage> _load(int limit) async {
     final List<TypedResult> rows =

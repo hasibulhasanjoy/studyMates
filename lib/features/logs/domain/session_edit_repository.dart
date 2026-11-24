@@ -42,6 +42,20 @@ abstract interface class SessionEditRepository {
   /// completed session, whose segments are all closed.
   Future<SessionSnapshot?> getSnapshot(String sessionId);
 
+  /// Returns the earliest other session whose stored range overlaps
+  /// `[startMs, endMs)`, or null when none does (functional spec I6).
+  ///
+  /// An ACTIVE session occupies `[startedAt, nowMs]`, so its open end counts
+  /// as [nowMs] (T-21 decision D8). [sessionId] is the session being edited
+  /// and is always excluded. Used by the edit screen's asynchronous overlap
+  /// check; the save still performs the authoritative check.
+  Future<OccupiedRange?> findOverlappingSession({
+    required String sessionId,
+    required int startMs,
+    required int endMs,
+    required int nowMs,
+  });
+
   /// Replaces the completed session with [input]'s segments and header.
   ///
   /// Throws `E_NOT_FOUND` for a missing session, plan or subject;

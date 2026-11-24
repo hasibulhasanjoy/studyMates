@@ -34,6 +34,9 @@ final class FakeLogRepository implements LogRepository {
       <StreamController<LogPage>>[];
 
   @override
+  Future<LogSessionItem?> getSession(String sessionId) async => null;
+
+  @override
   Stream<LogPage> watchLogPage({required int limit}) {
     limits.add(limit);
     final StreamController<LogPage> controller = StreamController<LogPage>();

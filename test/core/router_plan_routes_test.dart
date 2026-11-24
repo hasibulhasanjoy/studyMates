@@ -9,12 +9,14 @@ import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/services/haptics_service.dart';
 import 'package:studymates/core/services/wakelock_service.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/features/logs/presentation/session_detail_screen.dart';
 import 'package:studymates/features/plans/data/drift_plan_repository.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
 import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymates/features/timer/domain/validation_error.dart';
 import 'package:studymates/features/timer/presentation/screens/focus_screen.dart';
 import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
 import 'package:studymates/features/timer/presentation/timer_providers.dart';
@@ -136,6 +138,19 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(PlanDetailScreen), findsOneWidget);
       expect(find.byKey(const Key('plan_detail_not_found')), findsOneWidget);
+
+      await _unmount(tester);
+    });
+
+    testWidgets('the Session Detail route builds SessionDetailScreen', (
+      tester,
+    ) async {
+      await _pumpApp(tester, db);
+      _go(tester, AppRoutes.sessionDetailPath('missing-session'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionDetailScreen), findsOneWidget);
+      expect(find.text(ValidationCode.eNotFound.template), findsOneWidget);
 
       await _unmount(tester);
     });

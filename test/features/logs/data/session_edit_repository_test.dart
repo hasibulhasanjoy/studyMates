@@ -312,6 +312,124 @@ void main() {
     });
   });
 
+  group('findOverlappingSession', () {
+    test('returns the earliest overlapping completed session', () async {
+      await seedSession(
+        db,
+        id: 's2',
+        planId: general,
+        startedAt: ms(9, 0),
+        endedAt: ms(10, 30),
+        segments: <(int, int?)>[(ms(9, 0), ms(10, 30))],
+      );
+      await seedSession(
+        db,
+        id: 's3',
+        planId: general,
+        startedAt: ms(9, 20),
+        endedAt: ms(9, 40),
+        segments: <(int, int?)>[(ms(9, 20), ms(9, 40))],
+      );
+
+      final OccupiedRange? conflict = await repo.findOverlappingSession(
+        sessionId: 's1',
+        startMs: ms(9, 30),
+        endMs: ms(10, 0),
+        nowMs: clock.now,
+      );
+
+      expect(conflict, isNotNull);
+      expect(conflict!.sessionId, 's2');
+      expect(conflict.startedAt, ms(9, 0));
+      expect(conflict.endedAt, ms(10, 30));
+    });
+
+    test('an active session occupies [startedAt, now]', () async {
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 30),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 30), null)],
+      );
+
+      final OccupiedRange? conflict = await repo.findOverlappingSession(
+        sessionId: 's1',
+        startMs: ms(11, 45),
+        endMs: ms(12, 30),
+        nowMs: clock.now,
+      );
+
+      expect(conflict?.sessionId, 'r1');
+      expect(conflict?.endedAt, isNull);
+    });
+
+    test('an active session that has not started yet is ignored', () async {
+      await seedSession(
+        db,
+        id: 'future',
+        planId: general,
+        startedAt: ms(13, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(13, 0), null)],
+      );
+      expect(
+        await repo.findOverlappingSession(
+          sessionId: 's1',
+          startMs: ms(11, 30),
+          endMs: ms(12, 0),
+          nowMs: clock.now,
+        ),
+        isNull,
+      );
+    });
+
+    test('touching ranges do not overlap', () async {
+      await seedSession(
+        db,
+        id: 's2',
+        planId: general,
+        startedAt: ms(10, 0),
+        endedAt: ms(11, 0),
+        segments: <(int, int?)>[(ms(10, 0), ms(11, 0))],
+      );
+      expect(
+        await repo.findOverlappingSession(
+          sessionId: 's1',
+          startMs: ms(8, 30),
+          endMs: ms(10, 0),
+          nowMs: clock.now,
+        ),
+        isNull,
+      );
+    });
+
+    test('the edited session itself is excluded', () async {
+      expect(
+        await repo.findOverlappingSession(
+          sessionId: 's1',
+          startMs: ms(8, 30),
+          endMs: ms(9, 30),
+          nowMs: clock.now,
+        ),
+        isNull,
+      );
+    });
+
+    test('a range inside a pause only overlaps the session header', () async {
+      // s1 spans 8:00-10:00 including its 8:40-9:10 pause (occupied range is
+      // the whole session header, per T-20 decision D4).
+      final OccupiedRange? conflict = await repo.findOverlappingSession(
+        sessionId: 'other',
+        startMs: ms(8, 45),
+        endMs: ms(9, 0),
+        nowMs: clock.now,
+      );
+      expect(conflict?.sessionId, 's1');
+    });
+  });
+
   group('saveEditedSession', () {
     test('dry run A: extending the last end gives 120 min', () async {
       final SessionSnapshot before = (await repo.getSnapshot('s1'))!;

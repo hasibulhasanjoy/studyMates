@@ -451,4 +451,106 @@ void main() {
       expect(recorded.last.items.single.planName, 'Second');
     });
   });
+
+  group('T-21 DriftLogRepository.getSession', () {
+    late AppDatabase db;
+    late DriftLogRepository repo;
+    late String general;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      repo = DriftLogRepository(db);
+      general = await generalPlanId(db);
+    });
+
+    test('reads one completed session with plan, subject and segments',
+        () async {
+      await insertSubject(
+        db,
+        id: 'sub-a',
+        planId: general,
+        name: 'English',
+        color: 0xFFF2705E,
+      );
+      await insertSession(
+        db,
+        id: 's1',
+        planId: general,
+        subjectId: 'sub-a',
+        startedAt: utcMs(11, 10, 8, 0),
+        endedAt: utcMs(11, 10, 9, 0),
+        segments: [
+          (utcMs(11, 10, 8, 0), utcMs(11, 10, 8, 30)),
+          (utcMs(11, 10, 8, 45), utcMs(11, 10, 9, 0)),
+        ],
+      );
+
+      final LogSessionItem? item = await repo
+          .getSession('s1')
+          .timeout(const Duration(seconds: 5));
+
+      expect(item, isNotNull);
+      expect(item!.id, 's1');
+      expect(item.planName, 'General');
+      expect(item.subjectName, 'English');
+      expect(item.subjectColorArgb, 0xFFF2705E);
+      expect(item.segments, hasLength(2));
+      expect(item.segments.first.startAt, utcMs(11, 10, 8, 0));
+      expect(item.isIncomplete, isFalse);
+    });
+
+    test('reads an active RUNNING session, unlike the edit snapshot', () async {
+      await insertSession(
+        db,
+        id: 'running',
+        planId: general,
+        startedAt: utcMs(11, 10, 8, 0),
+        status: dbconv.SessionStatus.running,
+        segments: [(utcMs(11, 10, 8, 0), null)],
+      );
+
+      final LogSessionItem? item = await repo
+          .getSession('running')
+          .timeout(const Duration(seconds: 5));
+
+      expect(item, isNotNull);
+      expect(item!.isIncomplete, isTrue);
+      expect(item.session.status.name, 'running');
+      expect(item.segments.single.isOpen, isTrue);
+    });
+
+    test('returns null for an unknown id', () async {
+      expect(
+        await repo.getSession('missing').timeout(const Duration(seconds: 5)),
+        isNull,
+      );
+    });
+
+    test('an archived plan and subject still resolve', () async {
+      await insertPlan(db, id: 'old-plan', name: 'Old plan', archived: true);
+      await insertSubject(
+        db,
+        id: 'old-subject',
+        planId: 'old-plan',
+        name: 'Old subject',
+        archived: true,
+      );
+      await insertSession(
+        db,
+        id: 'old-session',
+        planId: 'old-plan',
+        subjectId: 'old-subject',
+        startedAt: utcMs(11, 10, 8, 0),
+        endedAt: utcMs(11, 10, 9, 0),
+        segments: [(utcMs(11, 10, 8, 0), utcMs(11, 10, 9, 0))],
+      );
+
+      final LogSessionItem? item = await repo
+          .getSession('old-session')
+          .timeout(const Duration(seconds: 5));
+      expect(item?.planName, 'Old plan');
+      expect(item?.subjectName, 'Old subject');
+    });
+  });
 }
