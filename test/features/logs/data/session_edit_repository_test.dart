@@ -1,0 +1,1168 @@
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'dart:async';
+
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+import 'package:studymates/core/db/app_database.dart';
+import 'package:studymates/core/db/converters.dart' as dbconv;
+import 'package:studymates/core/db/tables.dart';
+import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymates/core/domain/time/study_day.dart';
+import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymates/features/logs/data/session_edit_providers.dart';
+import 'package:studymates/features/logs/data/session_edit_repository_impl.dart';
+import 'package:studymates/features/logs/domain/edit_models.dart';
+import 'package:studymates/features/logs/domain/session_edit_repository.dart';
+import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymates/features/timer/domain/segment.dart';
+import 'package:studymates/features/timer/domain/session.dart' as domain;
+import 'package:studymates/features/timer/domain/session_duration.dart';
+import 'package:studymates/features/timer/domain/validation_error.dart';
+
+import '../../../helpers/fake_clock.dart';
+import '../../../support/tz_zone_rules.dart';
+
+int utcMs(int hour, int minute) =>
+    DateTime.utc(2026, 11, 11, hour, minute).millisecondsSinceEpoch;
+
+/// Fixed test day, Wednesday 2026-11-11.
+int ms(int hour, int minute) => utcMs(hour, minute);
+
+Future<String> generalPlanId(AppDatabase db) async {
+  final PlanRow row =
+      await (db.select(db.plans)..where((Plans p) => p.isDefault.equals(true)))
+          .getSingle();
+  return row.id;
+}
+
+Future<void> seedPlan(AppDatabase db, {required String id, required String name}) {
+  return db
+      .into(db.plans)
+      .insert(
+        PlansCompanion.insert(
+          id: id,
+          name: name,
+          color: 0xFF5B5BD6,
+          icon: 'book',
+          createdAt: 0,
+          updatedAt: 0,
+        ),
+      );
+}
+
+Future<void> seedSubject(
+  AppDatabase db, {
+  required String id,
+  required String planId,
+  required String name,
+}) {
+  return db
+      .into(db.subjects)
+      .insert(
+        SubjectsCompanion.insert(
+          id: id,
+          planId: planId,
+          name: name,
+          createdAt: 0,
+          updatedAt: 0,
+        ),
+      );
+}
+
+/// Inserts one session and its segments in a single transaction.
+Future<void> seedSession(
+  AppDatabase db, {
+  required String id,
+  required String planId,
+  String? subjectId,
+  required int startedAt,
+  int? endedAt,
+  dbconv.SessionStatus status = dbconv.SessionStatus.completed,
+  dbconv.SessionSource source = dbconv.SessionSource.timer,
+  String? note,
+  bool needsReview = false,
+  required List<(int, int?)> segments,
+  int? createdAt,
+  int? updatedAt,
+}) async {
+  await db.transaction(() async {
+    await db
+        .into(db.sessions)
+        .insert(
+          SessionsCompanion.insert(
+            id: id,
+            planId: planId,
+            subjectId: Value<String?>(subjectId),
+            startedAt: startedAt,
+            endedAt: Value<int?>(endedAt),
+            status: status,
+            source: source,
+            note: Value<String?>(note),
+            needsReview: Value<bool>(needsReview),
+            createdAt: createdAt ?? startedAt,
+            updatedAt: updatedAt ?? endedAt ?? startedAt,
+          ),
+        );
+    for (int i = 0; i < segments.length; i++) {
+      final (int start, int? end) = segments[i];
+      await db
+          .into(db.sessionSegments)
+          .insert(
+            SessionSegmentsCompanion.insert(
+              id: '$id-seg-$i',
+              sessionId: id,
+              startAt: start,
+              endAt: Value<int?>(end),
+              createdAt: createdAt ?? startedAt,
+              updatedAt: createdAt ?? startedAt,
+            ),
+          );
+    }
+  });
+}
+
+/// A full, comparable copy of the sessions and segments tables.
+final class DbSnapshot {
+  const DbSnapshot({required this.sessions, required this.segments});
+
+  final List<Map<String, Object?>> sessions;
+  final List<Map<String, Object?>> segments;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! DbSnapshot) return false;
+    return _deepEq(sessions, other.sessions) &&
+        _deepEq(segments, other.segments);
+  }
+
+  @override
+  int get hashCode => Object.hash(sessions.length, segments.length);
+
+  static bool _deepEq(
+    List<Map<String, Object?>> a,
+    List<Map<String, Object?>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].length != b[i].length) return false;
+      for (final String key in a[i].keys) {
+        if (!b[i].containsKey(key)) return false;
+        if (a[i][key] != b[i][key]) return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  String toString() =>
+      'DbSnapshot(sessions: $sessions, segments: $segments)';
+}
+
+Future<DbSnapshot> snapshotOf(AppDatabase db) async {
+  final List<SessionRow> sessions = await db.select(db.sessions).get();
+  final List<SegmentRow> segments = await db.select(db.sessionSegments).get();
+
+  final List<Map<String, Object?>> sessionMaps = sessions
+      .map(
+        (SessionRow s) => <String, Object?>{
+          'id': s.id,
+          'planId': s.planId,
+          'subjectId': s.subjectId,
+          'startedAt': s.startedAt,
+          'endedAt': s.endedAt,
+          'status': s.status.storedValue,
+          'source': s.source.storedValue,
+          'note': s.note,
+          'needsReview': s.needsReview,
+          'createdAt': s.createdAt,
+          'updatedAt': s.updatedAt,
+        },
+      )
+      .toList()
+    ..sort((Map<String, Object?> a, Map<String, Object?> b) =>
+        (a['id']! as String).compareTo(b['id']! as String));
+
+  final List<Map<String, Object?>> segmentMaps = segments
+      .map(
+        (SegmentRow s) => <String, Object?>{
+          'id': s.id,
+          'sessionId': s.sessionId,
+          'startAt': s.startAt,
+          'endAt': s.endAt,
+          'createdAt': s.createdAt,
+          'updatedAt': s.updatedAt,
+        },
+      )
+      .toList()
+    ..sort((Map<String, Object?> a, Map<String, Object?> b) =>
+        (a['id']! as String).compareTo(b['id']! as String));
+
+  return DbSnapshot(sessions: sessionMaps, segments: segmentMaps);
+}
+
+Matcher editCode(ValidationCode code) {
+  return isA<SessionEditException>().having(
+    (SessionEditException e) => e.code,
+    'code',
+    code,
+  );
+}
+
+List<Segment> domainSegments(SessionSnapshot snapshot) {
+  return <Segment>[
+    for (final SegmentSnapshot segment in snapshot.segments)
+      Segment(
+        id: segment.id,
+        startAt: segment.startAt,
+        endAt: segment.endAt,
+      ),
+  ];
+}
+
+Duration durationOf(SessionSnapshot snapshot, int nowMs) {
+  return sessionDuration(domainSegments(snapshot), nowMs);
+}
+
+void main() {
+  late AppDatabase db;
+  late FakeClock clock;
+  late DriftSessionEditRepository repo;
+  late String general;
+  int generatedIds = 0;
+
+  Future<void> expectUnchanged(
+    Future<void> Function() action,
+    Matcher error,
+  ) async {
+    final DbSnapshot before = await snapshotOf(db);
+    await expectLater(action(), throwsA(error));
+    expect(await snapshotOf(db), equals(before));
+  }
+
+  setUpAll(() {
+    tzdata.initializeTimeZones();
+  });
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    general = await generalPlanId(db);
+    await seedPlan(db, id: 'plan-2', name: 'BCS');
+    await seedSubject(db, id: 'sub-1', planId: general, name: 'English');
+    await seedSubject(db, id: 'sub-2', planId: 'plan-2', name: 'Bangla');
+    clock = FakeClock(ms(12, 0));
+    generatedIds = 0;
+    repo = DriftSessionEditRepository(db, clock.call, newId: () {
+      generatedIds += 1;
+      return 'gen-$generatedIds';
+    });
+    await seedSession(
+      db,
+      id: 's1',
+      planId: general,
+      subjectId: 'sub-1',
+      startedAt: ms(8, 0),
+      endedAt: ms(10, 0),
+      note: 'original',
+      needsReview: true,
+      createdAt: ms(7, 0),
+      updatedAt: ms(10, 0),
+      segments: <(int, int?)>[
+        (ms(8, 0), ms(8, 40)),
+        (ms(9, 10), ms(10, 0)),
+      ],
+    );
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  group('getSnapshot', () {
+    test('returns null for a missing session', () async {
+      expect(await repo.getSnapshot('missing'), isNull);
+    });
+
+    test('returns a completed session with chronological segments', () async {
+      final SessionSnapshot? snapshot = await repo.getSnapshot('s1');
+      expect(snapshot, isNotNull);
+      expect(snapshot!.segments.map((SegmentSnapshot s) => s.id).toList(),
+          <String>['s1-seg-0', 's1-seg-1']);
+      expect(snapshot.note, 'original');
+      expect(snapshot.needsReview, isTrue);
+      expect(snapshot.createdAt, ms(7, 0));
+      expect(snapshot.updatedAt, ms(10, 0));
+    });
+
+    test('returns null for an active session (no closed segments)', () async {
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      expect(await repo.getSnapshot('r1'), isNull);
+    });
+  });
+
+  group('saveEditedSession', () {
+    test('dry run A: extending the last end gives 120 min', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 40),
+            ),
+            EditedSegment(
+              id: before.segments[1].id,
+              startAt: ms(9, 10),
+              endAt: ms(10, 30),
+            ),
+          ],
+        ),
+      );
+
+      expect(outcome.previous, before);
+      final SessionSnapshot after = outcome.current!;
+      expect(after.startedAt, ms(8, 0));
+      expect(after.endedAt, ms(10, 30));
+      expect(durationOf(after, clock.now), const Duration(minutes: 120));
+      expect(after.updatedAt, clock.now);
+      expect(after.createdAt, before.createdAt);
+      expect(after.status, domain.SessionStatus.completed);
+      expect(after.source, before.source);
+      expect(await repo.getSnapshot('s1'), after);
+    });
+
+    test('dry run B: dropping the second segment and trimming gives 20 min',
+        () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 20),
+            ),
+          ],
+        ),
+      );
+
+      final SessionSnapshot after = outcome.current!;
+      expect(after.segments, hasLength(1));
+      expect(after.startedAt, ms(8, 0));
+      expect(after.endedAt, ms(8, 20));
+      expect(durationOf(after, clock.now), const Duration(minutes: 20));
+      expect(after.updatedAt, clock.now);
+      expect(after.createdAt, before.createdAt);
+    });
+
+    test('plan, subject, note and needs_review are updated', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      expect(before.needsReview, isTrue);
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: 'plan-2',
+          subjectId: 'sub-2',
+          note: '  BCS preparation  ',
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 40),
+            ),
+          ],
+        ),
+      );
+
+      final SessionSnapshot after = outcome.current!;
+      expect(after.planId, 'plan-2');
+      expect(after.subjectId, 'sub-2');
+      expect(after.note, 'BCS preparation');
+      expect(after.needsReview, isFalse);
+      expect(after.updatedAt, clock.now);
+      expect(after.status, domain.SessionStatus.completed);
+      expect(after.source, before.source);
+    });
+
+    test('a blank note is stored as null', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: null,
+          note: '   ',
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 40),
+            ),
+          ],
+        ),
+      );
+      expect(outcome.current!.note, isNull);
+      expect(outcome.current!.subjectId, isNull);
+      final SessionRow row = await (db.select(db.sessions)
+            ..where((Sessions t) => t.id.equals('s1')))
+          .getSingle();
+      expect(row.note, isNull);
+      expect(row.subjectId, isNull);
+    });
+
+    test('provided segment ids are kept and null ids are generated', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[1].id,
+              startAt: ms(9, 10),
+              endAt: ms(10, 0),
+            ),
+            EditedSegment(startAt: ms(10, 10), endAt: ms(10, 40)),
+          ],
+        ),
+      );
+      final SessionSnapshot after = outcome.current!;
+      expect(after.segments[0].id, 's1-seg-1');
+      expect(after.segments[1].id, 'gen-1');
+    });
+
+    test('extending over the session own old range is valid', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(7, 30),
+              endAt: ms(11, 0),
+            ),
+          ],
+        ),
+      );
+      expect(outcome.current!.startedAt, ms(7, 30));
+      expect(outcome.current!.endedAt, ms(11, 0));
+    });
+
+    test('I2, I3, I4 and I7 hold after a save', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(startAt: ms(8, 0), endAt: ms(8, 40)),
+            EditedSegment(startAt: ms(9, 0), endAt: ms(9, 30)),
+          ],
+        ),
+      );
+
+      final SessionRow row = await (db.select(db.sessions)
+            ..where((Sessions t) => t.id.equals('s1')))
+          .getSingle();
+      final List<SegmentRow> segments = await (db.select(db.sessionSegments)
+            ..where((SessionSegments t) => t.sessionId.equals('s1'))
+            ..orderBy(<OrderingTerm Function(SessionSegments)>[
+              (SessionSegments t) => OrderingTerm.asc(t.startAt),
+            ]))
+          .get();
+
+      expect(segments, isNotEmpty);
+      expect(segments.every((SegmentRow s) => s.endAt != null), isTrue);
+      for (int i = 1; i < segments.length; i++) {
+        expect(segments[i].startAt,
+            greaterThanOrEqualTo(segments[i - 1].endAt!));
+      }
+      expect(row.startedAt, segments.first.startAt);
+      expect(row.endedAt, segments.last.endAt);
+      expect(row.endedAt, isNotNull);
+      expect(row.status.storedValue, 'COMPLETED');
+
+      final SubjectRow subject = await (db.select(db.subjects)
+            ..where((Subjects t) => t.id.equals(row.subjectId!)))
+          .getSingle();
+      expect(subject.planId, row.planId);
+    });
+
+    test('moving the first start across 04:00 changes the study day', () async {
+      final ZoneRules zone = TzZoneRules(tz.UTC);
+      const int dayStartMinutes = 4 * 60;
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+
+      final EditOutcome lateOutcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(5, 0),
+              endAt: ms(5, 40),
+            ),
+          ],
+        ),
+      );
+      expect(
+        StudyDay.studyDayOf(
+          lateOutcome.current!.startedAt,
+          dayStartMinutes,
+          zone,
+        ),
+        const DateOnly(2026, 11, 11),
+      );
+
+      final EditOutcome earlyOutcome = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(3, 0),
+              endAt: ms(3, 40),
+            ),
+          ],
+        ),
+      );
+      expect(
+        StudyDay.studyDayOf(
+          earlyOutcome.current!.startedAt,
+          dayStartMinutes,
+          zone,
+        ),
+        const DateOnly(2026, 11, 10),
+      );
+    });
+
+    test('a Drift watch emits again after a save', () async {
+      final Stream<List<SegmentRow>> stream =
+          (db.select(db.sessionSegments)
+                ..where((SessionSegments t) => t.sessionId.equals('s1'))
+                ..orderBy(<OrderingTerm Function(SessionSegments)>[
+                  (SessionSegments t) => OrderingTerm.asc(t.startAt),
+                ]))
+              .watch();
+      final StreamIterator<List<SegmentRow>> iterator =
+          StreamIterator<List<SegmentRow>>(stream);
+      addTearDown(iterator.cancel);
+
+      expect(
+        await iterator.moveNext().timeout(const Duration(seconds: 5)),
+        isTrue,
+      );
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 40),
+            ),
+            EditedSegment(
+              id: before.segments[1].id,
+              startAt: ms(9, 10),
+              endAt: ms(10, 30),
+            ),
+          ],
+        ),
+      );
+
+      expect(
+        await iterator.moveNext().timeout(const Duration(seconds: 5)),
+        isTrue,
+      );
+      expect(iterator.current.last.endAt, ms(10, 30));
+    });
+
+    test('a failing segment insert rolls the whole save back (atomicity)',
+        () async {
+      final DbSnapshot before = await snapshotOf(db);
+      final SessionSnapshot stored = (await repo.getSnapshot('s1'))!;
+      await expectLater(
+        repo.saveEditedSession(
+          SessionEditInput(
+            sessionId: 's1',
+            planId: general,
+            subjectId: 'sub-1',
+            note: stored.note,
+            segments: <EditedSegment>[
+              const EditedSegment(id: 'dup', startAt: 0, endAt: 0),
+              EditedSegment(id: 'dup', startAt: ms(9, 0), endAt: ms(9, 30)),
+            ],
+          ),
+        ),
+        throwsA(anything),
+      );
+      expect(await snapshotOf(db), equals(before));
+      expect(await repo.getSnapshot('s1'), stored);
+    });
+
+    test('the segment list is validated before anything is written', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          SessionEditInput(
+            sessionId: 's1',
+            planId: general,
+            subjectId: 'sub-1',
+            note: null,
+            segments: const <EditedSegment>[
+              EditedSegment(startAt: 0, endAt: 0),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eEndBeforeStart),
+      );
+    });
+  });
+
+  group('save rejections leave the database unchanged', () {
+    SessionEditInput inputFor(
+      List<EditedSegment> segments, {
+      String sessionId = 's1',
+      String? planId,
+      String? subjectId = 'sub-1',
+      String? note = 'original',
+    }) {
+      return SessionEditInput(
+        sessionId: sessionId,
+        planId: planId ?? general,
+        subjectId: subjectId,
+        note: note,
+        segments: segments,
+      );
+    }
+
+    test('missing session -> E_NOT_FOUND', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              const EditedSegment(startAt: 0, endAt: 0),
+            ],
+            sessionId: 'missing',
+          ),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('RUNNING session -> E_SESSION_NOT_COMPLETED', () async {
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(11, 0), endAt: ms(11, 30)),
+            ],
+            sessionId: 'r1',
+          ),
+        ),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+
+    test('PAUSED session -> E_SESSION_NOT_COMPLETED', () async {
+      await seedSession(
+        db,
+        id: 'p1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.paused,
+        segments: <(int, int?)>[(ms(11, 0), ms(11, 10))],
+      );
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(11, 0), endAt: ms(11, 30)),
+            ],
+            sessionId: 'p1',
+          ),
+        ),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+
+    test('overlap with another completed session -> E_OVERLAP', () async {
+      await seedSession(
+        db,
+        id: 's2',
+        planId: general,
+        startedAt: ms(7, 0),
+        endedAt: ms(8, 30),
+        segments: <(int, int?)>[(ms(7, 0), ms(8, 30))],
+      );
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(9, 0)),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('overlap with an active session -> E_OVERLAP', () async {
+      await seedSession(
+        db,
+        id: 'a1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(11, 0), endAt: ms(11, 30)),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('future time -> E_FUTURE', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(12, 1)),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eFuture),
+      );
+    });
+
+    test('empty segment list -> E_NO_TIME', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(inputFor(const <EditedSegment>[])),
+        editCode(ValidationCode.eNoTime),
+      );
+    });
+
+    test('end before start -> E_END_BEFORE_START', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(9, 0), endAt: ms(8, 0)),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eEndBeforeStart),
+      );
+    });
+
+    test('segments overlapping each other -> E_SEGMENT_ORDER', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(9, 30)),
+              EditedSegment(startAt: ms(8, 30), endAt: ms(9, 0)),
+            ],
+          ),
+        ),
+        editCode(ValidationCode.eSegmentOrder),
+      );
+    });
+
+    test('note longer than 280 runes -> E_NOTE_TOO_LONG', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(8, 40)),
+            ],
+            note: 'a' * 281,
+          ),
+        ),
+        editCode(ValidationCode.eNoteTooLong),
+      );
+    });
+
+    test('subject from another plan -> E_SUBJECT_PLAN_MISMATCH', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(8, 40)),
+            ],
+            subjectId: 'sub-2',
+          ),
+        ),
+        editCode(ValidationCode.eSubjectPlanMismatch),
+      );
+    });
+
+    test('missing plan -> E_NOT_FOUND', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(8, 40)),
+            ],
+            planId: 'missing-plan',
+            subjectId: null,
+          ),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('missing subject -> E_NOT_FOUND', () async {
+      await expectUnchanged(
+        () => repo.saveEditedSession(
+          inputFor(
+            <EditedSegment>[
+              EditedSegment(startAt: ms(8, 0), endAt: ms(8, 40)),
+            ],
+            subjectId: 'missing-subject',
+          ),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+  });
+
+  group('mergeAdjacentSegments', () {
+    test('merging removes the pause and keeps the total range', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.mergeAdjacentSegments(
+        sessionId: 's1',
+        firstSegmentIndex: 0,
+      );
+      expect(outcome.previous, before);
+
+      final SessionSnapshot after = outcome.current!;
+      expect(after.segments, hasLength(1));
+      expect(after.segments.single.id, before.segments.first.id);
+      expect(after.segments.single.startAt, ms(8, 0));
+      expect(after.segments.single.endAt, ms(10, 0));
+      expect(after.startedAt, ms(8, 0));
+      expect(after.endedAt, ms(10, 0));
+      expect(durationOf(after, clock.now), const Duration(minutes: 120));
+      expect(after.updatedAt, clock.now);
+      expect(await repo.getSnapshot('s1'), after);
+    });
+
+    test('a middle merge in a three-segment session works', () async {
+      await seedSession(
+        db,
+        id: 's3',
+        planId: general,
+        startedAt: ms(4, 0),
+        endedAt: ms(6, 30),
+        segments: <(int, int?)>[
+          (ms(4, 0), ms(4, 30)),
+          (ms(5, 0), ms(5, 30)),
+          (ms(6, 0), ms(6, 30)),
+        ],
+      );
+      final EditOutcome outcome = await repo.mergeAdjacentSegments(
+        sessionId: 's3',
+        firstSegmentIndex: 1,
+      );
+      final SessionSnapshot after = outcome.current!;
+      expect(after.segments, hasLength(2));
+      expect(after.segments[1].startAt, ms(5, 0));
+      expect(after.segments[1].endAt, ms(6, 30));
+      expect(after.startedAt, ms(4, 0));
+      expect(after.endedAt, ms(6, 30));
+      expect(durationOf(after, clock.now), const Duration(minutes: 120));
+    });
+
+    test('an invalid index leaves the database unchanged', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await expectUnchanged(
+        () => repo.mergeAdjacentSegments(
+          sessionId: 's1',
+          firstSegmentIndex: 5,
+        ),
+        isA<ArgumentError>(),
+      );
+      expect(await repo.getSnapshot('s1'), before);
+    });
+
+    test('an active session is rejected', () async {
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      await expectUnchanged(
+        () => repo.mergeAdjacentSegments(
+          sessionId: 'r1',
+          firstSegmentIndex: 0,
+        ),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+  });
+
+  group('deleteSession', () {
+    test('deletes the session and its segments by cascade', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome outcome = await repo.deleteSession('s1');
+      expect(outcome.previous, before);
+      expect(outcome.current, isNull);
+      expect(await repo.getSnapshot('s1'), isNull);
+
+      final List<SessionRow> sessions = await (db.select(db.sessions)
+            ..where((Sessions t) => t.id.equals('s1')))
+          .get();
+      final List<SegmentRow> segments = await (db.select(db.sessionSegments)
+            ..where((SessionSegments t) => t.sessionId.equals('s1')))
+          .get();
+      expect(sessions, isEmpty);
+      expect(segments, isEmpty);
+    });
+
+    test('RUNNING session -> E_SESSION_NOT_COMPLETED', () async {
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      await expectUnchanged(
+        () => repo.deleteSession('r1'),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+
+    test('PAUSED session -> E_SESSION_NOT_COMPLETED', () async {
+      await seedSession(
+        db,
+        id: 'p1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.paused,
+        segments: <(int, int?)>[(ms(11, 0), ms(11, 10))],
+      );
+      await expectUnchanged(
+        () => repo.deleteSession('p1'),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+
+    test('missing session -> E_NOT_FOUND', () async {
+      await expectUnchanged(
+        () => repo.deleteSession('missing'),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+  });
+
+  group('restoreSession (Undo)', () {
+    test('restores a deleted session exactly', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+
+      final EditOutcome outcome = await repo.restoreSession(before);
+      expect(outcome.previous, isNull);
+      expect(outcome.current, before);
+
+      final SessionSnapshot after = (await repo.getSnapshot('s1'))!;
+      expect(after, before);
+      expect(after.segments.map((SegmentSnapshot s) => s.id).toList(),
+          before.segments.map((SegmentSnapshot s) => s.id).toList());
+      expect(after.createdAt, before.createdAt);
+      expect(after.updatedAt, before.updatedAt);
+      expect(after.needsReview, isTrue);
+      expect(after.note, 'original');
+    });
+
+    test('restores the state before an edit; previous is the edited state',
+        () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final EditOutcome edit = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: 'edited',
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(11, 0),
+            ),
+          ],
+        ),
+      );
+      final SessionSnapshot edited = edit.current!;
+
+      final EditOutcome outcome = await repo.restoreSession(before);
+      expect(outcome.previous, edited);
+      expect(outcome.current, before);
+      expect(await repo.getSnapshot('s1'), before);
+    });
+
+    test('fails with E_OVERLAP when a new session took the range', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await seedSession(
+        db,
+        id: 's2',
+        planId: general,
+        startedAt: ms(9, 0),
+        endedAt: ms(9, 30),
+        segments: <(int, int?)>[(ms(9, 0), ms(9, 30))],
+      );
+
+      await expectUnchanged(
+        () => repo.restoreSession(before),
+        editCode(ValidationCode.eOverlap),
+      );
+      expect(await repo.getSnapshot('s1'), isNull);
+      expect(await repo.getSnapshot('s2'), isNotNull);
+    });
+
+    test('fails with E_OVERLAP when an active session overlaps', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await seedSession(
+        db,
+        id: 'a1',
+        planId: general,
+        startedAt: ms(8, 30),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(8, 30), null)],
+      );
+
+      await expectUnchanged(
+        () => repo.restoreSession(before),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('fails with E_NOT_FOUND when the subject was deleted', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await (db.delete(db.subjects)
+            ..where((Subjects t) => t.id.equals('sub-1')))
+          .go();
+
+      await expectUnchanged(
+        () => repo.restoreSession(before),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('a non-COMPLETED snapshot throws ArgumentError', () async {
+      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final SessionSnapshot paused = SessionSnapshot(
+        id: before.id,
+        planId: before.planId,
+        subjectId: before.subjectId,
+        startedAt: before.startedAt,
+        endedAt: null,
+        status: domain.SessionStatus.paused,
+        source: before.source,
+        note: before.note,
+        needsReview: before.needsReview,
+        createdAt: before.createdAt,
+        updatedAt: before.updatedAt,
+        segments: before.segments,
+      );
+      await expectUnchanged(
+        () => repo.restoreSession(paused),
+        isA<ArgumentError>(),
+      );
+    });
+  });
+
+  group('sessionEditRepositoryProvider', () {
+    test('resolves with the app database and clock and can save', () async {
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(clock.call),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final SessionEditRepository providerRepo =
+          container.read(sessionEditRepositoryProvider);
+      final SessionSnapshot before = (await providerRepo.getSnapshot('s1'))!;
+      await providerRepo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 30),
+            ),
+          ],
+        ),
+      );
+      final SessionSnapshot after = (await providerRepo.getSnapshot('s1'))!;
+      expect(after.endedAt, ms(8, 30));
+      expect(after.updatedAt, clock.now);
+    });
+  });
+}

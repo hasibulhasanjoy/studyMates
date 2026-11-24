@@ -4,8 +4,10 @@ import 'session.dart';
 
 /// Validation codes and user-facing messages (functional spec §15).
 
-/// Every validation code of spec §15 plus `E_SEGMENT_ORDER` (added for
-/// overlapping or misordered segments, which §15 does not cover).
+/// Every validation code of spec §15 plus the codes added by later tickets:
+/// `E_SEGMENT_ORDER` (overlapping or misordered segments), `E_NOTE_TOO_LONG`,
+/// `E_SESSION_NOT_COMPLETED` and `E_SUBJECT_PLAN_MISMATCH` (segment edits,
+/// ticket T-20). §15 does not cover these conditions.
 ///
 /// [code] is the spec identifier. The [message] of each code is the exact
 /// copy shown to the user; placeholders: `E_OVERLAP` fills `{date}`,
@@ -35,6 +37,15 @@ enum ValidationCode {
     'E_SEGMENT_ORDER',
     'Segments must be in order and must not overlap, '
         'and only the last one can be open.',
+  ),
+  eNoteTooLong('E_NOTE_TOO_LONG', 'Note must be 280 characters or fewer.'),
+  eSessionNotCompleted(
+    'E_SESSION_NOT_COMPLETED',
+    'Finish this session before editing it.',
+  ),
+  eSubjectPlanMismatch(
+    'E_SUBJECT_PLAN_MISMATCH',
+    'This subject does not belong to the selected plan.',
   );
 
   const ValidationCode(this.code, this.template);

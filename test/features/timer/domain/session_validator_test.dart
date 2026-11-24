@@ -401,7 +401,7 @@ void main() {
     });
   });
 
-  group('all 9 message templates match spec §15', () {
+  group('message templates match spec §15 and T-20 additions', () {
     test('templates are exactly the §15 table', () {
       expect(
         ValidationCode.eEndBeforeStart.template,
@@ -434,6 +434,22 @@ void main() {
         'Segments must be in order and must not overlap, '
         'and only the last one can be open.',
       );
+      expect(
+        ValidationCode.eNoteTooLong.template,
+        'Note must be 280 characters or fewer.',
+      );
+      expect(
+        ValidationCode.eSessionNotCompleted.template,
+        'Finish this session before editing it.',
+      );
+      expect(
+        ValidationCode.eSubjectPlanMismatch.template,
+        'This subject does not belong to the selected plan.',
+      );
+      expect(
+        ValidationCode.eNotFound.template,
+        'This item no longer exists.',
+      );
     });
 
     test('spec identifiers are the uppercase table keys', () {
@@ -450,6 +466,9 @@ void main() {
         'eDefaultPlan': 'E_DEFAULT_PLAN',
         'ePlanArchived': 'E_PLAN_ARCHIVED',
         'eNotFound': 'E_NOT_FOUND',
+        'eNoteTooLong': 'E_NOTE_TOO_LONG',
+        'eSessionNotCompleted': 'E_SESSION_NOT_COMPLETED',
+        'eSubjectPlanMismatch': 'E_SUBJECT_PLAN_MISMATCH',
       };
       for (final ValidationCode code in ValidationCode.values) {
         expect(
@@ -458,6 +477,53 @@ void main() {
           reason: '${code.name} identifier mismatch',
         );
       }
+    });
+  });
+
+  group('T-20 edit error codes', () {
+    test('note too long message is exact', () {
+      expect(
+        ValidationCode.eNoteTooLong.template,
+        'Note must be 280 characters or fewer.',
+      );
+    });
+
+    test('session not completed message is exact', () {
+      expect(
+        ValidationCode.eSessionNotCompleted.template,
+        'Finish this session before editing it.',
+      );
+    });
+
+    test('subject-plan mismatch message is exact', () {
+      expect(
+        ValidationCode.eSubjectPlanMismatch.template,
+        'This subject does not belong to the selected plan.',
+      );
+    });
+
+    test('the reused codes keep their existing messages', () {
+      expect(ValidationCode.eNotFound.template, 'This item no longer exists.');
+      expect(
+        ValidationCode.eSegmentOrder.template,
+        'Segments must be in order and must not overlap, '
+        'and only the last one can be open.',
+      );
+    });
+
+    test('fromStored round-trips the new codes', () {
+      expect(
+        ValidationCode.fromStored('E_NOTE_TOO_LONG'),
+        ValidationCode.eNoteTooLong,
+      );
+      expect(
+        ValidationCode.fromStored('E_SESSION_NOT_COMPLETED'),
+        ValidationCode.eSessionNotCompleted,
+      );
+      expect(
+        ValidationCode.fromStored('E_SUBJECT_PLAN_MISMATCH'),
+        ValidationCode.eSubjectPlanMismatch,
+      );
     });
   });
 }

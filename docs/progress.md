@@ -37,7 +37,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 ## Phase 4: Logs and editing
 
 - [x] T-19 Log screen
-- [ ] T-20 Segment edit rules (domain and repository)
+- [x] T-20 Segment edit rules (domain and repository)
 - [ ] T-21 Session Detail / Edit screen
 - [ ] T-22 Manual add session
 - [ ] T-23 Undo snackbar (S)
@@ -152,3 +152,15 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - The background handler uses the real wall-clock tap instant captured before opening the database; it does not read a cached `show_timer_notification` value (D4, D10).
 
 Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 checks, including release-mode callback and process-death cases).
+
+### T-20 notes (segment edit rules: domain + repository)
+
+- Files: `lib/features/logs/domain/edit_models.dart` (immutable `EditedSegment`, `OccupiedRange`, `EditValid`/`EditInvalid`, `SegmentSnapshot`/`SessionSnapshot`, `SessionEditInput`, `EditOutcome`), `lib/features/logs/domain/edit_rules.dart` (`EditRules.validate` + `mergeAdjacent`), `lib/features/logs/domain/session_edit_repository.dart` (interface + `SessionEditException`), `lib/features/logs/data/session_edit_repository_impl.dart` (`DriftSessionEditRepository`), `lib/features/logs/data/session_edit_providers.dart` (`sessionEditRepositoryProvider`). Changed `lib/features/timer/domain/validation_error.dart` (3 new codes) and its test. No schema, table, package or UI change.
+- Decisions D1–D15: (1) all times are UTC epoch ms; (2) no minute rounding; (3) touching endpoints do not overlap; (4) input order is kept, nothing is auto-sorted, and out-of-order/overlapping input fails; (5) only the first failure is returned; (6) only COMPLETED sessions can be edited, deleted or merged; (7) an edit keeps id/source/created_at/status, clears needs_review and sets updated_at = now; (8) archived plans/subjects are allowed; (9) the note is trimmed, blank becomes null, max 280 runes; (10) Undo restores the exact snapshot; (11) overlap compares whole session ranges, the edited session excluded; (12) an active session occupies `[started_at, now]`; (13) existing segment ids are kept and new segments get a generated id; (14) the previous snapshot is read inside the same transaction as the write; (15) the clock and id generator are injected (no real clock/random id in the repository).
+- Error codes: new `E_NOTE_TOO_LONG` — “Note must be 280 characters or fewer.”; new `E_SESSION_NOT_COMPLETED` — “Finish this session before editing it.”; new `E_SUBJECT_PLAN_MISMATCH` — “This subject does not belong to the selected plan.”; reused `E_SEGMENT_ORDER` — “Segments must be in order and must not overlap, and only the last one can be open.” (T-05 text); reused `E_NOT_FOUND` — “This item no longer exists.”
+- Save runs in one Drift transaction: load the session and its segments, capture `previous`, check plan/subject existence and plan match, fetch overlapping candidates with a bounded query, run `EditRules.validate`, update the session row, replace the segment rows, then re-read and assert I2/I3/I4. Any throw rolls everything back, so a duplicate segment id or a failed validation leaves the database byte-identical.
+- `E_OVERLAP` carries the conflicting range in `SessionEditException.conflict`; its message stays the template (the repository has no `ZoneRules` to format times). `mergeAdjacentSegments(sessionId, firstSegmentIndex)` merges the pair starting at that index into the earlier segment and keeps the earlier id.
+- Deviations: `getSnapshot` returns null for RUNNING/PAUSED sessions because `SegmentSnapshot` cannot represent an open segment (documented on the interface); editing or merging stamps segment `created_at`/`updated_at` with `now` and the snapshot does not carry segment timestamps, so Undo restores segment ids/times but not their old row timestamps; `deleteSession` relies on `ON DELETE CASCADE` and throws `StateError` if orphan segments remain. No UI exists yet: dry runs A (120 min) and B (20 min) are covered at repository level, and manual UI verification belongs to T-21.
+
+**Verification (T-20)**: `flutter analyze` clean (full project, 0 issues); full `flutter test` suite 1065 tests passing (80 s); changed test files 136 tests: `session_validator_test.dart` (32), `edit_models_test.dart` (19), `edit_rules_test.dart` (43), `session_edit_repository_test.dart` (42). No test timed out; no emulator, device or integration test was run.
+

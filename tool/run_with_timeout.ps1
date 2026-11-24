@@ -1,23 +1,24 @@
 param(
-  [int]$TimeoutSeconds = 120,
+  [Parameter(Mandatory = $true)][int]$TimeoutSec,
   [Parameter(Mandatory = $true)][string]$Cmd
 )
-$psi = New-Object System.Diagnostics.ProcessStartInfo
-$psi.FileName = "powershell"
-$psi.Arguments = "-NoProfile -Command `"$Cmd`""
-$psi.UseShellExecute = $false
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError = $true
-$p = [System.Diagnostics.Process]::Start($psi)
-$stdout = $p.StandardOutput.ReadToEndAsync()
-$stderr = $p.StandardError.ReadToEndAsync()
-if (-not $p.WaitForExit($TimeoutSeconds * 1000)) {
-  Write-Host "HARD TIMEOUT after $TimeoutSeconds s. Killing process tree."
-  taskkill /PID $p.Id /T /F | Out-Null
-  Get-Process flutter_tester -ErrorAction SilentlyContinue | Stop-Process -Force
+$outFile = [System.IO.Path]::GetTempFileName()
+$errFile = [System.IO.Path]::GetTempFileName()
+$p = Start-Process -FilePath "cmd.exe" -ArgumentList "/c", $Cmd `
+  -NoNewWindow -PassThru -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+$null = $p.Handle
+if (-not $p.WaitForExit($TimeoutSec * 1000)) {
+  & taskkill /PID $p.Id /T /F | Out-Null
+  Get-Process -Name flutter_tester, dart -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  Get-Content $outFile
+  Get-Content $errFile
+  Write-Host "TIMEOUT: killed after $TimeoutSec s -> $Cmd"
+  Remove-Item $outFile, $errFile -ErrorAction SilentlyContinue
   exit 124
 }
 $p.WaitForExit()
-Write-Host $stdout.Result
-Write-Host $stderr.Result
-exit $p.ExitCode
+Get-Content $outFile
+Get-Content $errFile
+$code = $p.ExitCode
+Remove-Item $outFile, $errFile -ErrorAction SilentlyContinue
+exit $code
