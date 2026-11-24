@@ -19,8 +19,6 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-09 Library screen and Add/Edit sheet
 - [x] T-10 Plan Detail and Subject Detail
 
-Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject time in SubjectListTile, Subject Detail total, RecentSessionsSection.
-
 ## Phase 2: Timer core
 
 - [x] T-11 Timer repository and state machine
@@ -35,30 +33,6 @@ Notes: placeholders for T-32: PlanTotalHeader (total and sparkline), subject tim
 
 - [x] T-17 Timer notification
 - [x] T-18 Notification actions in a background isolate
-
-### T-18 findings (names and paths used)
-
-- Database: `lib/core/db/app_database.dart` currently owns `appDatabaseName = 'studymates'`, `configureConnection` (WAL + `busy_timeout`, no foreign keys) and `openAppConnection()` via `driftDatabase(name: ...)`; `foreign_keys = ON` is applied in `beforeOpen`. T-18 moves all of this into `lib/core/db/database_location.dart`; the same `connectionPragmas` list is applied by the main setup, the background `NativeDatabase(File, setup:)` and `beforeOpen` (covers in-memory test executors).
-- `drift_flutter` 0.3.1 resolves the main file as `getApplicationDocumentsDirectory()/studymates.sqlite`. `openAppConnection()` now also passes `DriftNativeOptions.databasePath` using the new `resolveDatabaseFile()`, so both connections resolve one helper and one name constant.
-- drift 2.35.4: `NativeDatabase(File, setup: ...)`, `GeneratedDatabase.notifyUpdates(Set<TableUpdate>)`, `TableUpdate.onTable(GeneratedTable)`, `UpdateKind`.
-- flutter_local_notifications 23.0.1: `Future<bool?> initialize({settings, onDidReceiveNotificationResponse, onDidReceiveBackgroundNotificationResponse})`; `NotificationResponse.notificationResponseType` and `.actionId`; `NotificationResponseType.selectedNotificationAction`; `AndroidNotificationAction(id, label, showsUserInterface:, cancelNotification:)` (already false in T-17). The `ActionBroadcastReceiver` is already in `android/app/src/main/AndroidManifest.xml` and no ProGuard rules are needed for v19+ (the plugin README says GSON provides them); `res/raw/keep.xml` keeps `ic_stat_timer`.
-- Cross-isolate signal: `IsolateNameServer` from `dart:ui` (port name `studymates_timer_changed`). Drift streams do not cross isolates, hence `notifyUpdates({sessions, session_segments})` on resume or signal.
-- Entry point/bootstrap: `lib/features/timer/data/timer_notification_background.dart` (`notificationTapBackground`, `handleBackgroundNotificationAction`, `BackgroundDeps`); testable orchestration in `notification_action_runner.dart`; UI-side registration in `lib/features/timer/presentation/timer_external_change_listener.dart`.
-- Known gap (D1): Stop from the notification completes immediately with `ended_at = tap instant`, no note, and does not apply the FR-TMR-7 minimum-session rule or the discard choice.
-
-**Verification (T-18)**: `flutter analyze` clean; full `flutter test` suite 861 tests passing (90 s per-test timeout). New test files: `database_location_test.dart` (3), `timer_ui_signal_test.dart` (6), `notification_action_runner_test.dart` (12), `timer_notification_background_test.dart` (8), `notification_background_wiring_test.dart` (2), `android_manifest_test.dart` (3), `timer_external_change_listener_test.dart` (4), `background_action_integration_test.dart` (6). `focus_screen_test.dart` added 1 (14 total). Existing `connection_test.dart`, T-17 notification tests, and `widget_test.dart` still pass.
-
-**Assumptions beyond D1-D12 (T-18):**
-
-- If plugin initialization fails in the background, the action is aborted and logged; no data is changed. D9 only says the handler must not throw.
-- The background handler ignores every response except `selectedNotificationAction` with a known pause/resume/stop action id, including a plain notification tap (D11).
-- A missing database file is logged and ignored; the handler never creates a new database.
-- The UI signal is best effort. A missed signal is recovered by the `resumed` refresh; registration failures are swallowed so app startup is never blocked.
-- The UI refresh notifies only `sessions` and `session_segments`; other Drift streams that read these tables are refreshed by Drift's normal table dependency tracking.
-- Two actions racing against each other are serialized by SQLite/WAL and `busy_timeout`; a losing invalid transition is logged and ignored, and both attempts still run `sync` and the UI signal.
-- The background handler uses the real wall-clock tap instant captured before opening the database; it does not read a cached `show_timer_notification` value (D4, D10).
-
-Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 checks, including release-mode callback and process-death cases).
 
 ## Phase 4: Logs and editing
 
@@ -129,21 +103,13 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - **T-13:** Added one read-only method to `SubjectRepository`/`DriftSubjectRepository`: `watchAllSubjects({bool includeArchived})`. The picker needs subjects across all plans; the existing interface only exposed per-plan streams. Not in the ticket's modify list, but required for C2/C3. Reported as a deviation.
 - **T-13:** Added one token `kSheetMaxHeightFraction = 0.85` to `core/theme/tokens.dart` (the sheet's height cap) so no size is inlined.
 - **T-13:** The `subjectPickerDataProvider` drops subjects whose plan is archived (a one-line join) so its data is fully D4-visible; `buildPickerGroups` still re-applies D4 defensively. The old placeholder `showSubjectPickerSheet` (in `today_screen.dart` and `lib/features/plans/presentation/subject_picker_sheet.dart`) is left untouched for T-14 to replace.
-
 - **T-15:** Focus Screen (`lib/features/timer/presentation/screens/focus_screen.dart`) renders plan › subject label, clock, Pause/Resume/Stop/Minimize controls, FocusRing, optional note field (280 max), and opens the StopSummarySheet on Stop. Wakelock is enabled/disabled via `listenManual(keepScreenOnProvider, fireImmediately: true)`; the `WakelockService` is captured in `initState` and reused in `dispose()` to avoid `ref.read` on a disposed context. All timestamps use UTC epoch ms via `clockProvider`; no running counter is kept.
-
 - **T-15:** `TimerRepository.stop()` gained `PlanSubjectSelection? selection` and `int? stopAtMs` params (`stopAt` kept as compatibility alias). `DriftTimerRepository.stop()` writes the session end + segments + optional subject change + settings last-used subject in a single drift transaction.
-
 - **T-15:** `StopFlowController.prepare(stopAtMs)` builds `StopSummaryData` from `activeSessionProvider` + `minSessionSecondsProvider`; `save()` calls `repo.stop()` then clears the note draft. Sheet Save maps `StopResult.saved` → `context.go(AppRoutes.today)`.
-
 - **T-15:** Pre-existing bug fixed (unrelated to T-15 but blocked router tests): `session_detail_screen.dart` called undefined `showSubjectPickerSheet(context)`; replaced with import of `showSubjectPickerSheet` from `plans/presentation/subject_picker_sheet.dart`. Removed now-unused `today_screen.dart` import from the same file.
-
 - **T-15:** `widget_test.dart` now overrides `appDatabaseProvider` with an in-memory DB (the app listens to `activeSessionProvider` at startup, which needs the DB). Changed "Placeholder" assertion to `findsNothing` since T-14 replaced placeholder text with real greeting/date content.
-
 - **T-15:** `timer_providers_ticker_test.dart` fake `TimerRepository.stop()` signature updated to match the new `stop({stopAtMs?, stopAt?, note?, selection?})` interface. `stop_summary_sheet_test.dart` removed unused `segment.dart` import.
-
 - **T-15:** `router_plan_routes_test.dart` added Focus route test (renders `FocusScreen` via `MaterialApp.router` + `GoRouter`, with all providers overridden).
-
 - **T-16:** No new provider was needed for the label: `activeSessionLabelProvider` was added in `lib/features/timer/presentation/providers/active_session_label_provider.dart` as the single derived provider combining `activeSessionProvider` with the live plan/subject streams, so renames update the bar immediately.
 - **T-16:** The `showsMiniTimerBar` flag already existed on `AppDestination` (Log/Stats true, Today false); `AppShell` already conditionally rendered `MiniTimerBarSlot`. T-16 replaced the slot stub (`lib/core/widgets/mini_timer_bar_slot.dart`) with the real `MiniTimerBar` and focused route is a root-navigator route (`AppRoutes.focus` uses `parentNavigatorKey: rootNavigatorKey`), so the bar never appears on Today or Focus.
 - **T-16:** `elapsedProvider` is autoDispose and frozen while PAUSED; no new ticker or counter was added. Loading/error states render nothing (no flicker).
@@ -160,3 +126,29 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - **T-19:** `Today`/`Yesterday` are relative to the current study day (`currentStudyDayWindowProvider`), so the labels roll over at 04:00 without a reload; other days show `Wed, 4 Nov` (plus the year when it differs).
 
 **Verification (T-19)**: `flutter analyze` clean; full `flutter test --timeout 30s` suite 957 tests passing (56 s). New tests: `log_session_item_test.dart` (10), `log_grouper_test.dart` (16), `drift_log_repository_test.dart` (12), `log_formatters_test.dart` (12), `log_providers_test.dart` (7), `log_badge_test.dart` (5), `log_session_row_test.dart` (12), `log_day_header_test.dart` (5), `log_empty_state_test.dart` (4), `log_screen_test.dart` (13). No test timed out; no emulator, device or integration test was run.
+
+- **Phase 1 (T-08 to T-10):** Placeholders kept for T-32: PlanTotalHeader (total and sparkline), subject time in SubjectListTile, Subject Detail total, RecentSessionsSection.
+
+### T-18 findings (names and paths used)
+
+- Database: `lib/core/db/app_database.dart` currently owns `appDatabaseName = 'studymates'`, `configureConnection` (WAL + `busy_timeout`, no foreign keys) and `openAppConnection()` via `driftDatabase(name: ...)`; `foreign_keys = ON` is applied in `beforeOpen`. T-18 moves all of this into `lib/core/db/database_location.dart`; the same `connectionPragmas` list is applied by the main setup, the background `NativeDatabase(File, setup:)` and `beforeOpen` (covers in-memory test executors).
+- `drift_flutter` 0.3.1 resolves the main file as `getApplicationDocumentsDirectory()/studymates.sqlite`. `openAppConnection()` now also passes `DriftNativeOptions.databasePath` using the new `resolveDatabaseFile()`, so both connections resolve one helper and one name constant.
+- drift 2.35.4: `NativeDatabase(File, setup: ...)`, `GeneratedDatabase.notifyUpdates(Set<TableUpdate>)`, `TableUpdate.onTable(GeneratedTable)`, `UpdateKind`.
+- flutter_local_notifications 23.0.1: `Future<bool?> initialize({settings, onDidReceiveNotificationResponse, onDidReceiveBackgroundNotificationResponse})`; `NotificationResponse.notificationResponseType` and `.actionId`; `NotificationResponseType.selectedNotificationAction`; `AndroidNotificationAction(id, label, showsUserInterface:, cancelNotification:)` (already false in T-17). The `ActionBroadcastReceiver` is already in `android/app/src/main/AndroidManifest.xml` and no ProGuard rules are needed for v19+ (the plugin README says GSON provides them); `res/raw/keep.xml` keeps `ic_stat_timer`.
+- Cross-isolate signal: `IsolateNameServer` from `dart:ui` (port name `studymates_timer_changed`). Drift streams do not cross isolates, hence `notifyUpdates({sessions, session_segments})` on resume or signal.
+- Entry point/bootstrap: `lib/features/timer/data/timer_notification_background.dart` (`notificationTapBackground`, `handleBackgroundNotificationAction`, `BackgroundDeps`); testable orchestration in `notification_action_runner.dart`; UI-side registration in `lib/features/timer/presentation/timer_external_change_listener.dart`.
+- Known gap (D1): Stop from the notification completes immediately with `ended_at = tap instant`, no note, and does not apply the FR-TMR-7 minimum-session rule or the discard choice.
+
+**Verification (T-18)**: `flutter analyze` clean; full `flutter test` suite 861 tests passing (90 s per-test timeout). New test files: `database_location_test.dart` (3), `timer_ui_signal_test.dart` (6), `notification_action_runner_test.dart` (12), `timer_notification_background_test.dart` (8), `notification_background_wiring_test.dart` (2), `android_manifest_test.dart` (3), `timer_external_change_listener_test.dart` (4), `background_action_integration_test.dart` (6). `focus_screen_test.dart` added 1 (14 total). Existing `connection_test.dart`, T-17 notification tests, and `widget_test.dart` still pass.
+
+**Assumptions beyond D1-D12 (T-18):**
+
+- If plugin initialization fails in the background, the action is aborted and logged; no data is changed. D9 only says the handler must not throw.
+- The background handler ignores every response except `selectedNotificationAction` with a known pause/resume/stop action id, including a plain notification tap (D11).
+- A missing database file is logged and ignored; the handler never creates a new database.
+- The UI signal is best effort. A missed signal is recovered by the `resumed` refresh; registration failures are swallowed so app startup is never blocked.
+- The UI refresh notifies only `sessions` and `session_segments`; other Drift streams that read these tables are refreshed by Drift's normal table dependency tracking.
+- Two actions racing against each other are serialized by SQLite/WAL and `busy_timeout`; a losing invalid transition is logged and ignored, and both attempts still run `sync` and the UI signal.
+- The background handler uses the real wall-clock tap instant captured before opening the database; it does not read a cached `show_timer_notification` value (D4, D10).
+
+Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 checks, including release-mode callback and process-death cases).
