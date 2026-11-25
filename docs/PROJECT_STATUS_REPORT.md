@@ -1,0 +1,510 @@
+# StudyMates — Current Project Status Report
+
+**Snapshot:** commit `7c99170` ("T-23: undo snackbar"), branch `main`, 25 Nov 2026. The tracked working tree was clean when this snapshot was taken; this report is the only new untracked file.
+
+**Purpose:** a self-contained handoff of what exists today, how it is built, and what is not finished yet. It is written for another AI or developer who has not seen this repository. It intentionally contains no roadmap or future plan; the specifications in `docs/` already cover that.
+
+---
+
+## 1. Executive summary
+
+StudyMates is a Flutter Android app for one person to record how long they study, organised as **Plan > Subject** (for example `BCS > English`). Time is tracked with a start/pause/resume/stop timer. Every session is stored as an editable log with explicit segments, so pauses are visible and elapsed time can always be recomputed from the database. The app is local-first: all data is in on-device SQLite, there is no account, no network call, and no INTERNET permission.
+
+The project is being built ticket by ticket from three specification documents. **25 of 42 tracked ticket items are complete: Phases 0 through 4 of 7.** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, and undo the last edit or delete for five seconds.
+
+The dashboard, recovery flow, settings UI, onboarding, filters, CSV export, visual polish and release work are **not implemented yet**. Several screens are still the navigation placeholders created in T-07. There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
+
+| Item | Current value |
+| --- | --- |
+| Product stage | Internal MVP, Phases 0-4 of 7 complete |
+| Tickets complete | 25 of 42 (T-01 to T-23, including T-07b and T-16b) |
+| Flutter / Dart | Flutter 3.47.9 stable / Dart 3.13.7 |
+| Static analysis | `flutter analyze`: no issues |
+| Automated tests | 1,348 passing in one full run (~1 min 18 s) |
+| Test files | 143 files ending in `_test.dart`, plus shared fakes/helpers |
+| Code size | 158 non-generated Dart files, ~18,100 lines under `lib/` |
+| Database | Drift/SQLite schema version 1, WAL, foreign keys on |
+| Device validation | None yet (no emulator or physical phone run) |
+| Release build | None yet; release currently signs with the debug key |
+| Network / accounts | None; no INTERNET permission, no analytics |
+
+### What works end-to-end today
+
+1. **Plans and subjects.** Create, rename, recolor (10 fixed swatches), archive/unarchive, move a subject to another plan, and delete only when there are no study logs. Archived plans/subjects stay visible in history but disappear from pickers.
+2. **Timer.** Start from Today with a plan and optional subject. Pause closes the current segment; resume opens a new one. Stop opens a Stop Summary sheet and freezes the end time at the moment Stop was pressed. Discard asks for confirmation. Elapsed time is always derived from stored segments, never from a counter in memory.
+3. **Timer UI.** Today shows the study-day total, a stacked bar, the start/active card and the day's completed sessions. The Focus Screen shows a large ticking clock, Pause/Resume and Stop, a note field and a focus ring. A mini timer bar appears above the bottom navigation on Log and Stats.
+4. **Notification.** A single low-importance `study_timer` notification shows the running or paused state with Pause/Resume/Stop action buttons. Actions work from a background isolate that opens its own SQLite connection, including while the UI is not running. The setting `show_timer_notification` is honoured on every sync.
+5. **Log.** Sessions are listed newest study day first, with a day total per group. Rows show `Plan > Subject`, first start to last end, active duration, and MANUAL / NEEDS REVIEW / missing-end badges. The list loads 50 rows at a time.
+6. **Editing.** A completed session opens in Session Detail: edit each segment start/end with Material date/time pickers (minute precision), add or delete segments, merge a pause by deleting the later segment, change plan/subject and note. Validation runs before a transactional save. Active sessions are read-only with a missing-end banner.
+7. **Manual add.** The Log FAB opens the same screen in create mode: plan, optional subject, start, end, note; one COMPLETED MANUAL segment is written. It defaults to a 30-minute session ending at the current whole minute.
+8. **Undo.** After a successful edit or delete, a five-second snackbar can restore the exact previous session and segments in one transaction, with all invariants re-checked.
+
+### What is not available yet
+
+- Stats/dashboard: no `StatsCalculator`, no Stats screen, no Day/Week/Month charts, no Day Detail.
+- Recovery: no pending-session detection or Today/Stats banner, no working Set end time screen, no auto-stop on launch/resume.
+- Settings: the Settings screen is a placeholder; only Manage Plans and a temporary onboarding link work. Theme mode is not wired to the settings table.
+- Onboarding, log filters, CSV export, empty-state sweep, visual polish, final verification and release build.
+- Real totals on Library cards, Subject rows and Plan/Subject detail headers; these intentionally show `0m`.
+- Device-level verification of notifications, process death, wakelocks, swipe actions and layout.
+
+---
+
+## 2. Product scope and hard constraints
+
+### In scope (MVP)
+
+Plans and subjects; timer with pause/resume; session logs; manual entry; editing; unfinished-session recovery; dashboard; settings; first-run onboarding; CSV export; local storage.
+
+### Explicitly out of scope
+
+Accounts/login, following/sharing, backend/cloud sync, goals, streaks, leaderboards, Pomodoro, iOS/web, home-screen widgets, localisation beyond English, and edit history (edits overwrite; only the short Undo exists).
+
+### Non-negotiable constraints from the specification
+
+- Local-first: on-device SQLite only; **never add the INTERNET permission or any network call**.
+- Android only; `minSdk 26`; latest stable target SDK.
+- All timestamps are **UTC epoch milliseconds** (INTEGER). Local time is used only for display and study-day bucketing.
+- UUID v4 string ids; every table has `created_at` and `updated_at` for future sync readiness.
+- At most one active (RUNNING or PAUSED) session. Sessions never overlap. Hierarchy is exactly two levels. Subject is optional.
+- Duration is never stored or typed; it is the sum of segment lengths.
+- Time pickers use minute precision (seconds set to 0); the timer itself records exact milliseconds.
+- Domain code has no Flutter imports; no business logic in widgets.
+- All colours, sizes and fonts come from design tokens; only `lib/core/theme/tokens.dart` contains `Color(0x...)` literals.
+- Fonts are bundled assets; no runtime font download.
+
+Specification precedence: `docs/01-functional-spec.md` wins for data, rules, behaviour and validation; `docs/02-theme-and-ui.md` wins for layout, navigation, copy and visuals. If they conflict, the specs say to stop and ask the owner rather than guess.
+
+---
+
+## 3. Tech stack
+
+| Area | Choice / pinned version |
+| --- | --- |
+| Framework | Flutter 3.47.9 stable, Dart 3.13.7; SDK constraint `^3.13.7` |
+| State management | `flutter_riverpod` 3.5.0 |
+| Database | `drift` 2.35.4, `drift_flutter` 0.3.1, SQLite with WAL |
+| Navigation | `go_router` 18.1.4 |
+| Notifications | `flutter_local_notifications` 23.0.1 |
+| Keep screen awake | `wakelock_plus` 1.8.2 |
+| Dates / ids / icons | `intl` 0.20.3, `uuid` 4.6.0, `material_symbols_icons` 4.2960.0 |
+| Declared but not used yet | `fl_chart` 1.3.1 (dashboard charts), `share_plus` 13.3.1 (CSV export) |
+| Platform utilities | `path_provider` 2.1.6, `package_info_plus` 10.2.2, `device_info_plus` 13.x |
+| Test / codegen | `flutter_test`, `mocktail` 1.0.5, `timezone` 0.11.2 (tests only), `drift_dev` 2.35.3, `build_runner` 2.17.1 |
+| Lints | `flutter_lints` 6.x plus `strict-casts`, `strict-inference`, `strict-raw-types` |
+
+### Android configuration
+
+- Application id: `com.hasibul.studymates` (a suggestion from the spec; the owner has not confirmed it for publishing).
+- `minSdk = 26`; `compileSdk = 37` (required by `flutter_local_notifications` 23.x); `targetSdk` follows Flutter's latest stable default.
+- Core-library desugaring enabled with `desugar_jdk_libs:2.1.4`.
+- Manifest declares only `POST_NOTIFICATIONS`. There is no INTERNET permission in the main manifest.
+- The `ActionBroadcastReceiver` from `flutter_local_notifications` is registered for notification action buttons.
+- Release build currently uses the **debug signing config**, so it is not publishable yet.
+- Environment workarounds: `ndkVersion` is pinned to `30.0.16248370` because the expected 28.2 NDK on this machine is a broken stub; `kotlin.incremental=false` because the Kotlin incremental compiler fails when the project (`D:`) and pub cache (`C:`) are on different drives. Both are documented deviations to remove when the machine/SDK is repaired.
+- Bundled fonts: Plus Jakarta Sans (headings/display), Inter (body), Noto Sans Bengali (so Bangla notes render).
+
+---
+
+## 4. Repository layout
+
+```text
+docs/                     specifications, ticket plan, live progress, manual test notes
+docs/01-functional-spec.md
+docs/02-theme-and-ui.md
+docs/03-implementation-tickets.md
+docs/progress.md          live status + per-ticket notes and verification records
+drift_schemas/            exported schema JSON (v1)
+lib/
+  core/
+    db/                   Drift tables, AppDatabase, generated code, connection/location
+    domain/time/          DateOnly, StudyDay, ZoneRules, duration formatting
+    id/                   UUID helper
+    lifecycle/            app lifecycle provider
+    router/               GoRouter, routes, destinations
+    services/             haptics and wakelock abstractions
+    theme/                tokens, light/dark themes, text styles, colours
+    time/                 Clock typedef and minute precision helper
+    widgets/              app shell, mini timer slot, undo host, placeholders
+  features/
+    plans/{data,domain,presentation}/
+    timer/{data,domain,presentation}/
+    logs/{data,domain,presentation}/
+    recovery/presentation/          (placeholder)
+    dashboard/presentation/         (placeholder)
+    settings/{data,domain,presentation}/
+    onboarding/presentation/        (placeholder)
+test/                     unit, widget and in-memory-Drift integration tests
+tool/                     timeout wrapper helpers
+assets/fonts/             bundled font files and licences
+```
+
+Every feature follows the same layering:
+
+- `domain/`: entities, repository interfaces, pure rules and calculations. No Flutter imports (enforced by a test that scans every `lib/**/domain/` directory).
+- `data/`: Drift repositories, row mappers, platform gateways, provider wiring.
+- `presentation/`: screens, widgets, Riverpod controllers/providers. Widgets render; controllers and repositories decide.
+
+---
+
+## 5. Architecture and cross-cutting design
+
+### 5.1 App bootstrap
+
+`lib/main.dart` opens the real database (`AppDatabase(openAppConnection())`), overrides `appDatabaseProvider`, and runs `StudyMatesApp` inside a `ProviderScope`. The app:
+
+- listens to the lifecycle provider and the active-session stream from startup so a session is restored silently on launch;
+- keeps the notification coordinator alive so every timer/setting/permission change resyncs the notification;
+- wraps `MaterialApp.router` in a `TimerExternalChangeListener` (background-isolate signals) and a `UndoSnackbarHost` (global five-second Undo snackbar);
+- uses the custom `lightTheme` / `darkTheme` with the current `ThemeMode`.
+
+### 5.2 Navigation
+
+`go_router` with a `StatefulShellRoute.indexedStack` and three branches: **Today**, **Log**, **Stats**. The fourth bottom-nav slot is deliberately reserved for the future Friends layer and is not built. The gear icon is available on all three tabs and pushes Settings.
+
+Root-navigator routes sit above the shell: `/onboarding`, `/focus`, `/end-time/:sessionId`, `/session/new`, `/session/:sessionId`, `/day/:date`, and the nested library chain `/library` -> `/library/plan/:planId` -> `/library/plan/:planId/subject/:subjectId`. Focus is a root route so the mini bar never appears on it. Routes for screens that are still placeholders already exist, so later tickets replace the widget rather than the route.
+
+### 5.3 Database and transactions
+
+Single Drift database with schema version 1 and five tables (details in section 6). `AppDatabase` seeds the default plan `General` on creation and applies the shared connection PRAGMAs in `beforeOpen`, so in-memory test databases behave like the real file.
+
+`lib/core/db/database_location.dart` is the only place that knows the database name/path/pragmas. Both the UI connection and the background-isolate connection use the same constants and the same file resolution:
+
+- `PRAGMA journal_mode = WAL`
+- `PRAGMA foreign_keys = ON`
+- `PRAGMA busy_timeout = 5000`
+
+The main connection uses `driftDatabase` with `DriftNativeOptions`; the background isolate uses a plain `NativeDatabase(File, setup:)` on the same file. There is deliberately no `shareAcrossIsolates`, and Drift streams do not cross isolates. WAL plus the busy timeout serialise the two connections.
+
+Every multi-row/business write runs in one Drift transaction and re-reads/re-checks invariants before committing. A failed validation or a duplicate id rolls back to a byte-identical database. There is no migration step yet because schema version 1 is the first schema; the upgrade skeleton is in place.
+
+### 5.4 Time, clock and study days
+
+- `typedef Clock = int Function()` with `systemClock()` in `lib/core/time/clock.dart`; repositories and controllers take a clock so tests can control "now".
+- `ZoneRules` abstracts local-time conversion: `DeviceZone` in production, `TzZoneRules` (package `timezone`) in tests. All wall-clock conversion and day bucketing goes through it, including daylight-saving days.
+- `DateOnly` is a date without a zone and uses `DateTime.utc(y, m, d + n)` for `addDays`, so it is DST-immune.
+- A session belongs wholly to the study day of its `started_at`. It is never split across days. Grouping is computed at read time from `started_at` and the current `day_start_minutes`, so changing that setting re-buckets all history without rewriting rows.
+- `StudyDay.studyDayOf` subtracts the day-start minutes in wall-clock fields; `StudyDay.studyDayRange` builds both range ends from local date/time components (not "start + 24h"), so a DST day can be 23 or 25 hours.
+
+### 5.5 Validation and errors
+
+All user-facing rule failures use `ValidationCode` (`lib/features/timer/domain/validation_error.dart`) with the exact copy from spec section 15. A validation function returns only the **first** failure. The original spec codes are `E_END_BEFORE_START`, `E_FUTURE`, `E_OVERLAP`, `E_NO_TIME`, `E_ACTIVE_EXISTS`, `E_NAME_EMPTY`, `E_NAME_TAKEN`, `E_HAS_SESSIONS`. The implementation adds codes the spec did not cover: `E_SEGMENT_ORDER`, `E_NOTE_TOO_LONG`, `E_SESSION_NOT_COMPLETED`, `E_SUBJECT_PLAN_MISMATCH`, plus repository-level `E_NOT_FOUND`, `E_DEFAULT_PLAN` and `E_PLAN_ARCHIVED`.
+
+`E_OVERLAP` is rendered as `This overlaps your session on {date}, {start}-{end}.` with an injected zone and clock. Touching endpoints do **not** overlap. A time equal to `now` is valid; strictly later is `E_FUTURE`.
+
+### 5.6 Theme and design tokens
+
+Custom Material 3 light and dark `ColorScheme`s built from `lib/core/theme/tokens.dart`: a full colour palette, 10 fixed subject colours (Indigo, Teal, Coral, Amber, Sky, Rose, Lime, Violet, Slate, Orange), spacing, radii, touch targets, sheet height fraction, button sizes and later ticket-specific tokens. `app_theme.dart` composes the schemes and text themes; `text_styles.dart` holds the named text roles.
+
+One current limitation: `themeModeProvider` defaults to `ThemeMode.system` and is not yet connected to the `theme_mode` settings row. The Settings screen (T-34) is still a placeholder, so this setting currently has no UI.
+
+---
+
+## 6. Data model
+
+Schema version 1, all timestamps UTC epoch milliseconds, all ids UUID strings.
+
+| Table | Columns |
+| --- | --- |
+| `plans` | `id` PK, `name`, `color` (ARGB int), `icon` (key), `is_archived`, `is_default`, `created_at`, `updated_at` |
+| `subjects` | `id` PK, `plan_id` FK -> plans RESTRICT, `name`, `color` (nullable ARGB override), `is_archived`, `created_at`, `updated_at` |
+| `sessions` | `id` PK, `plan_id` FK -> plans RESTRICT, `subject_id` nullable FK -> subjects RESTRICT, `started_at`, `ended_at` nullable, `status` RUNNING/PAUSED/COMPLETED, `source` TIMER/MANUAL, `note` nullable max 280, `needs_review`, `created_at`, `updated_at` |
+| `session_segments` | `id` PK, `session_id` FK -> sessions CASCADE, `start_at`, `end_at` nullable (null = open), `created_at`, `updated_at` |
+| `settings` | `key` PK, `value` TEXT nullable, `created_at`, `updated_at` |
+
+Case-insensitive uniqueness is enforced in SQL: one unique index on `lower(plans.name)` across all plans including archived, and one on `(subjects.plan_id, lower(subjects.name))`. Sessions have indexes on `started_at` and `status`; segments have indexes on `(session_id, start_at)` and `start_at`. Foreign keys are ON.
+
+### Invariants (enforced in repository transactions)
+
+| ID | Invariant |
+| --- | --- |
+| I1 | At most one session is RUNNING or PAUSED. |
+| I2 | Segments are ordered and non-overlapping; every closed segment has start < end. |
+| I3 | RUNNING has exactly one open last segment; PAUSED has no open segment; COMPLETED has no open segment and an end. |
+| I4 | `started_at` equals the first segment start. For COMPLETED, `ended_at` equals the last segment end. Active sessions have `ended_at` null. |
+| I5 | Duration is the sum of `(end_at - start_at)`; an open segment uses now. It is never stored. |
+| I6 | No two sessions overlap. A session occupies `[started_at, ended_at]`; an active one occupies `[started_at, now]`. |
+| I7 | A session's subject belongs to the session's plan. |
+
+### Settings keys and defaults
+
+`day_start_minutes = 0`, `unfinished_threshold_hours = 8`, `auto_stop_hours = 0` (off), `min_session_seconds = 60`, `last_plan_id`, `last_subject_id`, `theme_mode = system`, `keep_screen_on = true`, `show_timer_notification = true`, `onboarding_done = false`, plus two internal flags: `notification_permission_asked` and `notification_hint_dismissed`.
+
+Missing rows mean "use the default"; defaults are never written. Reads are total and fall back to the default on malformed values; writes validate first and throw `InvalidSettingException` without touching the database. `last_plan_id`/`last_subject_id` have no foreign key and are treated as stale by consumers if the row is gone.
+
+Seed on first launch: one plan named **General**, `is_default = true`, colour Indigo `0xFF5B5BD6`, icon `book`. The default plan can be renamed but not archived or deleted.
+
+---
+
+## 7. Timer and session state machine
+
+| From | Action | To | Effect |
+| --- | --- | --- | --- |
+| none | start(plan, subject?) | RUNNING | Create a TIMER session with one open segment at now. Reject if an active session exists. Save last-used plan/subject. |
+| RUNNING | pause | PAUSED | Close the open segment at now. |
+| PAUSED | resume | RUNNING | Open a new segment at now. |
+| RUNNING | stop(note?) | COMPLETED | Close the open segment at the **Stop-press instant**, set `ended_at` to it. |
+| PAUSED | stop(note?) | COMPLETED | Ignore the stop instant; set `ended_at` to the end of the last segment (the pause time). |
+| RUNNING/PAUSED | discard | deleted | Delete the session; segments cascade. Frontend asks for confirmation. |
+| RUNNING/PAUSED | recover(endAt) | COMPLETED | **Not implemented yet** (T-25). Rules are in spec section 8.5. |
+
+The pure transition functions live in `lib/features/timer/domain/timer_transitions.dart`; persistence lives in `DriftTimerRepository`, which runs each transition in a transaction and asserts I1-I4 before commit. `start` also checks I6/I7 and writes the last-used setting in the same transaction.
+
+Elapsed time is always `sum(closed segment lengths) + (now - open segment start)`; it is recomputed from the database while a timer widget is visible. There is no running counter as the source of truth. The ticker is Riverpod `autoDispose`, so it stops when no timer UI listens, and it freezes while PAUSED.
+
+---
+
+## 8. Implemented work, phase by phase
+
+Ticket IDs below are the implementation tickets in `docs/03-implementation-tickets.md`. Each completed ticket had its acceptance items met, `flutter analyze` clean, tests passing, a tick in `docs/progress.md`, and a commit named after the ticket. `docs/progress.md` contains the detailed per-ticket decisions, deviations and verification counts.
+
+### Phase 0 — Foundation (complete)
+
+| Ticket | Result |
+| --- | --- |
+| T-01 | Flutter project scaffolded for Android, package `com.hasibul.studymates`, `minSdk 26`, app label StudyMates, strict lints, no INTERNET permission, git initialised. |
+| T-02 | All runtime/dev packages added and pinned; feature-first folder structure; `ProviderScope`; domain-purity test. |
+| T-03 | Design tokens, custom light/dark Material 3 themes, bundled fonts, text styles, subject palette; theme tests. |
+| T-04 | Drift schema v1 with the five tables, indexes, converters, WAL/foreign-key PRAGMAs, `General` seed, connection tests, exported `drift_schemas/drift_schema_v1.json`. |
+| T-05 | Pure time/validation core: `DateOnly`, `StudyDay`, `ZoneRules`/`DeviceZone`, duration formatters, `SessionValidator`, overlap/ordering/future checks, DST and day-start tests; extra `E_SEGMENT_ORDER` code. |
+| T-06 | Typed settings repository: defaults, bounds, total reads, validated writes, last-used pair write, notification flags and one-shot readers for the background isolate. |
+| T-07 | App shell with three-tab `StatefulShellRoute`, all routes and placeholder screens reachable, settings action, back-button behaviour, router tests. |
+| T-07b | Renamed the hierarchy from Project to Plan throughout code, tables, settings keys and tests without changing behaviour. |
+
+### Phase 1 — Plans and Subjects (complete)
+
+| Ticket | Result |
+| --- | --- |
+| T-08 | `PlanRepository` and `SubjectRepository` interfaces plus Drift implementations: case-insensitive name uniqueness, trim/1-40 validation, archive rules, default-plan protection, delete blocked when sessions exist, subject colour override, move subject with conflict handling. |
+| T-09 | Library screen: plan cards (colour dot, name, subject count, current total), archived toggle, Add/Edit sheet with name, 10-swatch colour picker, parent plan for subjects, delete-vs-archive flow, error message mapping, empty/loading/error states. |
+| T-10 | Plan Detail and Subject Detail: live-by-id streams, subject list, archive/edit actions, move-subject sheet, delete flow, breadcrumb navigation, edge-case and end-to-end tests. |
+
+Known Phase 1 placeholders kept for T-32: Library/Plan/Subject totals and the 7-day sparkline show `0m`/empty; Subject Detail's Recent Sessions card is an empty friendly card.
+
+### Phase 2 — Timer core (complete)
+
+| Ticket | Result |
+| --- | --- |
+| T-11 | Timer repository and pure state machine: start/pause/resume/stop/discard, segment persistence, one-active-session rule, overlap checks, last-used setting write, watch-active stream, completed-session range queries. |
+| T-12 | Riverpod timer providers and elapsed time: active-session stream, one-second autoDispose ticker, derived elapsed/paused totals, stop flow; clock reused from `core/time`. |
+| T-13 | Subject Picker bottom sheet: search, Recent chips from real sessions, collapsible plan groups with colours, optional subject, archived filtering, "+ New subject" via the existing sheet; pure picker logic; new read-only `watchRecentSelections` and `watchAllSubjects`. |
+| T-14 | Today screen: time-based greeting, date, study-day total and stacked bar, start card with last-used chip, active card that opens Focus, today's sessions list, empty/loading/error states, one-time notification permission hint, study-day rollover on resume. |
+| T-15 | Focus Screen: full-screen clock (tabular digits), pulsing/static ring, Pause/Resume/Stop, note (280), wakelock according to setting, minimize; Stop Summary sheet with studied duration, start/end/paused line, optional subject change, note, Save/Keep going/Discard confirmation, short-session notice. Stop is frozen at press time; `TimerRepository.stop` accepts a selection and a stop instant and writes atomically. |
+| T-16 | Mini timer bar above the bottom nav on Log and Stats only: `Plan > Subject`, live elapsed, opens Focus, hidden when no active session, one semantics node, tabular figures. |
+| T-16b | `show_timer_notification` setting added end-to-end (key, default, repository accessors, tests). |
+
+### Phase 3 — Notification (complete, device checks pending)
+
+| Ticket | Result |
+| --- | --- |
+| T-17 | Timer notification: one `study_timer` channel/id, RUNNING with Android chronometer (`when = now - elapsed`), PAUSED with elapsed text, Pause/Stop or Resume/Stop actions, tap opens Focus when a session is active, permission request/hint flow, setting respected. A single `TimerNotificationService.sync` is the only post/update/cancel path; it reads the setting from the database on every call and serialises calls. |
+| T-18 | Notification actions in a background isolate: `@pragma('vm:entry-point')` handler, separate SQLite connection with the same pragmas, testable `NotificationActionRunner` (repository transition -> one notification sync -> UI signal), `IsolateNameServer` cross-isolate signal, UI listener + `resumed` refresh using `notifyUpdates`, Android manifest wiring, manual test plan. |
+
+Accepted gap D1: **Stop from the notification** completes immediately at the tap instant with no note, and it does not apply the minimum-session rule or the discard choice. This is intentional and documented, not a handler bug; foreground Stop keeps those rules.
+
+### Phase 4 — Logs and editing (complete)
+
+| Ticket | Result |
+| --- | --- |
+| T-19 | Log screen: paged query (`limit + 1`, 50 per page), grouping by study day newest-first, per-day totals, incomplete detection, `MANUAL` / `NEEDS REVIEW` / `Still running or missing end` badges, relative Today/Yesterday labels, 12-hour times, lazy loading near the end, empty and error states. Rows open Session Detail; FAB opens manual add. |
+| T-20 | Segment edit rules (domain + repository): immutable snapshots, `EditRules.validate`, merge-adjacent, whole-session overlap check excluding self, plan/subject ownership, note trimming/280, completed-only editing, one transaction for session + segments, re-validation after write, injected clock/id, `SessionEditException` with conflicting range. |
+| T-21 | Session Detail / Edit screen: read-only header (subject picker disabled for active sessions), derived study date, auto-summed duration, collapsible segment summary, per-segment rows, material date/time pickers at minute precision, add/delete segment, pause rows with remove, dirty-back confirmation, save/delete, study-day "Moves to ..." note, missing-end banner for active sessions. |
+| T-22 | Manual add session: create mode of the same screen, defaults to last used plan/subject only as a starting pair, 30-minute range ending at the floored minute, one COMPLETED MANUAL segment, optional subject, no discard prompt on back, "Session added" confirmation, create-mode repository validation. |
+| T-23 | Undo snackbar: one app-wide pending snapshot with a monotonic token, pre-write snapshot read in the same transaction, five-second snackbar with Undo, transactional restore of every session column and all segments including ids/timestamps, re-check of ownership/one-active/overlap, double-tap safety, failure snackbar, host in `MaterialApp.builder`. |
+
+---
+
+## 9. Screen-by-screen status
+
+| Screen | Status | Notes |
+| --- | --- | --- |
+| Onboarding | Placeholder (T-36) | Reachable from a temporary Settings tile only. |
+| Today | Implemented | Greeting, total + stacked bar, start/active card, sessions list, permission hint. No pending banner yet. |
+| Subject Picker | Implemented | Search, recents, plan groups, optional subject, add subject. |
+| Focus Screen | Implemented | Real timer, wakelock, ring, note, pause/resume/stop. |
+| Stop Summary | Implemented | Note, subject change, save/keep going/discard, short-session notice. |
+| Log | Implemented | Grouping, totals, badges, lazy loading. No filter chips or pending banner. |
+| Session Detail / Edit | Implemented | Segment editing, validation, delete, manual create mode. Set-end-time action routes to a placeholder. |
+| Stats | Placeholder (T-28) | No dashboard logic or charts. |
+| Day Detail | Placeholder (T-31) | Route accepts a date string only. |
+| Library | Implemented | Plan cards with real subject count, placeholder total. |
+| Plan Detail | Implemented | Live plan/subjects, actions; total/sparkline are placeholders. |
+| Subject Detail | Implemented | Colour, actions, move, delete; total and recent sessions are placeholders. |
+| Add/Edit Plan or Subject | Implemented | Shared bottom sheet with colour swatches and parent-plan picker. |
+| Settings | Placeholder (T-34) | Only Manage Plans and a temporary onboarding link work. |
+| Set end time | Placeholder (T-25) | Shows the session id and a Back button. |
+| Pending session banner | Not built (T-24) | Missing-end banner exists on Session Detail, but its Set end time target is the placeholder. |
+| CSV export | Not built (T-35) | `share_plus` is declared but unused. |
+
+---
+
+## 10. Important implementation details worth knowing
+
+### 10.1 The timer cannot be corrupted by a kill
+
+Nothing keeps elapsed time in a variable that must survive. The session and its segments are always in SQLite; the displayed clock is a derived stream that ticks once per second while visible. After a kill/reboot, the app reads the open segment and recomputes. Tests simulate restart by reopening an in-memory/real Drift database. This is the central design decision of the app.
+
+### 10.2 Segment model instead of a paused-seconds field
+
+A pause is the gap between two segments. This gives exact pause times for the editor, the dashboard timeline and `Paused 35m` summaries, and makes duration derivable. Editing is segment-level: extend/trim by changing segment endpoints, add a segment for untracked time, delete a segment, or merge adjacent segments to remove a pause.
+
+### 10.3 Editing is transactional and re-validated
+
+`DriftSessionEditRepository` loads the session and segments, captures the previous snapshot, checks plan/subject existence and I7, fetches overlap candidates with a bounded query, runs `EditRules.validate`, updates the session row, replaces segment rows, then re-reads and asserts I2/I3/I4. Any throw rolls back everything. Only COMPLETED sessions are editable; active sessions are read-only. A manual session has no stored prior state, so manual add is not undoable.
+
+### 10.4 Undo is a snapshot restore, not an inverse operation
+
+Before a successful edit/delete, the repository reads a full `SessionSnapshot` (every session column plus all segments with their ids and timestamps). Undo calls `restoreSession`, which re-inserts the row and segments in one transaction and re-checks ownership, the one-active-session rule and overlap with other sessions. It can legitimately fail if the world changed in between (for example a new overlapping session); the user then sees `Couldn't undo. Your logs were left as they are.` A pending Undo is not persisted across process death, and only one exists app-wide.
+
+### 10.5 Notification is one shared, serialised sync
+
+`TimerNotificationService.sync(db)` is the only place that posts, updates or cancels the timer notification. On each call it reads `show_timer_notification` fresh from that database, reads the active session and permission state, runs a pure planner (`CancelNotification`, `ShowRunning`, `ShowPaused`), then calls the gateway. Calls are chained so an older call cannot overwrite a newer state. Errors are logged and swallowed: notification failure never blocks tracking.
+
+The background action path is: platform callback -> `NotificationActionRunner` -> repository transition at the captured tap instant -> one `sync` -> best-effort `IsolateNameServer` signal. The UI isolate listens for the signal and calls `notifyUpdates({sessions, session_segments})`, plus refreshes on `resumed`. A missed signal is recovered by the resume refresh. Unknown/stale actions are ignored without data changes.
+
+### 10.6 Study-day grouping happens at read time
+
+No day key is stored. The Log groups loaded sessions using `StudyDay.studyDayOf(started_at, dayStartMinutes, zone)`. Changing the day-start setting re-buckets the same rows; changing the device timezone does the same. This is documented, expected behaviour. The Log's Today/Yesterday labels use the current study-day window provider, so they roll over at the configured boundary.
+
+### 10.7 Log paging handles day boundaries
+
+Page size is 50. The repository fetches `limit + 1` to know `hasMore`. Because a page boundary can split a study day, the grouper drops the oldest day while `hasMore` is true, and the screen loads another page when the user is near the end (or immediately if every day was dropped, so the empty state never flashes). A page request is ignored while another is in flight.
+
+### 10.8 Test seams are deliberate
+
+- `Clock` is injected everywhere time matters; no new `DateTime.now()` was added outside the existing clock/defaults.
+- `ZoneRules` is injected; tests use the real `timezone` package.
+- Id generation is injected into edit repositories.
+- Material date/time pickers are behind provider seams so widget tests can use fakes.
+- The notification gateway is an interface; tests use a fake gateway.
+- `AppDatabase` is overridden in tests with an in-memory executor (and some integration tests use a real temporary file).
+
+---
+
+## 11. Testing and verification
+
+### Current result
+
+```text
+flutter analyze
+  No issues found! (105.4 s)
+
+flutter test --reporter expanded
+  1348 tests, All tests passed! (~78 s)
+```
+
+That is the complete host suite, not a subset. The working tree was clean before and after the runs.
+
+### What the suite covers
+
+- Pure domain rules: `StudyDay` (00:00/04:00 boundaries, DST, crossing sessions), duration formatting, the timer state machine and every invalid transition, session validation/overlap, notification planning, subject-picker logic, Today aggregation, log grouping, edit rules, manual draft rules, study-day shift, pending Undo.
+- Drift repositories against in-memory SQLite: schema constraints, indexes, seed, case-insensitive uniqueness, delete/archive rules, I1-I7, timer transitions, completed-range queries, recent selections, logs, edit/restore transactions.
+- Riverpod controllers/providers with fake clocks and fake repositories: start/stop flows, ticker, notification coordinator, permission providers, undo controller, session actions.
+- Widgets/screens: Today, Focus, Stop Summary, Subject Picker, mini timer bar, Log and its rows/badges/headers/empty state, Session Detail (edit and manual add), segment sheet, Library, Plan/Subject detail, edit sheet, move sheet, colour picker, undo host, app boot.
+- Integration-style Flutter tests against real in-memory Drift: manual add through the screen, undo flow, background notification actions, notification wiring.
+- Architecture test: no `package:flutter/` or `dart:ui` import in any `lib/**/domain/` file.
+
+### What the tests deliberately cannot prove
+
+These need a real Android device/emulator, and none has been run yet:
+
+- the engine actually spawning the background isolate for a notification action and invoking the entry point;
+- real `IsolateNameServer` delivery between isolates;
+- the real notification shade, Android 13+ permission flow, and process death;
+- release-mode tree shaking of the `@pragma('vm:entry-point')` callback;
+- wakelock, haptics, real Material pickers, swipe gestures, snackbar position above the mini bar/navigation, and light/dark layout at large text scale;
+- end-to-end timer correctness after killing the process or rebooting the phone;
+- performance with a year of data.
+
+`docs/manual-tests/T-18.md` lists 11 concrete notification checks for a device, including the release-build and process-death cases.
+
+### Test commands
+
+```bash
+flutter analyze
+flutter test --fail-fast --reporter expanded
+.\run_tests.ps1        # Windows wrapper with an external process timeout
+```
+
+`dart_test.yaml` sets a 60 s per-test timeout and a 2-minute suite-load timeout. Note a small documentation inconsistency: the README says the wrapper allows five minutes, but `run_tests.ps1` currently enforces 180 seconds.
+
+---
+
+## 12. Deviations, caveats and current limitations
+
+### Functional gaps (this is what is missing, not a plan)
+
+- Dashboard: `StatsCalculator`, Stats shell, Week bar chart, Month heatmap, Day view/timeline, Day Detail, plan/subject breakdowns, range navigation, empty states, pending indicator. Today has its own small aggregation for the home screen only.
+- Recovery: pending detection (RUNNING older than threshold / PAUSED since last segment end), Today and Stats banners, the real Set end time screen and the recovery algorithm, auto-stop on launch/resume, needs-review marking.
+- Settings screen: day start, theme, keep screen on, show timer notification switch with disabled-on-denied-permission state, about/version, CSV export entry.
+- Onboarding: three steps, optional first plan/subject, day-start choice, `onboarding_done` redirect.
+- Log filters by plan/subject/date range, and the pending banner on Log.
+- CSV export through the share sheet.
+- Real totals and sparkline on Library/Plan/Subject; recent sessions on Subject Detail.
+- Visual polish, empty-state sweep, accessibility/verification pass, release build and signing.
+
+### Behavioural caveats in completed work
+
+- **Notification Stop (D1):** ends at the tap instant, no note, no minimum-session prompt, no discard choice. Documented and accepted.
+- **Undo:** one pending action app-wide; not persisted across process death; restore can fail if the restored range would now violate ownership/one-active/overlap rules.
+- **Remove pause:** `SessionActions.removePause` exists and is tested, but the UI path currently removes a pause by deleting/merging in the draft and saving, which registers as `Session updated`, not `Pause removed`.
+- **Set end time:** Session Detail's missing-end banner pushes the T-25 placeholder route, so the button currently goes nowhere useful.
+- **Log warning badge:** `Still running or missing end` is display-only; tapping it does nothing.
+- **Manual add:** deliberately not undoable (there is no previous stored state), and it does not write `last_plan_id`/`last_subject_id`; it only reads them as a starting pair.
+- **Active sessions:** excluded from totals and read-only in Session Detail until completed or recovered.
+- **Theme:** light/dark themes exist, but the setting is not wired; the app follows the system theme. `theme_mode` is stored by the repository but unused by the UI.
+- **Long-press/tap semantics** on the mini bar and some cards are built for accessibility, but not device-verified.
+
+### Repository/tooling caveats
+
+- README.md is still the default Flutter template except for a testing section; the real documentation is in `docs/`.
+- No CI configuration exists; verification is local.
+- Release signing is the debug key; package id is unconfirmed.
+- Android NDK and Kotlin incremental-compiler workarounds are pinned for this Windows machine (see section 3).
+- `DateTime.now()` is confined to `systemClock()`, a few repository constructor defaults and the first-launch seed; feature code takes an injected `Clock`.
+- `lib/features/plans/presentation/subject_picker_sheet.dart` is a leftover T-13 placeholder; active screens use `lib/features/timer/presentation/subject_picker_sheet.dart`.
+- Documentation says five minutes for `run_tests.ps1`; the script uses 180 seconds.
+
+### Data/backup limitation
+
+The database lives only on the device. There is no backup/restore yet, and CSV export cannot be re-imported. Losing or uninstalling the app loses the history. This is known and should be stated to any user relying on the MVP.
+
+---
+
+## 13. Working conventions for anyone continuing the project
+
+These come from `AGENTS.md` and the ticket document and were followed for every completed ticket:
+
+1. Work on **one ticket at a time, in order**. Do not start the next ticket until the owner confirms.
+2. Read only the current ticket plus the spec sections it lists; do not read all docs every time.
+3. Functional spec wins for data/rules; UI spec wins for layout/visuals. If unclear, stop and ask; do not guess.
+4. Definition of done: acceptance items met, `flutter analyze` clean, relevant tests passing, ticket ticked in `docs/progress.md`, commit named with the ticket id.
+5. No hard-coded colours/sizes/fonts; use the tokens from `lib/core/theme/tokens.dart`.
+6. Domain folders must stay Flutter-free; no business logic in widgets.
+7. All timestamps UTC epoch milliseconds; never keep a running counter as timer truth.
+8. Never add the INTERNET permission, network calls, accounts, analytics or runtime font downloads.
+9. Run tests with `flutter test --fail-fast --reporter expanded` (or `run_tests.ps1` on Windows).
+
+### Key files to open first
+
+| Concern | File |
+| --- | --- |
+| Product rules | `docs/01-functional-spec.md` |
+| Visual/layout rules | `docs/02-theme-and-ui.md` |
+| Ticket order and acceptance | `docs/03-implementation-tickets.md` |
+| Live status and per-ticket notes | `docs/progress.md` |
+| Schema | `lib/core/db/tables.dart`, `lib/core/db/app_database.dart` |
+| Timer state machine | `lib/features/timer/domain/timer_transitions.dart`, `.../data/drift_timer_repository.dart` |
+| Validation | `lib/features/timer/domain/session_validator.dart`, `.../domain/validation_error.dart` |
+| Study day | `lib/core/domain/time/study_day.dart` |
+| Notification | `lib/features/timer/data/timer_notification_service.dart`, `.../data/notification_action_runner.dart`, `.../data/timer_notification_background.dart` |
+| Logs/editing | `lib/features/logs/domain/`, `.../data/session_edit_repository_impl.dart` |
+| Undo | `lib/features/logs/presentation/providers/undo_controller.dart`, `.../domain/pending_undo.dart` |
+| Theme | `lib/core/theme/tokens.dart`, `.../app_theme.dart` |
+| Navigation | `lib/core/router/app_router.dart`, `.../app_routes.dart` |
+
+---
+
+## 14. Bottom line
+
+StudyMates currently has a working, well-tested foundation and a complete timer/log/edit loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits are transactional, and the notification background path was designed for a killed app. The UI is intentionally incomplete in exactly the areas covered by Phases 5-7: recovery, dashboard, settings/onboarding, export and release polish. Confidence is currently limited to the host: 1,348 automated tests and a clean analyzer, with no emulator, device or release-build run yet.
