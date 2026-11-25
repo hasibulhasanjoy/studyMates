@@ -5,6 +5,7 @@ import 'package:studymates/core/db/tables.dart';
 import 'package:studymates/core/id/new_id.dart' as ids;
 import 'package:studymates/features/logs/domain/edit_models.dart';
 import 'package:studymates/features/logs/domain/edit_rules.dart';
+import 'package:studymates/features/logs/domain/manual_session_draft.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/timer/data/session_mappers.dart';
 import 'package:studymates/features/timer/domain/session.dart' as domain;
@@ -39,6 +40,88 @@ final class DriftSessionEditRepository implements SessionEditRepository {
     if (loaded == null) return null;
     if (loaded.row.status != dbconv.SessionStatus.completed) return null;
     return _snapshotOf(loaded);
+  }
+
+  @override
+  Future<domain.Session> createManualSession(ManualSessionDraft draft) {
+    final int now = _nowMs();
+    return _db.transaction(() async {
+      final ManualSessionDraft normalized = draft.normalized();
+
+      final PlanRow? plan = await _plan(normalized.planId);
+      if (plan == null) {
+        throw const SessionEditException(ValidationCode.eNotFound);
+      }
+      final String? subjectId = normalized.subjectId;
+      if (subjectId != null) {
+        final SubjectRow? subject = await _subject(subjectId);
+        if (subject == null) {
+          throw const SessionEditException(ValidationCode.eNotFound);
+        }
+        if (subject.planId != normalized.planId) {
+          throw const SessionEditException(
+            ValidationCode.eSubjectPlanMismatch,
+          );
+        }
+      }
+
+      final List<EditedSegment> segments = <EditedSegment>[
+        EditedSegment(
+          startAt: normalized.startMs,
+          endAt: normalized.endMs,
+        ),
+      ];
+      final List<OccupiedRange> others = await _otherSessions(
+        excludeId: null,
+        segments: segments,
+      );
+      final EditValidationResult result = EditRules.validateManualSession(
+        draft: normalized,
+        nowMs: now,
+        otherSessions: others,
+      );
+      if (result is EditInvalid) {
+        throw SessionEditException(result.code, conflict: result.conflict);
+      }
+      final EditValid valid = result as EditValid;
+
+      final String sessionId = _newId();
+      final String segmentId = _newId();
+      await _db.into(_db.sessions).insert(
+        SessionsCompanion.insert(
+          id: sessionId,
+          planId: normalized.planId,
+          subjectId: Value<String?>(subjectId),
+          startedAt: valid.startedAt,
+          endedAt: Value<int?>(valid.endedAt),
+          status: dbconv.SessionStatus.completed,
+          source: dbconv.SessionSource.manual,
+          note: Value<String?>(valid.note),
+          needsReview: const Value<bool>(false),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await _db.into(_db.sessionSegments).insert(
+        SessionSegmentsCompanion.insert(
+          id: segmentId,
+          sessionId: sessionId,
+          startAt: valid.startedAt,
+          endAt: Value<int?>(valid.endedAt),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      final _Loaded? saved = await _load(sessionId);
+      if (saved == null) {
+        throw StateError(
+          'Session $sessionId disappeared during its own transaction.',
+        );
+      }
+      // Defensive post-check: I2, I3 and I4 must hold for the stored result.
+      return sessionFromRows(saved.row, saved.segments);
+    });
   }
 
   @override
@@ -345,7 +428,7 @@ final class DriftSessionEditRepository implements SessionEditRepository {
 
   /// Other sessions that could overlap [segments] (I6 candidate filter).
   Future<List<OccupiedRange>> _otherSessions({
-    required String excludeId,
+    required String? excludeId,
     required List<EditedSegment> segments,
   }) async {
     if (segments.isEmpty) return const <OccupiedRange>[];
@@ -359,13 +442,16 @@ final class DriftSessionEditRepository implements SessionEditRepository {
 
     final List<SessionRow> rows =
         await (_db.select(_db.sessions)
-              ..where(
-                (Sessions t) =>
-                    t.id.isNotValue(excludeId) &
-                    t.startedAt.isSmallerThanValue(maxEnd) &
-                    (t.endedAt.isNull() |
-                        t.endedAt.isBiggerThanValue(minStart)),
-              ))
+              ..where((Sessions t) {
+              final Expression<bool> range =
+                  t.startedAt.isSmallerThanValue(maxEnd) &
+                  (t.endedAt.isNull() |
+                      t.endedAt.isBiggerThanValue(minStart));
+              // A null excludeId means "no session to ignore" (create flow).
+              return excludeId == null
+                  ? range
+                  : t.id.isNotValue(excludeId) & range;
+            }))
             .get();
 
     return <OccupiedRange>[

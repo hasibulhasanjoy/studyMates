@@ -155,6 +155,47 @@ void main() {
       await _unmount(tester);
     });
 
+    testWidgets('manual Add session opens over the Log tab', (tester) async {
+      await _pumpApp(tester, db);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Log'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionDetailScreen), findsOneWidget);
+      expect(find.text(kAddSessionTitle), findsOneWidget);
+      expect(
+        tester
+            .widget<NavigationBar>(
+              find.byType(NavigationBar, skipOffstage: false),
+            )
+            .selectedIndex,
+        1,
+      );
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SessionDetailScreen), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(
+        tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+        1,
+      );
+
+      await _unmount(tester);
+    });
+
     testWidgets('the Focus route builds FocusScreen', (tester) async {
       final haptics = _FakeHaptics();
       final wakelock = _FakeWakelock();

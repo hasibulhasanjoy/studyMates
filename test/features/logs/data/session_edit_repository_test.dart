@@ -15,9 +15,12 @@ import 'package:studymates/core/db/tables.dart';
 import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/core/domain/time/study_day.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymates/features/logs/data/drift_log_repository.dart';
 import 'package:studymates/features/logs/data/session_edit_providers.dart';
 import 'package:studymates/features/logs/data/session_edit_repository_impl.dart';
 import 'package:studymates/features/logs/domain/edit_models.dart';
+import 'package:studymates/features/logs/domain/log_repository.dart';
+import 'package:studymates/features/logs/domain/manual_session_draft.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
 import 'package:studymates/features/timer/domain/segment.dart';
@@ -26,6 +29,7 @@ import 'package:studymates/features/timer/domain/session_duration.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
 import '../../../helpers/fake_clock.dart';
+import '../../../support/test_timeouts.dart' as timeouts;
 import '../../../support/tz_zone_rules.dart';
 
 int utcMs(int hour, int minute) =>
@@ -1247,6 +1251,299 @@ void main() {
         () => repo.restoreSession(paused),
         isA<ArgumentError>(),
       );
+    });
+  });
+
+  group('createManualSession (T-22)', () {
+    setUp(() {
+      clock.now = ms(23, 0);
+    });
+
+    ManualSessionDraft manualDraft({
+      String? planId,
+      String? subjectId,
+      required int start,
+      required int end,
+      String? note,
+    }) {
+      return ManualSessionDraft(
+        planId: planId ?? general,
+        subjectId: subjectId,
+        startMs: start,
+        endMs: end,
+        note: note,
+      );
+    }
+
+    test('saves one COMPLETED MANUAL session with one segment', () async {
+      clock.now = ms(22, 0);
+
+      final domain.Session created = await repo.createManualSession(
+        manualDraft(
+          subjectId: 'sub-1',
+          start: ms(20, 0),
+          end: ms(21, 30),
+          note: '  read  ',
+        ),
+      );
+
+      expect(created.id, 'gen-1');
+      expect(created.planId, general);
+      expect(created.subjectId, 'sub-1');
+      expect(created.startedAt, ms(20, 0));
+      expect(created.endedAt, ms(21, 30));
+      expect(created.status, domain.SessionStatus.completed);
+      expect(created.source, domain.SessionSource.manual);
+      expect(created.note, 'read');
+      expect(created.needsReview, isFalse);
+      expect(created.createdAt, ms(22, 0));
+      expect(created.updatedAt, ms(22, 0));
+      expect(created.segments, hasLength(1));
+      expect(created.segments.single.id, 'gen-2');
+      expect(created.segments.single.startAt, ms(20, 0));
+      expect(created.segments.single.endAt, ms(21, 30));
+
+      final List<SessionRow> rows =
+          await (db.select(db.sessions)
+                ..where((Sessions t) => t.id.equals(created.id)))
+              .get();
+      expect(rows, hasLength(1));
+      final List<SegmentRow> segments =
+          await (db.select(db.sessionSegments)
+                ..where((SessionSegments t) => t.sessionId.equals(created.id)))
+              .get();
+      expect(segments, hasLength(1));
+    });
+
+    test('saves a session without a subject (FR-SUB-5)', () async {
+      final domain.Session created = await repo.createManualSession(
+        manualDraft(start: ms(20, 0), end: ms(21, 0)),
+      );
+
+      expect(created.subjectId, isNull);
+      expect(created.segments, hasLength(1));
+    });
+
+    test('rejects an overlap with a completed session and writes nothing',
+        () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(start: ms(9, 0), end: ms(9, 30)),
+        ),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('rejects an overlap with a RUNNING session and writes nothing',
+        () async {
+      await seedSession(
+        db,
+        id: 'active',
+        planId: general,
+        startedAt: ms(19, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(19, 0), null)],
+      );
+
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(start: ms(18, 0), end: ms(20, 0)),
+        ),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('rejects an overlap with a PAUSED session and writes nothing',
+        () async {
+      await seedSession(
+        db,
+        id: 'active',
+        planId: general,
+        startedAt: ms(19, 0),
+        status: dbconv.SessionStatus.paused,
+        segments: <(int, int?)>[(ms(19, 0), null)],
+      );
+
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(start: ms(18, 0), end: ms(20, 0)),
+        ),
+        editCode(ValidationCode.eOverlap),
+      );
+    });
+
+    test('rejects an end after now (E_FUTURE) and writes nothing', () async {
+      clock.now = ms(22, 0);
+
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(start: ms(21, 30), end: ms(22, 30)),
+        ),
+        editCode(ValidationCode.eFuture),
+      );
+    });
+
+    test('rejects end before start and writes nothing', () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(start: ms(21, 0), end: ms(20, 30)),
+        ),
+        editCode(ValidationCode.eEndBeforeStart),
+      );
+    });
+
+    test('rejects a missing plan with E_NOT_FOUND and writes nothing',
+        () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            planId: 'missing-plan',
+            start: ms(20, 0),
+            end: ms(21, 0),
+          ),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('rejects a missing subject with E_NOT_FOUND and writes nothing',
+        () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            subjectId: 'missing-subject',
+            start: ms(20, 0),
+            end: ms(21, 0),
+          ),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('rejects a subject from another plan (I7) and writes nothing',
+        () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            subjectId: 'sub-2',
+            start: ms(20, 0),
+            end: ms(21, 0),
+          ),
+        ),
+        editCode(ValidationCode.eSubjectPlanMismatch),
+      );
+    });
+
+    test('rejects a note over 280 runes and writes nothing', () async {
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            start: ms(20, 0),
+            end: ms(21, 0),
+            note: 'a' * 281,
+          ),
+        ),
+        editCode(ValidationCode.eNoteTooLong),
+      );
+    });
+
+    test('normalizes start, end and note before storing (A10)', () async {
+      clock.now = ms(22, 0) + 1234;
+
+      final domain.Session created = await repo.createManualSession(
+        ManualSessionDraft(
+          planId: general,
+          subjectId: 'sub-1',
+          startMs: ms(20, 0) + 42 * 1000 + 999,
+          endMs: ms(21, 30) + 59 * 1000 + 321,
+          note: '  hi  ',
+        ),
+      );
+
+      expect(created.startedAt, ms(20, 0));
+      expect(created.endedAt, ms(21, 30));
+      expect(created.note, 'hi');
+      expect(created.segments.single.startAt, ms(20, 0));
+      expect(created.segments.single.endAt, ms(21, 30));
+      // created_at/updated_at keep the injected clock value, not a floor.
+      expect(created.createdAt, clock.now);
+      expect(created.updatedAt, clock.now);
+    });
+
+    test('never writes settings (last_plan_id/last_subject_id)', () async {
+      final List<SettingRow> before = await db.select(db.settings).get();
+
+      await repo.createManualSession(
+        manualDraft(
+          subjectId: 'sub-1',
+          start: ms(20, 0),
+          end: ms(21, 0),
+        ),
+      );
+
+      final List<SettingRow> after = await db.select(db.settings).get();
+      expect(after.length, before.length);
+      final Map<String, String?> beforeByKey = <String, String?>{
+        for (final SettingRow row in before) row.key: row.value,
+      };
+      for (final SettingRow row in after) {
+        expect(row.value, beforeByKey[row.key]);
+      }
+    });
+
+    test('a second call creates a different session and keeps the first',
+        () async {
+      final domain.Session first = await repo.createManualSession(
+        manualDraft(start: ms(20, 0), end: ms(21, 0)),
+      );
+      final domain.Session second = await repo.createManualSession(
+        manualDraft(start: ms(21, 0), end: ms(22, 0)),
+      );
+
+      expect(second.id, isNot(first.id));
+      expect(second.startedAt, ms(21, 0));
+
+      final List<SessionRow> rows =
+          await (db.select(db.sessions)
+                ..where((Sessions t) => t.id.isIn(<String>[first.id, second.id])))
+              .get();
+      expect(rows, hasLength(2));
+      final List<SegmentRow> segments =
+          await (db.select(db.sessionSegments)
+                ..where(
+                  (SessionSegments t) => t.sessionId.isIn(<String>[
+                    first.id,
+                    second.id,
+                  ]),
+                ))
+              .get();
+      expect(segments, hasLength(2));
+    });
+
+    test('the log stream sees the new session', () async {
+      final StreamIterator<LogPage> pages = StreamIterator<LogPage>(
+        DriftLogRepository(db).watchLogPage(limit: 50),
+      );
+      addTearDown(pages.cancel);
+      expect(await timeouts.within(pages.moveNext()), isTrue);
+
+      final domain.Session created = await repo.createManualSession(
+        manualDraft(
+          subjectId: 'sub-1',
+          start: ms(20, 0),
+          end: ms(21, 30),
+        ),
+      );
+
+      final LogPage page = await timeouts.nextWhere(
+        pages,
+        (LogPage value) => value.items.any((item) => item.id == created.id),
+      );
+      final item = page.items.firstWhere((item) => item.id == created.id);
+      expect(item.isManual, isTrue);
+      expect(item.session.source, domain.SessionSource.manual);
+      expect(item.activeDuration, const Duration(minutes: 90));
+      expect(item.countsTowardDayTotal, isTrue);
     });
   });
 

@@ -35,6 +35,7 @@ class SegmentListSection extends StatefulWidget {
     required this.zone,
     required this.issues,
     this.readOnly = false,
+    this.singleSegmentMode = false,
     this.onEdit,
     this.onDelete,
     this.onMerge,
@@ -53,6 +54,12 @@ class SegmentListSection extends StatefulWidget {
 
   /// When true, every action is hidden (an active session).
   final bool readOnly;
+
+  /// When true, hides Add segment, delete, merge and the last-segment helper.
+  ///
+  /// Used by the manual Add session form, which always has exactly one
+  /// segment (ticket T-22); edit mode leaves this false.
+  final bool singleSegmentMode;
 
   /// Opens the editor for the tapped segment.
   final ValueChanged<DraftSegment>? onEdit;
@@ -125,7 +132,8 @@ class _SegmentListSectionState extends State<SegmentListSection> {
                   )
                   .toList(growable: false),
               readOnly: widget.readOnly,
-              canDelete: segments.length > 1,
+              canDelete:
+                  segments.length > 1 && !widget.singleSegmentMode,
               onEdit: widget.onEdit,
               onDelete: widget.onDelete,
             ),
@@ -139,7 +147,9 @@ class _SegmentListSectionState extends State<SegmentListSection> {
               ),
           ],
         ],
-        if (!widget.readOnly && segments.length == 1) ...<Widget>[
+        if (!widget.readOnly &&
+            !widget.singleSegmentMode &&
+            segments.length == 1) ...<Widget>[
           const SizedBox(height: kSpace8),
           Text(
             kLastSegmentHelper,
@@ -148,7 +158,7 @@ class _SegmentListSectionState extends State<SegmentListSection> {
             ),
           ),
         ],
-        if (!widget.readOnly) ...<Widget>[
+        if (!widget.readOnly && !widget.singleSegmentMode) ...<Widget>[
           const SizedBox(height: kSpace8),
           Align(
             alignment: Alignment.centerLeft,

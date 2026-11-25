@@ -19,7 +19,9 @@ import '../../timer/presentation/providers/today_providers.dart';
 import '../../timer/presentation/subject_picker_sheet.dart';
 import '../domain/edit_rules.dart';
 import '../domain/log_session_item.dart';
+import '../domain/manual_session_draft.dart';
 import '../domain/session_draft.dart';
+import 'manual_session_providers.dart';
 import 'session_detail_formatters.dart';
 import 'session_detail_providers.dart';
 import 'widgets/missing_end_banner.dart';
@@ -30,8 +32,8 @@ import 'widgets/session_header_card.dart';
 /// App-bar title of the Session Detail screen.
 const String kSessionScreenTitle = 'Session';
 
-/// Title of the placeholder shown for T-22's manual-add mode.
-const String kManualAddPlaceholder = 'Manual add arrives in T-22.';
+/// App-bar title of the manual Add session screen (ticket T-22).
+const String kAddSessionTitle = 'Add session';
 
 /// Save action label.
 const String kSessionSaveLabel = 'Save';
@@ -70,10 +72,11 @@ const String kSessionNoteHint = 'What did you study?';
 /// Retry action on a load failure.
 const String kSessionRetryLabel = 'Try again';
 
-/// Session Detail / Edit (ticket T-21).
+/// Session Detail / Edit (ticket T-21) and manual Add session (ticket T-22).
 ///
-/// A `null` [sessionId] is T-22's manual-add mode and intentionally shows a
-/// placeholder until that ticket replaces it.
+/// A `null` [sessionId] opens the Add session form: one segment, Save, and no
+/// delete/add-segment/pause actions. Saving pops with `true` so the Log can
+/// show its confirmation. Edit mode is unchanged.
 class SessionDetailScreen extends ConsumerStatefulWidget {
   /// Creates the screen for [sessionId].
   const SessionDetailScreen({super.key, required this.sessionId});
@@ -90,6 +93,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   SessionDetailArgs? _args;
   final TextEditingController _note = TextEditingController();
   ProviderSubscription<SessionDetailState>? _subscription;
+  ProviderSubscription<ManualSessionState>? _manualSubscription;
   bool _popScheduled = false;
   bool _forcePop = false;
 
@@ -97,7 +101,16 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   void initState() {
     super.initState();
     final String? id = widget.sessionId;
-    if (id == null) return;
+    if (id == null) {
+      _manualSubscription = ref.listenManual<ManualSessionState>(
+        manualSessionControllerProvider,
+        _onManualStateChanged,
+      );
+      Future<void>.microtask(
+        () => ref.read(manualSessionControllerProvider.notifier).load(),
+      );
+      return;
+    }
     final SessionDetailArgs args = SessionDetailArgs(id);
     _args = args;
     _subscription = ref.listenManual<SessionDetailState>(
@@ -112,6 +125,7 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   @override
   void dispose() {
     _subscription?.close();
+    _manualSubscription?.close();
     _note.dispose();
     super.dispose();
   }
@@ -142,15 +156,41 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     }
   }
 
-  void _popAfterFrame() {
+  void _popAfterFrame({bool result = false}) {
     if (_popScheduled) return;
     _popScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop();
+        Navigator.of(context).pop(result);
       }
     });
+  }
+
+  /// Reacts to the manual form: sync the note, show errors, pop on save.
+  void _onManualStateChanged(
+    ManualSessionState? previous,
+    ManualSessionState next,
+  ) {
+    if (!mounted) return;
+    if (next.status == ManualSessionStatus.saved) {
+      _popAfterFrame(result: true);
+    }
+    final String? error = next.errorMessage;
+    if (error != null &&
+        error != previous?.errorMessage &&
+        next.status == ManualSessionStatus.ready) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+    }
+    final String note = next.draft?.note ?? '';
+    if (note != _note.text) {
+      _note.value = TextEditingValue(
+        text: note,
+        selection: TextSelection.collapsed(offset: note.length),
+      );
+    }
   }
 
   Future<void> _save() async {
@@ -158,6 +198,36 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
     await ref
         .read(sessionDetailControllerProvider(_args!).notifier)
         .save();
+  }
+
+  Future<void> _saveManual() async {
+    FocusScope.of(context).unfocus();
+    await ref.read(manualSessionControllerProvider.notifier).save();
+  }
+
+  Future<void> _editManualSegment(int startMs, int endMs) async {
+    final DraftSegment? edited = await showSegmentEditSheet(
+      context,
+      segment: DraftSegment(key: 'manual', startMs: startMs, endMs: endMs),
+    );
+    if (edited == null || !mounted) return;
+    ref
+        .read(manualSessionControllerProvider.notifier)
+        .updateSegment(startMs: edited.startMs, endMs: edited.endMs);
+  }
+
+  Future<void> _pickManualSubject(ManualSessionDraft draft) async {
+    final SubjectSelection? selection = await showSubjectPicker(
+      context,
+      current: SubjectSelection(
+        planId: draft.planId,
+        subjectId: draft.subjectId,
+      ),
+    );
+    if (selection == null || !mounted) return;
+    await ref
+        .read(manualSessionControllerProvider.notifier)
+        .setSubjectSelection(selection);
   }
 
   Future<void> _editSegment(DraftSegment segment) async {
@@ -257,9 +327,20 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
   Widget build(BuildContext context) {
     final SessionDetailArgs? args = _args;
     if (args == null) {
+      final ManualSessionState manual = ref.watch(
+        manualSessionControllerProvider,
+      );
       return Scaffold(
-        appBar: AppBar(title: const Text('New session')),
-        body: const Center(child: Text(kManualAddPlaceholder)),
+        appBar: AppBar(
+          title: const Text(kAddSessionTitle),
+          actions: <Widget>[
+            TextButton(
+              onPressed: manual.canSave ? _saveManual : null,
+              child: const Text(kSessionSaveLabel),
+            ),
+          ],
+        ),
+        body: _manualBody(manual),
       );
     }
 
@@ -328,6 +409,94 @@ class _SessionDetailScreenState extends ConsumerState<SessionDetailScreen> {
         }
         return _editor(state, draft, original);
     }
+  }
+
+  Widget _manualBody(ManualSessionState state) {
+    switch (state.status) {
+      case ManualSessionStatus.loading:
+        return const Center(child: CircularProgressIndicator());
+      case ManualSessionStatus.error:
+        return _ErrorBody(
+          message: state.errorMessage ?? '',
+          onRetry: () =>
+              ref.read(manualSessionControllerProvider.notifier).load(),
+        );
+      case ManualSessionStatus.ready:
+      case ManualSessionStatus.saved:
+        if (state.draft == null || state.plan == null) {
+          return _ErrorBody(
+            message: state.errorMessage ?? '',
+            onRetry: () =>
+                ref.read(manualSessionControllerProvider.notifier).load(),
+          );
+        }
+        return _manualEditor(state);
+    }
+  }
+
+  Widget _manualEditor(ManualSessionState state) {
+    final ManualSessionDraft draft = state.draft!;
+    final Plan plan = state.plan!;
+    final Subject? subject = state.subject;
+    final ZoneRules zone = ref.watch(zoneRulesProvider);
+    final int dayStartMinutes = ref.watch(dayStartMinutesProvider);
+    final DateOnly studyDay = StudyDay.studyDayOf(
+      draft.startMs,
+      dayStartMinutes,
+      zone,
+    );
+    final DateTime studyDate = DateTime.utc(
+      studyDay.year,
+      studyDay.month,
+      studyDay.day,
+    );
+    final DraftSegment segment = DraftSegment(
+      key: 'manual',
+      startMs: draft.startMs,
+      endMs: draft.endMs,
+    );
+
+    return ListView(
+      padding: const EdgeInsets.all(kScreenPaddingH),
+      children: <Widget>[
+        SessionHeaderCard(
+          planName: plan.name,
+          subjectName: subject?.name,
+          planColorArgb: plan.color,
+          subjectColorArgb: subject?.color,
+          studyDate: studyDate,
+          totalDurationMs: draft.durationMs < 0 ? 0 : draft.durationMs,
+          onTap: () => _pickManualSubject(draft),
+        ),
+        const SizedBox(height: kSpace16),
+        TextField(
+          controller: _note,
+          minLines: 3,
+          maxLines: 3,
+          maxLength: EditRules.maxNoteRunes,
+          onChanged: (String value) => ref
+              .read(manualSessionControllerProvider.notifier)
+              .setNote(value),
+          decoration: InputDecoration(
+            labelText: kSessionNoteLabel,
+            hintText: kSessionNoteHint,
+            alignLabelWithHint: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(kRadiusButton),
+            ),
+          ),
+        ),
+        const SizedBox(height: kSpace16),
+        SegmentListSection(
+          segments: <DraftSegment>[segment],
+          zone: zone,
+          issues: state.issues,
+          singleSegmentMode: true,
+          onEdit: (DraftSegment value) =>
+              _editManualSegment(value.startMs, value.endMs),
+        ),
+      ],
+    );
   }
 
   Widget _editor(

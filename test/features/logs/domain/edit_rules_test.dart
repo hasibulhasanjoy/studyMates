@@ -9,6 +9,7 @@ import 'package:studymates/core/domain/time/study_day.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/features/logs/domain/edit_models.dart';
 import 'package:studymates/features/logs/domain/edit_rules.dart';
+import 'package:studymates/features/logs/domain/manual_session_draft.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
 import '../../../support/tz_zone_rules.dart';
@@ -511,6 +512,191 @@ void main() {
         StudyDay.studyDayOf(lateStart.startedAt, dayStart, zone),
         const DateOnly(2026, 11, 11),
       );
+    });
+  });
+
+  group('manual session (T-22)', () {
+    // Test table of ticket T-22 section 5, File 2: now is 11:00 PM.
+    int now() => ms(23, 0);
+
+    ManualSessionDraft draft(
+      int startHour,
+      int startMinute,
+      int endHour,
+      int endMinute, {
+      String? note,
+    }) {
+      return ManualSessionDraft(
+        planId: 'p1',
+        startMs: ms(startHour, startMinute),
+        endMs: ms(endHour, endMinute),
+        note: note,
+      );
+    }
+
+    EditValidationResult runManual(
+      ManualSessionDraft value, {
+      List<OccupiedRange> others = const <OccupiedRange>[],
+      int? nowOverride,
+    }) {
+      return EditRules.validateManualSession(
+        draft: value,
+        nowMs: nowOverride ?? now(),
+        otherSessions: others,
+      );
+    }
+
+    test('1. 8:00 PM to 9:30 PM gives one 90 minute segment', () {
+      final EditValid valid = validOf(runManual(draft(20, 0, 21, 30)));
+
+      expect(valid.segments, hasLength(1));
+      expect(valid.startedAt, ms(20, 0));
+      expect(valid.endedAt, ms(21, 30));
+      expect(valid.durationMs, const Duration(minutes: 90).inMilliseconds);
+    });
+
+    test('2. equal start and end is E_END_BEFORE_START', () {
+      expect(
+        codeOf(runManual(draft(21, 0, 21, 0))),
+        ValidationCode.eEndBeforeStart,
+      );
+    });
+
+    test('3. end before start is E_END_BEFORE_START', () {
+      expect(
+        codeOf(runManual(draft(22, 0, 21, 0))),
+        ValidationCode.eEndBeforeStart,
+      );
+    });
+
+    test('4. an end one minute after now is E_FUTURE', () {
+      expect(
+        codeOf(runManual(draft(22, 30, 23, 1))),
+        ValidationCode.eFuture,
+      );
+    });
+
+    test('5. a start in the future is E_FUTURE', () {
+      expect(
+        codeOf(runManual(draft(23, 10, 23, 30))),
+        ValidationCode.eFuture,
+      );
+    });
+
+    test('6. overlap with a completed session carries that session', () {
+      final EditInvalid invalid = runManual(
+        draft(21, 30, 22, 30),
+        others: <OccupiedRange>[
+          OccupiedRange(
+            sessionId: 'other',
+            startedAt: ms(21, 0),
+            endedAt: ms(22, 0),
+          ),
+        ],
+      ) as EditInvalid;
+
+      expect(invalid.code, ValidationCode.eOverlap);
+      expect(invalid.conflict!.sessionId, 'other');
+      expect(invalid.conflict!.startedAt, ms(21, 0));
+      expect(invalid.conflict!.endedAt, ms(22, 0));
+    });
+
+    test('7. touching ranges follow the existing validator rule', () {
+      final List<OccupiedRange> others = <OccupiedRange>[
+        OccupiedRange(
+          sessionId: 'other',
+          startedAt: ms(21, 0),
+          endedAt: ms(22, 0),
+        ),
+      ];
+      final ManualSessionDraft touching = draft(20, 0, 21, 0);
+
+      final EditValidationResult manual = runManual(touching, others: others);
+      final EditValidationResult edited = EditRules.validate(
+        segments: <EditedSegment>[
+          EditedSegment(startAt: touching.startMs, endAt: touching.endMs),
+        ],
+        nowMs: now(),
+        otherSessions: others,
+      );
+
+      expect(manual, isA<EditValid>());
+      expect(edited, isA<EditValid>());
+    });
+
+    test('8. overlap with an active session uses [startedAt, now]', () {
+      final EditInvalid invalid = runManual(
+        draft(18, 0, 20, 0),
+        others: <OccupiedRange>[
+          OccupiedRange(sessionId: 'active', startedAt: ms(19, 0)),
+        ],
+      ) as EditInvalid;
+
+      expect(invalid.code, ValidationCode.eOverlap);
+      expect(invalid.conflict!.sessionId, 'active');
+      expect(invalid.conflict!.endedAt, isNull);
+    });
+
+    test('9. a manual session ending before the active start is valid', () {
+      validOf(
+        runManual(
+          draft(17, 0, 18, 30),
+          others: <OccupiedRange>[
+            OccupiedRange(sessionId: 'active', startedAt: ms(19, 0)),
+          ],
+        ),
+      );
+    });
+
+    test('10. fully inside a long existing session is E_OVERLAP', () {
+      expect(
+        codeOf(
+          runManual(
+            draft(21, 15, 21, 45),
+            others: <OccupiedRange>[
+              OccupiedRange(
+                sessionId: 'long',
+                startedAt: ms(20, 0),
+                endedAt: ms(22, 0),
+              ),
+            ],
+          ),
+        ),
+        ValidationCode.eOverlap,
+      );
+    });
+
+    test('11. fully containing an existing session is E_OVERLAP', () {
+      expect(
+        codeOf(
+          runManual(
+            draft(20, 0, 22, 0),
+            others: <OccupiedRange>[
+              OccupiedRange(
+                sessionId: 'inside',
+                startedAt: ms(20, 30),
+                endedAt: ms(21, 0),
+              ),
+            ],
+          ),
+        ),
+        ValidationCode.eOverlap,
+      );
+    });
+
+    test('normalizes the draft before validating (A10)', () {
+      final EditValid valid = validOf(
+        runManual(
+          ManualSessionDraft(
+            planId: 'p1',
+            startMs: at(11, 20, 0) + 42 * 1000 + 999,
+            endMs: at(11, 21, 30) + 59 * 1000,
+          ),
+        ),
+      );
+
+      expect(valid.startedAt, ms(20, 0));
+      expect(valid.endedAt, ms(21, 30));
     });
   });
 

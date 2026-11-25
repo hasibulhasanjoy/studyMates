@@ -3,6 +3,7 @@ import 'package:studymates/features/timer/domain/session_duration.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
 import 'edit_models.dart';
+import 'manual_session_draft.dart';
 
 /// Pure validation and helpers for editing a completed session (ticket T-20).
 ///
@@ -101,6 +102,36 @@ abstract final class EditRules {
       endedAt: endedAt,
       durationMs: durationMs,
       note: normalizedNote,
+    );
+  }
+
+  /// Validates a manually added session (ticket T-22, FR-EDT-3).
+  ///
+  /// Wraps [validate] with the single segment of [draft], so the manual flow
+  /// reuses the same rules and never duplicates them. [draft] is normalized
+  /// first (minute precision, trimmed note). [otherSessions] must contain every
+  /// other stored range; an active session is `OccupiedRange(endedAt: null)`
+  /// and occupies `[startedAt, nowMs]` (I6).
+  ///
+  /// Returns the usual [EditValidationResult]: [EditValid] with exactly one
+  /// segment, or [EditInvalid] with the first failing code (and the conflicting
+  /// range for `E_OVERLAP`).
+  static EditValidationResult validateManualSession({
+    required ManualSessionDraft draft,
+    required int nowMs,
+    required List<OccupiedRange> otherSessions,
+  }) {
+    final ManualSessionDraft normalized = draft.normalized();
+    return validate(
+      segments: <EditedSegment>[
+        EditedSegment(
+          startAt: normalized.startMs,
+          endAt: normalized.endMs,
+        ),
+      ],
+      nowMs: nowMs,
+      otherSessions: otherSessions,
+      note: normalized.note,
     );
   }
 

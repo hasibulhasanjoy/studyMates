@@ -1,6 +1,8 @@
+import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
 import 'edit_models.dart';
+import 'manual_session_draft.dart';
 
 /// Thrown by [SessionEditRepository] when an edit is rejected.
 ///
@@ -79,6 +81,22 @@ abstract interface class SessionEditRepository {
   /// [EditOutcome.current] is null. Throws `E_NOT_FOUND` when missing and
   /// `E_SESSION_NOT_COMPLETED` for RUNNING/PAUSED.
   Future<EditOutcome> deleteSession(String sessionId);
+
+  /// Creates a COMPLETED, MANUAL session from [draft] (T-22, FR-EDT-3).
+  ///
+  /// Runs in ONE database transaction: it reads the clock, normalizes the
+  /// draft (minute precision, trimmed note), checks that the plan exists and
+  /// that the subject exists and belongs to the plan (I7), then re-validates
+  /// the single segment against every stored session before inserting the
+  /// session and its one segment. A stored active session occupies
+  /// `[started_at, now]` (I6).
+  ///
+  /// Throws [SessionEditException] with `E_NOT_FOUND` (missing plan or
+  /// subject), `E_SUBJECT_PLAN_MISMATCH`, `E_END_BEFORE_START`, `E_FUTURE`,
+  /// `E_OVERLAP` or `E_NOTE_TOO_LONG`. On any failure the transaction rolls
+  /// back and leaves no rows. Settings are never written: `last_plan_id` and
+  /// `last_subject_id` keep their values.
+  Future<Session> createManualSession(ManualSessionDraft draft);
 
   /// Restores [snapshot] exactly (Undo, FR-EDT-9): ids, timestamps, note and
   /// needs-review flag are written back after re-validation (D13).

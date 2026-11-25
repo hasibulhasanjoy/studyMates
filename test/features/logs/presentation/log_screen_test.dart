@@ -81,6 +81,7 @@ void main() {
     required List<String> visited,
     ThemeData? theme,
     int dayStartMinutes = 240,
+    bool? addResult,
   }) async {
     final FakeLogRepository fake = FakeLogRepository();
     addTearDown(fake.dispose);
@@ -97,7 +98,17 @@ void main() {
           path: AppRoutes.sessionNew,
           builder: (BuildContext context, GoRouterState state) {
             visited.add(AppRoutes.sessionNew);
-            return const Scaffold(body: Text('manual add'));
+            return Scaffold(
+              body: Center(
+                child: Builder(
+                  builder: (BuildContext context) => TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop(addResult),
+                    child: const Text('manual add'),
+                  ),
+                ),
+              ),
+            );
           },
         ),
         GoRoute(
@@ -244,6 +255,46 @@ void main() {
       await tester.pump();
 
       expect(visited, <String>[AppRoutes.sessionNew]);
+      await unmount(tester);
+    });
+
+    testWidgets('a saved manual session shows a confirmation snackbar', (
+      tester,
+    ) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(
+        tester,
+        visited: visited,
+        addResult: true,
+      );
+      fake.emit(LogPage(items: <LogSessionItem>[], hasMore: false));
+      await deliver(tester);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('manual add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(kSessionAddedMessage), findsOneWidget);
+      expect(find.byType(LogScreen), findsOneWidget);
+      expect(visited, <String>[AppRoutes.sessionNew]);
+
+      await unmount(tester);
+    });
+
+    testWidgets('a dismissed manual add shows no snackbar', (tester) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      fake.emit(LogPage(items: <LogSessionItem>[], hasMore: false));
+      await deliver(tester);
+
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('manual add'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(kSessionAddedMessage), findsNothing);
+
       await unmount(tester);
     });
 

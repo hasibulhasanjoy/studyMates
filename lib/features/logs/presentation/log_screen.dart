@@ -22,6 +22,9 @@ const String kLogErrorText = 'Couldn\'t load your log.';
 /// Retry button label of the log error state.
 const String kLogRetryLabel = 'Try again';
 
+/// Confirmation shown after a manual session is saved (ticket T-22).
+const String kSessionAddedMessage = 'Session added';
+
 /// One entry of the flattened Log list: either a day header or a session row.
 sealed class _LogEntry {
   const _LogEntry();
@@ -93,7 +96,13 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     });
   }
 
-  void _openNewSession() => context.push(AppRoutes.sessionNew);
+  Future<void> _openNewSession() async {
+    final bool? saved = await context.push<bool>(AppRoutes.sessionNew);
+    if (!mounted || saved != true) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(kSessionAddedMessage)));
+  }
 
   @override
   Widget build(BuildContext context) {
