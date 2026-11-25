@@ -102,8 +102,7 @@ void main() {
               body: Center(
                 child: Builder(
                   builder: (BuildContext context) => TextButton(
-                    onPressed: () =>
-                        Navigator.of(context).pop(addResult),
+                    onPressed: () => Navigator.of(context).pop(addResult),
                     child: const Text('manual add'),
                   ),
                 ),
@@ -117,6 +116,14 @@ void main() {
             final String id = state.pathParameters['sessionId']!;
             visited.add(AppRoutes.sessionDetailPath(id));
             return Scaffold(body: Text('detail $id'));
+          },
+        ),
+        GoRoute(
+          path: '${AppRoutes.setEndTime}/:sessionId',
+          builder: (BuildContext context, GoRouterState state) {
+            final String id = state.pathParameters['sessionId']!;
+            visited.add(AppRoutes.setEndTimePath(id));
+            return Scaffold(body: Text('recovery $id'));
           },
         ),
       ],
@@ -315,6 +322,31 @@ void main() {
       await tester.pump();
 
       expect(visited, <String>['/session/s7']);
+      await unmount(tester);
+    });
+
+    testWidgets('tapping the warning badge opens Set end time', (tester) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      fake.emit(
+        LogPage(
+          items: <LogSessionItem>[
+            testRunningItem(
+              id: 'running',
+              start: DateTime.utc(2026, 11, 11, 10),
+            ),
+          ],
+          hasMore: false,
+        ),
+      );
+      await deliver(tester);
+
+      await tester.tap(find.text(kLogIncompleteBadgeLabel));
+      await tester.pumpAndSettle();
+
+      expect(visited, <String>['/end-time/running']);
+      expect(find.text('recovery running'), findsOneWidget);
+
       await unmount(tester);
     });
 

@@ -30,6 +30,7 @@ class LogSessionRow extends StatelessWidget {
     required this.item,
     required this.zone,
     this.onTap,
+    this.onIncompleteTap,
   });
 
   /// The session to render.
@@ -40,6 +41,9 @@ class LogSessionRow extends StatelessWidget {
 
   /// Called when the row is tapped.
   final VoidCallback? onTap;
+
+  /// Called when the warning badge is tapped; opens Set end time.
+  final VoidCallback? onIncompleteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -53,9 +57,10 @@ class LogSessionRow extends StatelessWidget {
       if (item.isManual) const LogBadge(label: kLogManualBadgeLabel),
       if (item.needsReview) const LogBadge(label: kLogNeedsReviewBadgeLabel),
       if (item.isIncomplete)
-        const LogBadge(
+        LogBadge(
           label: kLogIncompleteBadgeLabel,
           tone: LogBadgeTone.warning,
+          onTap: onIncompleteTap,
         ),
     ];
 

@@ -7,7 +7,9 @@ import 'session.dart';
 /// Every validation code of spec §15 plus the codes added by later tickets:
 /// `E_SEGMENT_ORDER` (overlapping or misordered segments), `E_NOTE_TOO_LONG`,
 /// `E_SESSION_NOT_COMPLETED` and `E_SUBJECT_PLAN_MISMATCH` (segment edits,
-/// ticket T-20). §15 does not cover these conditions.
+/// ticket T-20), and `E_SESSION_NOT_ACTIVE` (finishing a session that is no
+/// longer running or paused, ticket T-25). §15 does not cover these
+/// conditions.
 ///
 /// [code] is the spec identifier. The [message] of each code is the exact
 /// copy shown to the user; placeholders: `E_OVERLAP` fills `{date}`,
@@ -46,6 +48,10 @@ enum ValidationCode {
   eSubjectPlanMismatch(
     'E_SUBJECT_PLAN_MISMATCH',
     'This subject does not belong to the selected plan.',
+  ),
+  eSessionNotActive(
+    'E_SESSION_NOT_ACTIVE',
+    'This session is already finished.',
   );
 
   const ValidationCode(this.code, this.template);

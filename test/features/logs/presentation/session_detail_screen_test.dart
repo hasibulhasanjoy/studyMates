@@ -67,11 +67,7 @@ LogSessionItem itemFor({
 }) {
   final List<Segment> mapped = <Segment>[
     for (int i = 0; i < segments.length; i++)
-      Segment(
-        id: '$id-seg-$i',
-        startAt: segments[i].$1,
-        endAt: segments[i].$2,
-      ),
+      Segment(id: '$id-seg-$i', startAt: segments[i].$1, endAt: segments[i].$2),
   ];
   return LogSessionItem(
     session: Session(
@@ -192,19 +188,14 @@ void main() {
     clock = FakeClock(ms(12, 0));
     times = Queue<TimeOfDay>();
     when(() => settings.read()).thenAnswer((_) async => settingsValue());
-    when(
-      () => settings.watch(),
-    ).thenAnswer((_) => Stream<AppSettings>.value(settingsValue()));
-    when(
-      () => plans.listPlans(),
-    ).thenAnswer((_) async => <Plan>[samplePlan()]);
+    when(() => settings.watch())
+        .thenAnswer((_) => Stream<AppSettings>.value(settingsValue()));
+    when(() => plans.listPlans()).thenAnswer((_) async => <Plan>[samplePlan()]);
     when(() => plans.getPlan('p1')).thenAnswer((_) async => samplePlan());
-    when(
-      () => plans.watchPlans(),
-    ).thenAnswer((_) => Stream<List<Plan>>.value(<Plan>[samplePlan()]));
-    when(
-      () => subjects.getSubject('sub1'),
-    ).thenAnswer((_) async => sampleSubject());
+    when(() => plans.watchPlans())
+        .thenAnswer((_) => Stream<List<Plan>>.value(<Plan>[samplePlan()]));
+    when(() => subjects.getSubject('sub1'))
+        .thenAnswer((_) async => sampleSubject());
     when(() => subjects.watchAllSubjects()).thenAnswer(
       (_) => Stream<List<Subject>>.value(<Subject>[sampleSubject()]),
     );
@@ -219,18 +210,13 @@ void main() {
     ).thenAnswer((_) async => null);
     // The detail screen registers a pending Undo after every write (T-23).
     when(() => edits.getSessionSnapshot(any())).thenAnswer((_) async => null);
-    when(() => plans.watchPlan(any())).thenAnswer(
-      (_) => Stream<Plan?>.value(samplePlan()),
-    );
-    when(() => subjects.watchSubject(any())).thenAnswer(
-      (_) => Stream<Subject?>.value(sampleSubject()),
-    );
+    when(() => plans.watchPlan(any()))
+        .thenAnswer((_) => Stream<Plan?>.value(samplePlan()));
+    when(() => subjects.watchSubject(any()))
+        .thenAnswer((_) => Stream<Subject?>.value(sampleSubject()));
   });
 
-  GoRouter routerFor(
-    String initial, {
-    ValueChanged<Object?>? onNewResult,
-  }) {
+  GoRouter routerFor(String initial, {ValueChanged<Object?>? onNewResult}) {
     return GoRouter(
       initialLocation: initial,
       routes: <RouteBase>[
@@ -268,14 +254,13 @@ void main() {
         GoRoute(
           path: '/session/:sessionId',
           builder: (BuildContext context, GoRouterState state) =>
-              SessionDetailScreen(
-                sessionId: state.pathParameters['sessionId'],
-              ),
+              SessionDetailScreen(sessionId: state.pathParameters['sessionId']),
         ),
         GoRoute(
           path: '/end-time/:sessionId',
-          builder: (BuildContext context, GoRouterState state) =>
-              const Scaffold(body: Text('end-time-screen')),
+          builder: (BuildContext context, GoRouterState state) => Scaffold(
+            body: Text('end-time-screen ${state.pathParameters["sessionId"]}'),
+          ),
         ),
       ],
     );
@@ -305,10 +290,9 @@ void main() {
             (Ref ref) => Stream<AppSettings>.value(snapshot),
           ),
           pickerRecentPairsProvider.overrideWith(
-            (Ref ref) =>
-                Stream<List<SubjectSelection>>.value(
-                  const <SubjectSelection>[],
-                ),
+            (Ref ref) => Stream<List<SubjectSelection>>.value(
+              const <SubjectSelection>[],
+            ),
           ),
           timeFieldPickerProvider.overrideWithValue(
             (BuildContext context, TimeOfDay initial) async =>
@@ -321,9 +305,8 @@ void main() {
         child: MaterialApp.router(
           theme: theme ?? lightTheme,
           builder: (BuildContext context, Widget? child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScale),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
           routerConfig: router,
@@ -457,7 +440,7 @@ void main() {
 
     await tester.tap(find.text(kSetEndTimeLabel));
     await tester.pumpAndSettle();
-    expect(find.text('end-time-screen'), findsOneWidget);
+    expect(find.text('end-time-screen s1'), findsOneWidget);
   });
 
   testWidgets('a paused session shows the paused banner', (
@@ -488,11 +471,13 @@ void main() {
   testWidgets('a load error retries into the editor', (
     WidgetTester tester,
   ) async {
-    when(() => logs.getSession(any())).thenAnswer(
-      (_) async => throw StateError('boom'),
-    );
+    when(() => logs.getSession(any()))
+        .thenAnswer((_) async => throw StateError('boom'));
     await pumpDetail(tester);
-    expect(find.text('Could not open this session. Try again.'), findsOneWidget);
+    expect(
+      find.text('Could not open this session. Try again.'),
+      findsOneWidget,
+    );
 
     when(() => logs.getSession(any())).thenAnswer((_) async => defaultItem());
     await tester.tap(find.text(kSessionRetryLabel));
@@ -504,10 +489,11 @@ void main() {
     WidgetTester tester,
   ) async {
     SessionEditInput? captured;
-    when(() => edits.saveEditedSession(any())).thenAnswer((Invocation inv) async {
-      captured = inv.positionalArguments.first as SessionEditInput;
-      return const EditOutcome(previous: null, current: null);
-    });
+    when(() => edits.saveEditedSession(any()))
+        .thenAnswer((Invocation inv) async {
+          captured = inv.positionalArguments.first as SessionEditInput;
+          return const EditOutcome(previous: null, current: null);
+        });
     await pumpDetail(tester, initial: '/home');
     await openFromHome(tester);
 
@@ -568,9 +554,9 @@ void main() {
   ) async {
     final SessionSnapshot before = snapshotValue();
     when(() => edits.getSessionSnapshot('s1')).thenAnswer((_) async => before);
-    when(() => edits.saveEditedSession(any())).thenAnswer(
-      (_) async => EditOutcome(previous: before, current: before),
-    );
+    when(
+      () => edits.saveEditedSession(any()),
+    ).thenAnswer((_) async => EditOutcome(previous: before, current: before));
     await pumpDetail(tester, initial: '/home');
     await openFromHome(tester);
     final ProviderContainer container = ProviderScope.containerOf(
@@ -595,9 +581,8 @@ void main() {
   ) async {
     final SessionSnapshot before = snapshotValue();
     when(() => edits.getSessionSnapshot('s1')).thenAnswer((_) async => before);
-    when(() => edits.deleteSession('s1')).thenAnswer(
-      (_) async => EditOutcome(previous: before),
-    );
+    when(() => edits.deleteSession('s1'))
+        .thenAnswer((_) async => EditOutcome(previous: before));
     await pumpDetail(tester, initial: '/home');
     await openFromHome(tester);
     final ProviderContainer container = ProviderScope.containerOf(
@@ -646,9 +631,9 @@ void main() {
   testWidgets('Delete needs confirmation and pops on success', (
     WidgetTester tester,
   ) async {
-    when(() => edits.deleteSession('s1')).thenAnswer(
-      (_) async => const EditOutcome(previous: null, current: null),
-    );
+    when(
+      () => edits.deleteSession('s1'),
+    ).thenAnswer((_) async => const EditOutcome(previous: null, current: null));
     await pumpDetail(tester, initial: '/home');
     await openFromHome(tester);
 
@@ -811,12 +796,11 @@ void main() {
       WidgetTester tester,
     ) async {
       ManualSessionDraft? captured;
-      when(() => edits.createManualSession(any())).thenAnswer((
-        Invocation inv,
-      ) async {
-        captured = inv.positionalArguments.first as ManualSessionDraft;
-        return createdSession(note: 'বাংলা নোট');
-      });
+      when(() => edits.createManualSession(any()))
+          .thenAnswer((Invocation inv) async {
+            captured = inv.positionalArguments.first as ManualSessionDraft;
+            return createdSession(note: 'বাংলা নোট');
+          });
       Object? result;
       await openNewFromHome(
         tester,
@@ -841,9 +825,8 @@ void main() {
     testWidgets('double tapping Save writes only once', (
       WidgetTester tester,
     ) async {
-      when(
-        () => edits.createManualSession(any()),
-      ).thenAnswer((_) async => createdSession());
+      when(() => edits.createManualSession(any()))
+          .thenAnswer((_) async => createdSession());
       await openNewFromHome(tester);
 
       final Finder save = find.widgetWithText(TextButton, kSessionSaveLabel);
@@ -873,9 +856,7 @@ void main() {
 
       expect(find.text(kAddSessionTitle), findsOneWidget);
       expect(
-        find.text(
-          'This overlaps your session on Tue 10 Nov, 9:00 AM-9:30 AM.',
-        ),
+        find.text('This overlaps your session on Tue 10 Nov, 9:00 AM-9:30 AM.'),
         findsOneWidget,
       );
       expect(saveEnabled(tester), isFalse);
@@ -888,10 +869,7 @@ void main() {
       await openNewFromHome(tester);
 
       expect(
-        heightOf(
-          tester,
-          find.widgetWithText(TextButton, kSessionSaveLabel),
-        ),
+        heightOf(tester, find.widgetWithText(TextButton, kSessionSaveLabel)),
         greaterThanOrEqualTo(kMinTouchTarget),
       );
       expect(
@@ -923,11 +901,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await openNewFromHome(
-        tester,
-        theme: darkTheme,
-        textScale: 1.3,
-      );
+      await openNewFromHome(tester, theme: darkTheme, textScale: 1.3);
 
       expect(tester.takeException(), isNull);
       expect(find.text(kAddSessionTitle), findsOneWidget);

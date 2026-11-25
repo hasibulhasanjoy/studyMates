@@ -469,6 +469,7 @@ void main() {
         'eNoteTooLong': 'E_NOTE_TOO_LONG',
         'eSessionNotCompleted': 'E_SESSION_NOT_COMPLETED',
         'eSubjectPlanMismatch': 'E_SUBJECT_PLAN_MISMATCH',
+        'eSessionNotActive': 'E_SESSION_NOT_ACTIVE',
       };
       for (final ValidationCode code in ValidationCode.values) {
         expect(
@@ -499,6 +500,17 @@ void main() {
       expect(
         ValidationCode.eSubjectPlanMismatch.template,
         'This subject does not belong to the selected plan.',
+      );
+    });
+
+    test('session not active message is exact (T-25)', () {
+      expect(
+        ValidationCode.eSessionNotActive.template,
+        'This session is already finished.',
+      );
+      expect(
+        ValidationCode.fromStored('E_SESSION_NOT_ACTIVE'),
+        ValidationCode.eSessionNotActive,
       );
     });
 

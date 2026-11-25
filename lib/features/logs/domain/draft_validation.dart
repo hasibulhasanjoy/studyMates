@@ -126,6 +126,7 @@ List<DraftIssue> validateDraft({
       case ValidationCode.eNotFound:
       case ValidationCode.eSessionNotCompleted:
       case ValidationCode.eSubjectPlanMismatch:
+      case ValidationCode.eSessionNotActive:
         // Already reported per segment, or impossible in a draft.
         break;
     }

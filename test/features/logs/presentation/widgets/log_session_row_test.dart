@@ -28,6 +28,7 @@ Widget host(
   double width = 360,
   double textScale = 1,
   VoidCallback? onTap,
+  VoidCallback? onIncompleteTap,
 }) {
   return MaterialApp(
     theme: theme ?? lightTheme,
@@ -40,7 +41,12 @@ Widget host(
       body: Center(
         child: SizedBox(
           width: width,
-          child: LogSessionRow(item: item, zone: testZone, onTap: onTap),
+          child: LogSessionRow(
+            item: item,
+            zone: testZone,
+            onTap: onTap,
+            onIncompleteTap: onIncompleteTap,
+          ),
         ),
       ),
     ),
@@ -182,6 +188,30 @@ void main() {
       expect(find.text(kLogIncompleteBadgeLabel), findsOneWidget);
       expect(find.text('8:00 AM \u2013 \u2026'), findsOneWidget);
       expect(find.textContaining('\u00B7'), findsNothing);
+    });
+
+    testWidgets('tapping the warning badge opens recovery, not detail', (
+      tester,
+    ) async {
+      int rowTaps = 0;
+      int badgeTaps = 0;
+      await tester.pumpWidget(
+        host(
+          testRunningItem(id: 's1', start: DateTime.utc(2026, 11, 10, 8)),
+          onTap: () => rowTaps += 1,
+          onIncompleteTap: () => badgeTaps += 1,
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(LogBadge)).height,
+        greaterThanOrEqualTo(kMinTouchTarget),
+      );
+      await tester.tap(find.text(kLogIncompleteBadgeLabel));
+      await tester.pump(kDurationFast);
+
+      expect(badgeTaps, 1);
+      expect(rowTaps, 0);
     });
 
     testWidgets('fits all three badges in a narrow row at 1.3 scale', (

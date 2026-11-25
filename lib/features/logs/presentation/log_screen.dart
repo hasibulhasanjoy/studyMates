@@ -181,6 +181,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
               item: item,
               zone: zone,
               onTap: () => context.push(AppRoutes.sessionDetailPath(item.id)),
+              onIncompleteTap: () =>
+                  context.push(AppRoutes.setEndTimePath(item.id)),
             ),
           ),
         };

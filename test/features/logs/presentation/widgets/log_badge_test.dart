@@ -87,6 +87,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a tappable badge keeps a 48dp target and reports taps', (
+      tester,
+    ) async {
+      int taps = 0;
+      await tester.pumpWidget(
+        host(
+          LogBadge(
+            label: 'Still running or missing end',
+            tone: LogBadgeTone.warning,
+            onTap: () => taps++,
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(LogBadge)).height,
+        greaterThanOrEqualTo(kMinTouchTarget),
+      );
+      expect(
+        tester.getSize(find.byType(LogBadge)).width,
+        greaterThanOrEqualTo(kMinTouchTarget),
+      );
+
+      await tester.tap(find.text('Still running or missing end'));
+      expect(taps, 1);
+    });
+
     testWidgets('long labels ellipsize in a narrow slot', (tester) async {
       await tester.pumpWidget(
         host(

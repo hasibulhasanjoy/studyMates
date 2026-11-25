@@ -15,15 +15,15 @@ enum LogBadgeTone {
 
 /// A small pill label on a Log row.
 ///
-/// The badge is purely informational: the warning badge explains why a row
-/// has no duration yet, and tapping it does nothing (editing arrives in
-/// T-25).
+/// The warning badge explains why a row has no duration yet; when [onTap] is
+/// set it opens the Set end time screen through a full 48dp target.
 class LogBadge extends StatelessWidget {
   /// Creates a badge showing [label] in [tone].
   const LogBadge({
     super.key,
     required this.label,
     this.tone = LogBadgeTone.neutral,
+    this.onTap,
   });
 
   /// The visible text.
@@ -31,6 +31,9 @@ class LogBadge extends StatelessWidget {
 
   /// The color treatment.
   final LogBadgeTone tone;
+
+  /// Called when the badge is tapped; null leaves it informational.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +49,7 @@ class LogBadge extends StatelessWidget {
       ),
     };
 
-    return DecoratedBox(
+    final Widget pill = DecoratedBox(
       decoration: ShapeDecoration(
         shape: const StadiumBorder(),
         color: background,
@@ -65,6 +68,22 @@ class LogBadge extends StatelessWidget {
             color: foreground,
             fontWeight: FontWeight.w600,
           ),
+        ),
+      ),
+    );
+
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: kMinTouchTarget,
+            minHeight: kMinTouchTarget,
+          ),
+          child: Align(widthFactor: 1, heightFactor: 1, child: pill),
         ),
       ),
     );
