@@ -11,11 +11,16 @@ class PlaceholderScreen extends StatelessWidget {
     required this.title,
     required this.ownerTicket,
     this.showSettingsAction = false,
+    this.header,
   });
 
   final String title;
   final String ownerTicket;
   final bool showSettingsAction;
+
+  /// Optional content shown above the placeholder badge, e.g. the pending
+  /// session banner on Stats (T-24). Renders nothing when null.
+  final Widget? header;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +37,7 @@ class PlaceholderScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ?header,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(

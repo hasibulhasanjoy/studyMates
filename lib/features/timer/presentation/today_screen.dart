@@ -11,6 +11,7 @@ import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/settings_action.dart';
+import '../../recovery/presentation/widgets/pending_session_banner.dart';
 import './timer_providers.dart';
 import '../domain/session.dart';
 import '../domain/subject_selection.dart';
@@ -116,6 +117,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Unfinished-session warning (T-24), if any.
+                    const PendingSessionBannerSlot(),
+
                     // Today total + stacked bar
                     summaryAsync.when(
                       data: (TodaySummary summary) => TodayTotalCard(

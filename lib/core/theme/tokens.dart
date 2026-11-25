@@ -191,6 +191,19 @@ const double kSessionInlineActionMinHeight = kMinTouchTarget;
 const double kSessionSheetFieldGap = kSpace16;
 
 // ---------------------------------------------------------------------------
+// Pending session banner (T-24)
+// ---------------------------------------------------------------------------
+
+/// Size of the leading warning icon and the trailing chevron.
+const double kPendingBannerIconSize = 24;
+
+/// Alpha (0-255) of the warning tint behind the pending banner.
+const int kPendingBannerBackgroundAlpha = 28;
+
+/// Minimum height of the tappable pending banner.
+const double kPendingBannerMinHeight = kMinTouchTarget;
+
+// ---------------------------------------------------------------------------
 // Motion
 // ---------------------------------------------------------------------------
 

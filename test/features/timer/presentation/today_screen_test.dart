@@ -7,8 +7,11 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:studymates/core/db/app_database.dart';
+import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymates/features/timer/domain/segment.dart';
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/timer_repository.dart';
 import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
@@ -26,6 +29,7 @@ Future<void> pumpScreen(
   WidgetTester tester, {
   required TimerRepository repo,
   required int dayStartMinutes,
+  int? thresholdHours,
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
   await db.select(db.plans).get(); // seed default plan
@@ -39,9 +43,12 @@ Future<void> pumpScreen(
         clockProvider.overrideWithValue(clock.call),
         zoneRulesProvider.overrideWithValue(TzZoneRules(tz.UTC)),
         dayStartMinutesProvider.overrideWithValue(dayStartMinutes),
+        if (thresholdHours != null)
+          unfinishedThresholdHoursProvider.overrideWithValue(thresholdHours),
         timerRepositoryProvider.overrideWithValue(repo),
       ],
       child: MaterialApp(
+        theme: lightTheme,
         home: Builder(builder: (context) => const TodayScreen()),
       ),
     ),
@@ -64,6 +71,40 @@ Future<void> unmountScreen(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 1));
 }
 
+
+/// A session used by the T-24 banner cases.
+Session sessionWith({
+  required SessionStatus status,
+  required int startedAt,
+  int? pausedAt,
+  int? endedAt,
+}) {
+  final List<Segment> segments = status == SessionStatus.paused
+      ? <Segment>[
+          Segment(id: 'seg1', startAt: startedAt, endAt: pausedAt),
+        ]
+      : <Segment>[
+          Segment(
+            id: 'seg1',
+            startAt: startedAt,
+            endAt: status == SessionStatus.completed ? endedAt : null,
+          ),
+        ];
+  return Session(
+    id: 's1',
+    planId: 'p1',
+    subjectId: null,
+    startedAt: startedAt,
+    endedAt: endedAt,
+    status: status,
+    source: SessionSource.timer,
+    note: null,
+    needsReview: false,
+    createdAt: startedAt,
+    updatedAt: endedAt ?? startedAt,
+    segments: segments,
+  );
+}
 void main() {
   setUpAll(() {
     tzdata.initializeTimeZones();
@@ -104,6 +145,75 @@ void main() {
       await pumpScreen(tester, repo: repo, dayStartMinutes: 0);
 
       expect(find.text('0m'), findsOneWidget);
+
+      await unmountScreen(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fresh RUNNING session shows no pending banner', (
+      WidgetTester tester,
+    ) async {
+      final repo = _MockTimerRepository();
+      final Session session = sessionWith(
+        status: SessionStatus.running,
+        startedAt: at(2026, 11, 12, 8, 0),
+      );
+      when(() => repo.watchActiveSession())
+          .thenAnswer((_) => Stream<Session?>.value(session));
+      when(() => repo.watchCompletedSessionsStartedBetween(any(), any()))
+          .thenAnswer((_) => Stream.value(const []));
+      await pumpScreen(tester, repo: repo, dayStartMinutes: 0);
+
+      expect(find.byType(PendingSessionBanner), findsNothing);
+
+      await unmountScreen(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RUNNING session older than the threshold shows the banner', (
+      WidgetTester tester,
+    ) async {
+      final repo = _MockTimerRepository();
+      final Session session = sessionWith(
+        status: SessionStatus.running,
+        startedAt: at(2026, 11, 11, 20, 0),
+      );
+      when(() => repo.watchActiveSession())
+          .thenAnswer((_) => Stream<Session?>.value(session));
+      when(() => repo.watchCompletedSessionsStartedBetween(any(), any()))
+          .thenAnswer((_) => Stream.value(const []));
+      await pumpScreen(tester, repo: repo, dayStartMinutes: 0);
+
+      expect(find.byType(PendingSessionBanner), findsOneWidget);
+      expect(
+        find.text('Unfinished session from Wed 11 Nov, 8:00 PM'),
+        findsOneWidget,
+      );
+
+      await unmountScreen(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a larger threshold hides the same pending session', (
+      WidgetTester tester,
+    ) async {
+      final repo = _MockTimerRepository();
+      final Session session = sessionWith(
+        status: SessionStatus.running,
+        startedAt: at(2026, 11, 11, 20, 0),
+      );
+      when(() => repo.watchActiveSession())
+          .thenAnswer((_) => Stream<Session?>.value(session));
+      when(() => repo.watchCompletedSessionsStartedBetween(any(), any()))
+          .thenAnswer((_) => Stream.value(const []));
+      await pumpScreen(
+        tester,
+        repo: repo,
+        dayStartMinutes: 0,
+        thresholdHours: 12,
+      );
+
+      expect(find.byType(PendingSessionBanner), findsNothing);
 
       await unmountScreen(tester);
       expect(tester.takeException(), isNull);
