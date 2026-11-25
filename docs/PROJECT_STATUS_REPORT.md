@@ -1,6 +1,6 @@
 # StudyMates — Current Project Status Report
 
-**Snapshot:** code commit `1567758` ("T-26: launch and resume sequence, auto-stop"), branch `main`, 25 Nov 2026. The code tree was clean at that commit; this report was then updated and committed separately.
+**Snapshot:** code commit `e82553a` ("T-27: StatsCalculator and range queries"), branch `main`, 25 Nov 2026. The code tree was clean at that commit; this report was then updated and committed separately.
 
 **Purpose:** a self-contained handoff of what exists today, how it is built, and what is not finished yet. It is written for another AI or developer who has not seen this repository. It intentionally contains no roadmap or future plan; the specifications in `docs/` already cover that.
 
@@ -10,19 +10,19 @@
 
 StudyMates is a Flutter Android app for one person to record how long they study, organised as **Plan > Subject** (for example `BCS > English`). Time is tracked with a start/pause/resume/stop timer. Every session is stored as an editable log with explicit segments, so pauses are visible and elapsed time can always be recomputed from the database. The app is local-first: all data is in on-device SQLite, there is no account, no network call, and no INTERNET permission.
 
-The project is being built ticket by ticket from three specification documents. **28 of 42 tracked ticket items are complete: Phases 0 through 5 of 7 (T-01 to T-26, including T-07b and T-16b).** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, undo the last edit or delete for five seconds, see a warning when a session has been left unfinished past the configured threshold, finish that session by choosing its real end time or discarding it, and have a session that was left running past the auto-stop limit completed automatically on the next launch or resume.
+The project is being built ticket by ticket from three specification documents. **29 of 42 tracked ticket items are complete: Phases 0 through 5 of 7 complete, and Phase 6 (dashboard) started (T-01 to T-27, including T-07b and T-16b).** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, undo the last edit or delete for five seconds, see a warning when a session has been left unfinished past the configured threshold, finish that session by choosing its real end time or discarding it, and have a session that was left running past the auto-stop limit completed automatically on the next launch or resume. T-27 adds the dashboard data layer: Day, Week and Month windows resolve to exact half-open UTC ranges, completed sessions are queried reactively, and a pure calculator produces day, plan and subject aggregates (no Stats screen yet).
 
-The dashboard, settings UI, onboarding, filters, CSV export, visual polish and release work are **not implemented yet**. Several screens are still the navigation placeholders created in T-07. There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
+The dashboard UI, settings UI, onboarding, filters, CSV export, visual polish and release work are **not implemented yet**. Several screens are still the navigation placeholders created in T-07. There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
 
 | Item | Current value |
 | --- | --- |
-| Product stage | Internal MVP, Phases 0-5 of 7 complete (Phase 5 done) |
-| Tickets complete | 28 of 42 (T-01 to T-26, including T-07b and T-16b) |
+| Product stage | Internal MVP, Phases 0-5 complete; Phase 6 (dashboard) 1 of 6 tickets done |
+| Tickets complete | 29 of 42 (T-01 to T-27, including T-07b and T-16b) |
 | Flutter / Dart | Flutter 3.47.9 stable / Dart 3.13.7 |
 | Static analysis | `flutter analyze`: no issues |
-| Automated tests | 1,533 passing in one full run (~1 min 11 s) |
-| Test files | 158 files ending in `_test.dart`, plus shared fakes/helpers |
-| Code size | 169 non-generated Dart files, 20,488 lines under `lib/` |
+| Automated tests | 1,645 passing in one full run (1 min 22 s) |
+| Test files | 166 files ending in `_test.dart`, plus shared fakes/helpers |
+| Code size | 177 non-generated Dart files, 21,683 lines under `lib/` |
 | Database | Drift/SQLite schema version 1, WAL, foreign keys on |
 | Device validation | None yet (no emulator or physical phone run) |
 | Release build | None yet; release currently signs with the debug key |
@@ -41,10 +41,11 @@ The dashboard, settings UI, onboarding, filters, CSV export, visual polish and r
 9. **Unfinished-session warning.** A RUNNING or PAUSED session older than `unfinished_threshold_hours` (default 8) shows `Unfinished session from {local start}` at the top of Today and Stats. The banner is not dismissible and tapping it opens the Set end time screen. Threshold changes and app resume re-evaluate immediately; a 60-second tick keeps it current while a session is active.
 10. **Launch and resume.** On every cold start and every resume the app restores the active session silently, then auto-stops a RUNNING session whose open segment is longer than `auto_stop_hours` (when non-zero), then re-evaluates the pending banner. An auto-stopped session ends at its open segment start plus the limit, gets `needs_review = true`, cancels the timer notification, and appears in the Log with NEEDS REVIEW. No prompt, snackbar or dialog is shown; one sequence runs at a time and extra triggers coalesce.
 11. **Recovery.** The Set end time screen is reachable from the Today/Stats banner, the Log row warning badge and Session Detail's missing-end banner. It shows plan > subject, the start and (for PAUSED) the exact pause time. The default end is the current minute for RUNNING and the exact pause instant for PAUSED; PAUSED also offers one-tap **Finish session**. A picked end extends or trims the last segment and drops later segments; for RUNNING it closes or discards the open segment. The preview shows the resulting duration and study day, invalid §15 times keep Save disabled, and the transactional write re-checks I2/I3/I4. Discard asks for confirmation and permanently deletes the session. Recovery/discard clears the notification and the pending banner.
+12. **Dashboard data (T-27).** Day, Week (the 7 study days ending on the selected date) and Month (the calendar month) resolve to half-open `[startMs, endMs)` windows built from `StudyDay.studyDayRange`, so DST days are exact. One bounded, reactive Drift query returns only COMPLETED sessions in the window with plan, subject and segments; the pure `StatsCalculator` then yields totals, per-day counts, plan slices, subject breakdowns, best day, longest session and averages. Archived plans/subjects stay included, and changing the day-start setting re-buckets without a refresh. There is no Stats UI yet.
 
 ### What is not available yet
 
-- Stats/dashboard: no `StatsCalculator`, no Stats screen, no Day/Week/Month charts, no Day Detail.
+- Stats/dashboard UI: no Stats screen, no Day/Week/Month charts, no heatmap, no Day Detail and no range navigation. The data layer behind them is complete (T-27).
 - Settings: the Settings screen is a placeholder; only Manage Plans and a temporary onboarding link work. Theme mode is not wired to the settings table.
 - Onboarding, log filters, CSV export, empty-state sweep, visual polish, final verification and release build.
 - Real totals on Library cards, Subject rows and Plan/Subject detail headers; these intentionally show `0m`.
@@ -95,6 +96,8 @@ Specification precedence: `docs/01-functional-spec.md` wins for data, rules, beh
 | Test / codegen | `flutter_test`, `mocktail` 1.0.5, `timezone` 0.11.2 (tests only), `drift_dev` 2.35.3, `build_runner` 2.17.1 |
 | Lints | `flutter_lints` 6.x plus `strict-casts`, `strict-inference`, `strict-raw-types` |
 
+T-27 adds no package: the dashboard data layer is plain Dart plus Drift streams, reusing `ZoneRules`/`StudyDay` and the existing settings providers. `fl_chart` is still declared and unused until the charts land.
+
 ### Android configuration
 
 - Application id: `com.hasibul.studymates` (a suggestion from the spec; the owner has not confirmed it for publishing).
@@ -120,7 +123,7 @@ drift_schemas/            exported schema JSON (v1)
 lib/
   core/
     db/                   Drift tables, AppDatabase, generated code, connection/location
-    domain/time/          DateOnly, StudyDay, ZoneRules, duration formatting
+    domain/time/          DateOnly, StudyDay, CalendarMonth, ZoneRules, duration formatting
     id/                   UUID helper
     lifecycle/            app lifecycle provider
     router/               GoRouter, routes, destinations
@@ -133,7 +136,7 @@ lib/
     timer/{data,domain,presentation}/
     logs/{data,domain,presentation}/
     recovery/{data,domain,presentation}/ pending detection + banner; recovery rules; Set end time
-    dashboard/presentation/         (placeholder)
+    dashboard/{data,domain,presentation}/  stats ranges, calculator, Drift query, providers (T-27); UI still a placeholder
     settings/{data,domain,presentation}/
     onboarding/presentation/        (placeholder)
 test/                     unit, widget and in-memory-Drift integration tests
@@ -323,6 +326,14 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | T-25 | Set end time and recovery: pure `RecoveryRules.plan` produces changed/dropped segments, `ended_at` and duration with the §8.5 rules and the validation order `E_NOT_FOUND` -> `E_SESSION_NOT_ACTIVE` -> `E_FUTURE` -> `E_END_BEFORE_START` -> `E_NO_TIME` -> `E_OVERLAP`; `DriftRecoveryRepository` watches details, previews through the same rules, and commits the session/segments in one transaction with a final I2/I3/I4 and duration re-check. The screen shows plan > subject, start/pause and an exact pause default, a live result/study-day preview, a 12-hour date/time picker pair, one-tap **Finish session** for PAUSED, the long-session hint, exact inline errors and a confirmed permanent **Discard session**. Reachable from the pending banner, the Log warning badge (48 dp target) and Session Detail; recovery/discard cancels the timer notification and clears the banner. |
 | T-26 | Launch and resume sequence and auto-stop: on every cold start and resume, silently restore the active session, then (only when `auto_stop_hours > 0`) complete a RUNNING session whose open segment is longer than the limit, closing the segment at `open segment start + limit` with `needs_review = true`, then re-evaluate the pending banner. Steps are independent and error-tolerant; triggers coalesce; the banner provider is gated while the sequence runs; the notification is cancelled through the existing sync. No prompt, snackbar or Undo. |
 
+### Phase 6 — Dashboard (in progress)
+
+| Ticket | Result |
+| --- | --- |
+| T-27 | StatsCalculator and range queries: `CalendarMonth`; `StatsRangeWindow`/`StatsRangeResolver` (Day, 7-day Week ending on the selection, calendar Month, DST-exact half-open bounds, `shift` for navigation); `StatsSession`, `StatsResult` and the nested day/plan/subject/longest-session value objects; pure `StatsCalculator` (whole session to its start study day, pre-filled days, ordered plan slices, subject buckets, averages, tie-breaks, defensive rows); `StatsRepository` + `DriftStatsRepository` with one bounded reactive join query (COMPLETED, `[start, end)`, plans/subjects/segments, ordered) and archived rows included; `StatsRequest`/`statsWindowProvider`/`statsResultProvider` so a day-start or zone change re-resolves and re-buckets automatically. 112 tests; data-layer benchmark (2,500 sessions / 5,000 segments: month query 4 ms + calculator 1 ms; full year 53 ms + 9 ms, median of 3). No UI. |
+
+T-28 to T-32 are not started.
+
 ---
 
 ## 9. Screen-by-screen status
@@ -336,7 +347,7 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | Stop Summary | Implemented | Note, subject change, save/keep going/discard, short-session notice. |
 | Log | Implemented | Grouping, totals, badges, lazy loading; the warning badge opens Set end time. No filter chips or pending banner. |
 | Session Detail / Edit | Implemented | Segment editing, validation, delete, manual create mode. The missing-end banner opens the real Set end time screen. |
-| Stats | Placeholder (T-28) | Pending-session banner above the placeholder badge; no dashboard logic or charts. |
+| Stats | Placeholder (T-28) | Pending-session banner above the placeholder badge. The data layer exists (T-27): ranges, reactive query and all aggregates; no screen, charts, heatmap or Day Detail yet. |
 | Day Detail | Placeholder (T-31) | Route accepts a date string only. |
 | Library | Implemented | Plan cards with real subject count, placeholder total. |
 | Plan Detail | Implemented | Live plan/subjects, actions; total/sparkline are placeholders. |
@@ -396,6 +407,14 @@ Page size is 50. The repository fetches `limit + 1` to know `hasMore`. Because a
 
 `StudyMatesApp` is a `ConsumerStatefulWidget` with a `WidgetsBindingObserver`. A cold start schedules the sequence in a post-frame callback (Riverpod forbids modifying a provider from `initState`); a resume calls it directly from `didChangeAppLifecycleState`. The controller runs **restore -> auto-stop -> pending**, catches and logs each step independently, and always finishes on `done`. Extra triggers coalesce: a launch followed immediately by a resume runs at most one more sequence. While the sequence runs, `pendingSessionProvider` returns null, so a session completed by auto-stop cannot flash the banner; before refreshing pending, the controller also waits for the active-session stream to stop reporting the old session. The auto-stop decision is pure (`autoStopCloseAt`), and the repository re-reads the session inside its transaction and acts only while it is still RUNNING and still expired, so a repeated run is harmless. The only visible signal is the Log's NEEDS REVIEW badge; there is no dialog, snackbar, route or Undo.
 
+### 10.10 Dashboard ranges and aggregates (T-27)
+
+The dashboard never stores a day key or a total. `StatsRangeResolver.resolve` turns a range kind and a selected date into a `StatsRangeWindow`: Day is that study day, Week is the 7 study days ending on it, Month is the calendar month containing it. The window carries its unmodifiable `days` list (so every range can pre-fill zeros) and its half-open instant bounds, built from `StudyDay.studyDayRange` of the first and last day; a DST transition therefore yields the true 23/25-hour span. `StatsRangeResolver.shift` moves a selection by a day/week/month without touching providers, and `CalendarMonth.addMonthsClamped` handles month-end dates.
+
+`DriftStatsRepository.watchCompletedSessions` runs one query per window: sessions joined to plans (inner), subjects (left) and segments (left), filtered to `status = COMPLETED` and `started_at >= startMs AND started_at < endMs`, ordered by session start, session id, segment start and segment id. It uses Drift's `.watch()`, so the stream re-emits when any of those tables changes. `statsResultProvider` watches the window, the day-start setting and the zone, and maps each emission through the pure calculator; changing `day_start_minutes` re-buckets the sessions after one new bounded query, with no manual refresh, and plan/subject renames or recolours are reflected immediately. `EXPLAIN QUERY PLAN` is asserted in tests to use the session and segment indexes.
+
+The calculator keeps Today's attribution rule: a session belongs wholly to the study day of its `started_at` and is never split at midnight. It counts only closed segments; an open segment in a stored COMPLETED row contributes nothing. Days with a positive total are `studiedDays`; the average is rounded; `bestDay` keeps the earliest day on a tie and `longestSession` breaks ties by earliest start and then id. Plans are ordered by total descending, then lowercase name, then id; per-day plan slices use that window-wide order and omit zero slices. Subjects are grouped inside each plan with a `null` bucket for "No subject", ordered by total, then "No subject" last, then name. Fractions are doubles and 0 when the denominator is 0. `StatsResult` and all nested objects are immutable, unmodifiable and value-equal so a UI can rebuild from `AsyncValue` without diffs.
+
 ---
 
 ## 11. Testing and verification
@@ -404,22 +423,26 @@ Page size is 50. The repository fetches `limit + 1` to know `hasMore`. Because a
 
 ```text
 flutter analyze
-  No issues found! (7.2 s)
+  No issues found! (6.4 s)
 
-flutter test --fail-fast --reporter compact
-  1533 tests, All tests passed! (~71 s)
+flutter test --reporter expanded --timeout 30s
+  1645 tests, All tests passed! (1 min 22 s)
 ```
 
-That is the complete host suite, not a subset. The working tree was clean when the runs started.
+That is the complete host suite, not a subset. The working tree was clean when the runs started. The T-27 benchmark test allows itself 60 s; every other test uses the 30 s default (several also declare that 30 s explicitly).
 
 ### What the suite covers
 
-- Pure domain rules: `StudyDay` (00:00/04:00 boundaries, DST, crossing sessions), duration formatting, the timer state machine and every invalid transition, session validation/overlap, notification planning, subject-picker logic, Today aggregation, log grouping, edit rules, manual draft rules, study-day shift, pending Undo, pending-session detection and its banner formatting (including DST), the recovery planner (extend/trim/drop segments, defaults, validation order and overlap edges), and the auto-stop rule (strict boundary, open-segment reference, PAUSED/COMPLETED exclusions, corrupt states).
-- Drift repositories against in-memory SQLite: schema constraints, indexes, seed, case-insensitive uniqueness, delete/archive rules, I1-I7, timer transitions, completed-range queries, recent selections, logs, edit/restore transactions, recovery watch/recover/discard with rollback and final re-checks, and transactional auto-stop (no-op cases, exact close instant, idempotency, race, rollback, other sessions untouched, editing afterwards).
-- Riverpod controllers/providers with fake clocks and fake repositories: start/stop flows, ticker, notification coordinator, permission providers, undo controller, session actions, pending detection (session, threshold, lifecycle and 60-second tick), the Set end time controller (defaults, date/time edits, preview, errors, double-tap safety, finish-now, discard), and the launch/resume controller (order, setting 0 skip, fresh setting read, error isolation, coalescing, dry runs).
+- Pure domain rules: `StudyDay` (00:00/04:00 boundaries, DST, crossing sessions), duration formatting, the timer state machine and every invalid transition, session validation/overlap, notification planning, subject-picker logic, Today aggregation, log grouping, edit rules, manual draft rules, study-day shift, pending Undo, pending-session detection and its banner formatting (including DST), the recovery planner (extend/trim/drop segments, defaults, validation order and overlap edges), the auto-stop rule (strict boundary, open-segment reference, PAUSED/COMPLETED exclusions, corrupt states), the T-27 range resolver (Day/Week/Month, DST, month clamping, shifting) and the pure stats calculator (attribution, averages, tie-breaks, plan/subject ordering, empty days, defensive rows and a Today cross-check).
+- Drift repositories against in-memory SQLite: schema constraints, indexes, seed, case-insensitive uniqueness, delete/archive rules, I1-I7, timer transitions, completed-range queries, recent selections, logs, edit/restore transactions, recovery watch/recover/discard with rollback and final re-checks, transactional auto-stop (no-op cases, exact close instant, idempotency, race, rollback, other sessions untouched, editing afterwards), and the stats query (COMPLETED-only filtering, half-open bounds, mapping, segment order, archived rows, reactivity across sessions/segments/plans/subjects and its `EXPLAIN QUERY PLAN` index use).
+- Riverpod controllers/providers with fake clocks and fake repositories: start/stop flows, ticker, notification coordinator, permission providers, undo controller, session actions, pending detection (session, threshold, lifecycle and 60-second tick), the Set end time controller (defaults, date/time edits, preview, errors, double-tap safety, finish-now, discard), the launch/resume controller (order, setting 0 skip, fresh setting read, error isolation, coalescing, dry runs), and the stats request/window/result providers (empty range, month span, day-start 0 -> 240 re-bucketing with the real settings repository, request equality).
 - Widgets/screens: Today, Focus, Stop Summary, Subject Picker, mini timer bar, Log and its rows/badges/headers/empty state, Session Detail (edit and manual add), segment sheet, Library, Plan/Subject detail, edit sheet, move sheet, colour picker, undo host, pending banner, Set end time, Stats placeholder with banner, app boot.
 - Integration-style Flutter tests against real in-memory Drift: manual add through the screen, undo flow, pending-banner lifecycle, recovery flow (including notification cancellation after recover/discard), launch/resume auto-stop through the real app widget (including no dialog/banner, notification cancellation and the Log NEEDS REVIEW badge), background notification actions, notification wiring.
 - Architecture test: no `package:flutter/` or `dart:ui` import in any `lib/**/domain/` file.
+
+### Benchmark (T-27)
+
+`test/features/dashboard/stats_benchmark_test.dart` seeds 2,500 sessions and 5,000 segments across 365 days in one transaction, warms up, then takes the median of three runs and asserts each stays under 1,000 ms. On this machine: seeding 270 ms; a 30-day Month window (180 sessions / 360 segments) 4 ms query + 1 ms calculator; the full-year stress window (2,500 sessions / 5,000 segments) 53 ms query + 9 ms calculator. This measures the data layer only, not chart rendering.
 
 ### What the tests deliberately cannot prove
 
@@ -432,7 +455,7 @@ These need a real Android device/emulator, and none has been run yet:
 - release-mode tree shaking of the `@pragma('vm:entry-point')` callback;
 - wakelock, haptics, real Material date/time pickers (including their date bounds and 12/24-hour preference), swipe gestures, snackbar position above the mini bar/navigation, pending-banner layout, the 60-second ticker in a real app, Set end time layout/validation feedback at large text scale, and real notification cancellation after recovery;
 - end-to-end timer correctness after killing the process or rebooting the phone;
-- performance with a year of data.
+- on-device rendering performance with a year of data; T-27 measures the query and calculator only, not charts or a real device.
 
 `docs/manual-tests/T-18.md` lists 11 concrete notification checks for a device, including the release-build and process-death cases. `docs/manual-tests/T-25.md` lists 13 recovery checks covering all three entry points, RUNNING/PAUSED dry runs, segment trimming/dropping, validation copy, discard, long sessions, double taps, error states and accessibility layouts. `docs/manual-tests/T-26.md` lists 14 launch/resume checks covering process death, an exact auto-stop boundary, a limit above the threshold, PAUSED sessions, a fresh silent restore, Focus open across a resume, the notification Stop action, a setting changed while backgrounded, editing an auto-stopped session and the real notification shade.
 
@@ -452,7 +475,7 @@ flutter test --fail-fast --reporter expanded
 
 ### Functional gaps (this is what is missing, not a plan)
 
-- Dashboard: `StatsCalculator`, Stats shell, Week bar chart, Month heatmap, Day view/timeline, Day Detail, plan/subject breakdowns, range navigation, empty states, pending indicator. Today has its own small aggregation for the home screen only.
+- Dashboard UI: Stats shell, Week bar chart, Month heatmap, Day view/timeline, Day Detail, plan/subject breakdown widgets, range navigation and empty states. The calculator, range resolver, reactive query and providers behind them exist (T-27); Today keeps its own small aggregation for the home screen.
 - Settings screen: day start, theme, keep screen on, show timer notification switch with disabled-on-denied-permission state, about/version, CSV export entry.
 - Onboarding: three steps, optional first plan/subject, day-start choice, `onboarding_done` redirect.
 - Log filters by plan/subject/date range, and the pending banner on Log.
@@ -471,6 +494,7 @@ flutter test --fail-fast --reporter expanded
 - **Log warning badge:** `Still running or missing end` is a 48 dp target that opens Set end time for that row; tapping the rest of the row still opens Session Detail.
 - **Manual add:** deliberately not undoable (there is no previous stored state), and it does not write `last_plan_id`/`last_subject_id`; it only reads them as a starting pair.
 - **Active sessions:** excluded from totals and read-only in Session Detail until completed or recovered.
+- **Dashboard data (T-27):** a session is attributed wholly to the study day of its start, so a session crossing midnight is not split; zero-length sessions count in `sessionCount` but make no day studied and can be the longest session at 0 ms; an open segment stored on a COMPLETED row contributes 0 (the UI should not normally produce that state). The repository loads the whole window (max one month); there is no pagination or caching. The performance target is proven only for query + calculator, not chart rendering. The Stats screen, charts, heatmap, Day Detail and arrows are still T-28+.
 - **Theme:** light/dark themes exist, but the setting is not wired; the app follows the system theme. `theme_mode` is stored by the repository but unused by the UI.
 - **Long-press/tap semantics** on the mini bar and some cards are built for accessibility, but not device-verified.
 
@@ -515,6 +539,7 @@ These come from `AGENTS.md` and the ticket document and were followed for every 
 | Schema | `lib/core/db/tables.dart`, `lib/core/db/app_database.dart` |
 | Timer state machine | `lib/features/timer/domain/timer_transitions.dart`, `.../data/drift_timer_repository.dart` |
 | Validation | `lib/features/timer/domain/session_validator.dart`, `.../domain/validation_error.dart` |
+| Dashboard stats | `lib/features/dashboard/domain/stats_range.dart`, `.../stats_calculator.dart`, `.../stats_result.dart`, `.../data/drift_stats_repository.dart`, `.../presentation/providers/stats_providers.dart` |
 | Study day | `lib/core/domain/time/study_day.dart` |
 | Notification | `lib/features/timer/data/timer_notification_service.dart`, `.../data/notification_action_runner.dart`, `.../data/timer_notification_background.dart` |
 | Logs/editing | `lib/features/logs/domain/`, `.../data/session_edit_repository_impl.dart` |
@@ -529,4 +554,4 @@ These come from `AGENTS.md` and the ticket document and were followed for every 
 
 ## 14. Bottom line
 
-StudyMates currently has a working, well-tested foundation and a complete timer/log/edit/recovery loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits and recovery are transactional, and the notification background path was designed for a killed app. The UI is intentionally incomplete in exactly the areas covered by Phases 6-7: the dashboard, settings/onboarding, export and release polish. Confidence is currently limited to the host: 1,533 automated tests and a clean analyzer, with no emulator, device or release-build run yet. Phase 5 is complete: T-26 (launch/resume sequence and auto-stop) is done. T-27 (dashboard) has not been started.
+StudyMates currently has a working, well-tested foundation and a complete timer/log/edit/recovery loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits and recovery are transactional, and the notification background path was designed for a killed app. The UI is intentionally incomplete in exactly the areas covered by Phases 6-7: the dashboard, settings/onboarding, export and release polish. Confidence is currently limited to the host: 1,645 automated tests and a clean analyzer, with no emulator, device or release-build run yet. Phase 5 is complete: T-26 (launch/resume sequence and auto-stop) is done. Phase 6 has started: T-27 (dashboard data layer) is complete; T-28 (Stats screen shell) has not been started.
