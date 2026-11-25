@@ -20,12 +20,20 @@ db.SessionStatus _dbStatus(domain.SessionStatus status) {
   };
 }
 
-domain.SessionSource _domainSource(db.SessionSource source) {
+/// Converts one stored session source to its domain value.
+domain.SessionSource sessionSourceFromRow(db.SessionSource source) {
   return switch (source) {
     db.SessionSource.timer => domain.SessionSource.timer,
     db.SessionSource.manual => domain.SessionSource.manual,
   };
 }
+
+/// Converts one stored segment row to a domain [domain.Segment].
+///
+/// The caller is responsible for ordering rows by `start_at` when order
+/// matters; this keeps a corrupt row readable instead of throwing.
+domain.Segment segmentFromRow(SegmentRow row) =>
+    domain.Segment(id: row.id, startAt: row.startAt, endAt: row.endAt);
 
 db.SessionSource _dbSource(domain.SessionSource source) {
   return switch (source) {
@@ -41,9 +49,7 @@ db.SessionSource _dbSource(domain.SessionSource source) {
 domain.Session sessionFromRows(SessionRow row, List<SegmentRow> segmentRows) {
   final sorted = List<SegmentRow>.of(segmentRows)
     ..sort((a, b) => a.startAt.compareTo(b.startAt));
-  final segments = sorted
-      .map((r) => domain.Segment(id: r.id, startAt: r.startAt, endAt: r.endAt))
-      .toList(growable: false);
+  final segments = sorted.map(segmentFromRow).toList(growable: false);
 
   final session = domain.Session(
     id: row.id,
@@ -52,7 +58,7 @@ domain.Session sessionFromRows(SessionRow row, List<SegmentRow> segmentRows) {
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     status: _domainStatus(row.status),
-    source: _domainSource(row.source),
+    source: sessionSourceFromRow(row.source),
     note: row.note,
     needsReview: row.needsReview,
     createdAt: row.createdAt,
