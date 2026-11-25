@@ -6,6 +6,7 @@ import 'package:studymates/core/domain/time/study_day.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/time/clock.dart';
 import 'package:studymates/features/logs/domain/edit_models.dart';
+import 'package:studymates/features/recovery/domain/auto_stop.dart';
 import 'package:studymates/features/recovery/domain/recovery_repository.dart';
 import 'package:studymates/features/recovery/domain/recovery_rules.dart';
 import 'package:studymates/features/settings/domain/app_settings.dart';
@@ -123,6 +124,54 @@ final class DriftRecoveryRepository implements RecoveryRepository {
   }
 
   @override
+  Future<AutoStopResult> autoStopExpiredSession({
+    required int autoStopHours,
+  }) async {
+    final int now = _clock();
+    return _db.transaction(() async {
+      final Session? current = await _loadActiveSession();
+      if (current == null) return const AutoStopNotApplied();
+      final int? closeAt = autoStopCloseAt(
+        session: current,
+        nowMs: now,
+        autoStopHours: autoStopHours,
+      );
+      if (closeAt == null) return const AutoStopNotApplied();
+
+      final Segment open = current.segments.last;
+      await (_db.update(
+        _db.sessionSegments,
+      )..where((row) => row.id.equals(open.id))).write(
+        SessionSegmentsCompanion(
+          endAt: Value<int?>(closeAt),
+          updatedAt: Value<int>(now),
+        ),
+      );
+      await (_db.update(
+        _db.sessions,
+      )..where((row) => row.id.equals(current.id))).write(
+        SessionsCompanion(
+          status: const Value<dbconv.SessionStatus>(
+            dbconv.SessionStatus.completed,
+          ),
+          endedAt: Value<int?>(closeAt),
+          needsReview: const Value<bool>(true),
+          updatedAt: Value<int>(now),
+        ),
+      );
+
+      // In-transaction re-check of I2/I3/I4 and I6. Any mismatch throws and
+      // rolls the whole write back.
+      final Session? persisted = await _loadSession(current.id);
+      if (persisted == null) {
+        throw StateError('Auto-stopped session ${current.id} disappeared.');
+      }
+      await _assertAutoStopped(persisted, current, closeAt, now);
+      return AutoStopApplied(sessionId: persisted.id, endedAtMs: closeAt);
+    });
+  }
+
+  @override
   Future<void> discard(String sessionId) {
     return _db.transaction(() async {
       final Session? current = await _loadSession(sessionId);
@@ -176,6 +225,73 @@ final class DriftRecoveryRepository implements RecoveryRepository {
           s,
     ];
     return sessionFromRows(rows.first.readTable(_db.sessions), segments);
+  }
+
+  /// Loads the one RUNNING/PAUSED session with its segments, or null.
+  Future<Session?> _loadActiveSession() async {
+    final List<SessionRow> rows = await (_db.select(_db.sessions)
+          ..where(
+            (row) =>
+                row.status.equals(dbconv.SessionStatus.running.storedValue) |
+                row.status.equals(dbconv.SessionStatus.paused.storedValue),
+          )
+          ..limit(1))
+        .get();
+    if (rows.isEmpty) return null;
+    return _loadSession(rows.first.id);
+  }
+
+  /// Verifies the auto-stop write against I2, I3, I4 and I6.
+  Future<void> _assertAutoStopped(
+    Session persisted,
+    Session before,
+    int closeAt,
+    int now,
+  ) async {
+    if (persisted.status != SessionStatus.completed) {
+      throw StateError('Auto-stopped ${persisted.id} is not COMPLETED.');
+    }
+    if (persisted.endedAt != closeAt) {
+      throw StateError('Auto-stopped endedAt differs from the close instant.');
+    }
+    if (persisted.startedAt != before.startedAt) {
+      throw StateError('Auto-stop changed startedAt.');
+    }
+    if (!persisted.needsReview) {
+      throw StateError('Auto-stopped ${persisted.id} is not needs_review.');
+    }
+    if (persisted.segments.length != before.segments.length) {
+      throw StateError('Auto-stop changed the segment count.');
+    }
+    if (persisted.segments.first.startAt != before.startedAt ||
+        persisted.segments.first.endAt == null) {
+      throw StateError('Auto-stopped segment bounds differ from I4.');
+    }
+    int previousEnd = 0;
+    for (int i = 0; i < persisted.segments.length; i++) {
+      final Segment segment = persisted.segments[i];
+      if (segment.isOpen) {
+        throw StateError('Auto-stopped ${persisted.id} still has an open segment.');
+      }
+      final int end = segment.endAt!;
+      if (end <= segment.startAt) {
+        throw StateError('Auto-stopped segment is not positive (I2).');
+      }
+      if (i > 0 && segment.startAt < previousEnd) {
+        throw StateError('Auto-stopped segments overlap (I2).');
+      }
+      previousEnd = end;
+    }
+    if (persisted.segments.last.endAt != closeAt) {
+      throw StateError('Auto-stopped last segment does not end at closeAt.');
+    }
+    final List<OccupiedRange> others = await _otherRanges(persisted.id);
+    for (final OccupiedRange other in others) {
+      final int otherEnd = other.endedAt ?? now;
+      if (other.startedAt < closeAt && persisted.startedAt < otherEnd) {
+        throw StateError('Auto-stopped ${persisted.id} overlaps ${other.sessionId} (I6).');
+      }
+    }
   }
 
   Future<List<OccupiedRange>> _otherRanges(String excludeId) async {

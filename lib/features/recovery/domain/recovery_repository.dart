@@ -1,5 +1,6 @@
 import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/features/logs/domain/edit_models.dart';
+import 'package:studymates/features/recovery/domain/auto_stop.dart';
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
@@ -105,6 +106,26 @@ abstract interface class RecoveryRepository {
   /// rows are unchanged. `last_plan_id` and `last_subject_id` are never
   /// written.
   Future<RecoveryOutcome> recover(String sessionId, int endAt);
+
+  /// Auto-stops the active session when its open segment exceeds
+  /// [autoStopHours] (functional spec §8.3, FR-EDT-10, ticket T-26).
+  ///
+  /// [autoStopHours] is passed by the caller, which must read it from the
+  /// settings repository on every launch (D5); `0` means auto-stop is off.
+  /// The comparison is strictly greater-than and measured from the open
+  /// segment's start (D1, D2), so exactly at the limit nothing happens.
+  ///
+  /// Returns [AutoStopNotApplied] when auto-stop is off, there is no active
+  /// session, the session is PAUSED (D4) or the limit is not exceeded.
+  /// Otherwise closes the open segment at `open.start_at + limit`, completes
+  /// the session at that instant and sets `needs_review = true`, returning
+  /// [AutoStopApplied]. The whole write is one transaction that re-reads the
+  /// session, so a concurrent stop, pause or discard makes it a no-op (D10)
+  /// and a second call is harmless. `last_plan_id` and `last_subject_id` are
+  /// never written.
+  Future<AutoStopResult> autoStopExpiredSession({
+    required int autoStopHours,
+  });
 
   /// Deletes the active session and its segments (CASCADE).
   ///

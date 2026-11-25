@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:studymates/core/lifecycle/app_lifecycle_provider.dart';
+import 'package:studymates/features/recovery/presentation/providers/launch_sequence_controller.dart';
 import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
@@ -72,13 +73,28 @@ final class _FakeLifecycleNotifier extends AppLifecycleNotifier {
   AppLifecycleState build() => _simulatedLifecycle;
 }
 
+/// Pins the launch sequence to one status, without running it.
+final class _FixedLaunchSequenceController extends LaunchSequenceController {
+  _FixedLaunchSequenceController(this._status);
+
+  final LaunchSequenceStatus _status;
+
+  @override
+  LaunchSequenceStatus build() => _status;
+}
+
 ProviderContainer _buildContainer({
   required FakeClock clock,
   required StreamController<Session?> sessions,
   required StreamController<int> ticks,
+  LaunchSequenceStatus? launchStatus,
 }) {
   final ProviderContainer container = ProviderContainer(
     overrides: [
+      if (launchStatus != null)
+        launchSequenceControllerProvider.overrideWith(
+          () => _FixedLaunchSequenceController(launchStatus),
+        ),
       appLifecycleProvider.overrideWith(() => _FakeLifecycleNotifier()),
       clockProvider.overrideWithValue(clock.call),
       activeSessionProvider.overrideWith((Ref ref) => sessions.stream),
@@ -279,6 +295,63 @@ void main() {
 
     sessions.add(null);
     expect(container.read(pendingSessionProvider), isNull);
+
+    sub.close();
+  });
+
+  test('a running launch sequence suppresses the banner (D6)', () {
+    final clock = FakeClock(9 * _hour);
+    final sessions = StreamController<Session?>(sync: true);
+    final ticks = StreamController<int>(sync: true);
+    final container = _buildContainer(
+      clock: clock,
+      sessions: sessions,
+      ticks: ticks,
+      launchStatus: LaunchSequenceStatus.running,
+    );
+    final sub = container.listen(pendingSessionProvider, (_, __) {});
+
+    sessions.add(_runningFrom(0));
+    expect(container.read(pendingSessionProvider), isNull);
+
+    sub.close();
+  });
+
+  test('the banner returns once the sequence is done (D6)', () {
+    final clock = FakeClock(9 * _hour);
+    final sessions = StreamController<Session?>(sync: true);
+    final ticks = StreamController<int>(sync: true);
+    final container = _buildContainer(
+      clock: clock,
+      sessions: sessions,
+      ticks: ticks,
+      launchStatus: LaunchSequenceStatus.done,
+    );
+    final sub = container.listen(pendingSessionProvider, (_, __) {});
+
+    sessions.add(_runningFrom(0));
+    expect(
+      container.read(pendingSessionProvider),
+      const PendingSessionInfo(sessionId: 's1', startedAtMs: 0),
+    );
+
+    sub.close();
+  });
+
+  test('idle keeps the normal T-24 banner', () {
+    final clock = FakeClock(9 * _hour);
+    final sessions = StreamController<Session?>(sync: true);
+    final ticks = StreamController<int>(sync: true);
+    final container = _buildContainer(
+      clock: clock,
+      sessions: sessions,
+      ticks: ticks,
+      launchStatus: LaunchSequenceStatus.idle,
+    );
+    final sub = container.listen(pendingSessionProvider, (_, __) {});
+
+    sessions.add(_runningFrom(0));
+    expect(container.read(pendingSessionProvider), isNotNull);
 
     sub.close();
   });

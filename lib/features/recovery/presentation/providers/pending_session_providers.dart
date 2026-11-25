@@ -10,6 +10,7 @@ import '../../../timer/data/timer_providers.dart';
 import '../../../timer/domain/session.dart';
 import '../../../timer/presentation/timer_providers.dart';
 import '../../domain/pending_session.dart';
+import 'launch_sequence_controller.dart';
 
 /// The pending session, reduced to what the banner needs (ticket T-24).
 ///
@@ -96,6 +97,15 @@ final pendingSessionProvider = Provider.autoDispose<PendingSessionInfo?>((ref) {
     error: (_, __) => null,
   );
   if (session == null) return null;
+
+  // While the launch/resume sequence runs, never show the banner: the active
+  // session stream can still hold the RUNNING snapshot of a session that
+  // auto-stop just completed (D6). `idle` (controller never started) keeps
+  // the normal T-24 behavior.
+  if (ref.watch(launchSequenceControllerProvider) ==
+      LaunchSequenceStatus.running) {
+    return null;
+  }
 
   final int thresholdHours = ref.watch(unfinishedThresholdHoursProvider);
   final Clock clock = ref.watch(clockProvider);

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/time/clock.dart';
+import 'package:studymates/features/recovery/presentation/providers/launch_sequence_controller.dart';
 import 'package:studymates/features/settings/data/settings_repository_impl.dart';
 import 'package:studymates/features/timer/data/drift_timer_repository.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
@@ -26,10 +27,34 @@ Future<String> defaultPlanId(AppDatabase db) async {
   return row.id;
 }
 
-Future<void> pumpApp(WidgetTester tester, AppDatabase db, Clock clock) async {
+/// Records the launch/resume triggers without touching the database.
+final class _RecordingLaunchSequenceController extends LaunchSequenceController {
+  _RecordingLaunchSequenceController(this.triggers);
+
+  final List<LaunchTrigger> triggers;
+
+  @override
+  LaunchSequenceStatus build() => LaunchSequenceStatus.idle;
+
+  @override
+  Future<void> run(LaunchTrigger trigger) async {
+    triggers.add(trigger);
+  }
+}
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  AppDatabase db,
+  Clock clock, {
+  List<LaunchTrigger>? triggers,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        if (triggers != null)
+          launchSequenceControllerProvider.overrideWith(
+            () => _RecordingLaunchSequenceController(triggers),
+          ),
         appDatabaseProvider.overrideWithValue(db),
         // Freeze the clock. A RUNNING session drives the 1-second ticker
         // (`tickProvider`); with a live clock `elapsedProvider` changes every
@@ -80,6 +105,36 @@ void main() {
     // Close inside the body: after a RUNNING session is seeded, closing the
     // database in `addTearDown` never completes under the widget-test fake
     // clock (drift's close needs the event loop to run), which hangs the test.
+    await db.close();
+  });
+
+  testWidgets('runs the sequence on launch and on every resume, silently', (
+    WidgetTester tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final clock = FakeClock(bootNowMs);
+    final triggers = <LaunchTrigger>[];
+
+    await pumpApp(tester, db, clock.call, triggers: triggers);
+    expect(triggers, <LaunchTrigger>[LaunchTrigger.launch]);
+    expectNoDialogOrBanner();
+    expect(find.byType(SnackBar), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(triggers, <LaunchTrigger>[LaunchTrigger.launch]);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(triggers, <LaunchTrigger>[
+      LaunchTrigger.launch,
+      LaunchTrigger.resume,
+    ]);
+    expectNoDialogOrBanner();
+    expect(find.byType(SnackBar), findsNothing);
+
+    await unmountApp(tester);
     await db.close();
   });
 

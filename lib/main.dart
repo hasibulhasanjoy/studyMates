@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import 'core/lifecycle/app_lifecycle_provider.dart';
 import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
 import 'core/widgets/undo_snackbar_host.dart';
+import 'features/recovery/presentation/providers/launch_sequence_controller.dart';
 import 'features/timer/presentation/timer_external_change_listener.dart';
 import 'features/timer/presentation/timer_providers.dart';
 import 'features/timer/presentation/providers/timer_notification_coordinator.dart';
@@ -23,11 +26,53 @@ Future<void> main() async {
   );
 }
 
-class StudyMatesApp extends ConsumerWidget {
+class StudyMatesApp extends ConsumerStatefulWidget {
   const StudyMatesApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudyMatesApp> createState() => _StudyMatesAppState();
+}
+
+class _StudyMatesAppState extends ConsumerState<StudyMatesApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+
+    // T-26: run the launch sequence once per cold start. It must not run
+    // inside initState, because Riverpod forbids modifying a provider during
+    // a widget life-cycle. The first frame cannot show the T-24 banner yet
+    // (the active-session stream is still loading), and from the second frame
+    // on the sequence is `running`, which suppresses the banner (D6).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(launchSequenceControllerProvider.notifier)
+            .run(LaunchTrigger.launch),
+      );
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    unawaited(
+      ref
+          .read(launchSequenceControllerProvider.notifier)
+          .run(LaunchTrigger.resume),
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
 
     // Keep the lifecycle observer and the active-session stream warm from app

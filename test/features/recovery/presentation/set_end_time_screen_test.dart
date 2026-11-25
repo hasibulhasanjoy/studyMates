@@ -11,6 +11,7 @@ import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/features/logs/domain/edit_models.dart';
+import 'package:studymates/features/recovery/domain/auto_stop.dart';
 import 'package:studymates/features/recovery/domain/recovery_repository.dart';
 import 'package:studymates/features/recovery/presentation/end_time_field_pickers.dart';
 import 'package:studymates/features/recovery/presentation/providers/recovery_providers.dart';
@@ -60,6 +61,19 @@ final class FakeRecoveryRepository implements RecoveryRepository {
     final Completer<RecoveryOutcome>? gate = recoverGate;
     if (gate != null) return gate.future;
     return outcome!;
+  }
+
+  AutoStopResult autoStopResult = const AutoStopNotApplied();
+  int autoStopCalls = 0;
+  int? lastAutoStopHours;
+
+  @override
+  Future<AutoStopResult> autoStopExpiredSession({
+    required int autoStopHours,
+  }) async {
+    autoStopCalls++;
+    lastAutoStopHours = autoStopHours;
+    return autoStopResult;
   }
 
   @override

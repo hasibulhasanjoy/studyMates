@@ -46,6 +46,7 @@ Future<void> _pumpSheet(
   WidgetTester tester, {
   Future<StopResult> Function({required StopSummaryData data, String? note, PlanSubjectSelection? selection})? save,
   Future<void> Function()? discard,
+  ValueChanged<StopSheetOutcome>? onClosed,
 }) async {
   final repository = _MockTimerRepository();
   when(() => repository.watchActiveSession()).thenAnswer((_) => const Stream<Session?>.empty());
@@ -66,7 +67,13 @@ Future<void> _pumpSheet(
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => showStopSummarySheet(context, _data),
+              onPressed: () async {
+                final StopSheetOutcome outcome = await showStopSummarySheet(
+                  context,
+                  _data,
+                );
+                onClosed?.call(outcome);
+              },
               child: const Text('Open'),
             ),
           ),
@@ -105,6 +112,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(receivedData?.stopAtMs, 1234);
     expect(receivedNote, 'note');
+  });
+
+  testWidgets('a session auto-stopped meanwhile shows the message and closes', (
+    tester,
+  ) async {
+    StopSheetOutcome? outcome;
+    await _pumpSheet(
+      tester,
+      save: ({required data, note, selection}) async =>
+          StopResult.alreadyEnded,
+      onClosed: (value) => outcome = value,
+    );
+
+    await tester.tap(find.byKey(const Key('stop_summary_save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This session has already ended.'), findsOneWidget);
+    expect(find.byKey(const Key('stop_summary_save')), findsNothing);
+    expect(outcome, StopSheetOutcome.saved);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('keep going returns outcome and preserves note draft', (tester) async {
