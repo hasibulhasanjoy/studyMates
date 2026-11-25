@@ -1,6 +1,6 @@
 # StudyMates — Current Project Status Report
 
-**Snapshot:** commit `7c99170` ("T-23: undo snackbar"), branch `main`, 25 Nov 2026. The tracked working tree was clean when this snapshot was taken; this report is the only new untracked file.
+**Snapshot:** code commit `5860664` ("T-24: pending detection and banner"), branch `main`, 25 Nov 2026. The code tree was clean at that commit; this report was then updated and committed separately.
 
 **Purpose:** a self-contained handoff of what exists today, how it is built, and what is not finished yet. It is written for another AI or developer who has not seen this repository. It intentionally contains no roadmap or future plan; the specifications in `docs/` already cover that.
 
@@ -10,19 +10,19 @@
 
 StudyMates is a Flutter Android app for one person to record how long they study, organised as **Plan > Subject** (for example `BCS > English`). Time is tracked with a start/pause/resume/stop timer. Every session is stored as an editable log with explicit segments, so pauses are visible and elapsed time can always be recomputed from the database. The app is local-first: all data is in on-device SQLite, there is no account, no network call, and no INTERNET permission.
 
-The project is being built ticket by ticket from three specification documents. **25 of 42 tracked ticket items are complete: Phases 0 through 4 of 7.** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, and undo the last edit or delete for five seconds.
+The project is being built ticket by ticket from three specification documents. **26 of 42 tracked ticket items are complete: Phases 0 through 4 of 7, plus T-24 (the first Phase 5 ticket).** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, undo the last edit or delete for five seconds, and see a warning when a session has been left unfinished past the configured threshold.
 
-The dashboard, recovery flow, settings UI, onboarding, filters, CSV export, visual polish and release work are **not implemented yet**. Several screens are still the navigation placeholders created in T-07. There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
+The dashboard, the rest of the recovery flow (Set end time and auto-stop), settings UI, onboarding, filters, CSV export, visual polish and release work are **not implemented yet**. Several screens are still the navigation placeholders created in T-07. There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
 
 | Item | Current value |
 | --- | --- |
-| Product stage | Internal MVP, Phases 0-4 of 7 complete |
-| Tickets complete | 25 of 42 (T-01 to T-23, including T-07b and T-16b) |
+| Product stage | Internal MVP, Phases 0-4 of 7 complete; Phase 5 in progress (T-24 done) |
+| Tickets complete | 26 of 42 (T-01 to T-24, including T-07b and T-16b) |
 | Flutter / Dart | Flutter 3.47.9 stable / Dart 3.13.7 |
 | Static analysis | `flutter analyze`: no issues |
-| Automated tests | 1,348 passing in one full run (~1 min 18 s) |
-| Test files | 143 files ending in `_test.dart`, plus shared fakes/helpers |
-| Code size | 158 non-generated Dart files, ~18,100 lines under `lib/` |
+| Automated tests | 1,395 passing in one full run (~1 min 16 s) |
+| Test files | 149 files ending in `_test.dart`, plus shared fakes/helpers |
+| Code size | 162 non-generated Dart files, ~18,400 lines under `lib/` |
 | Database | Drift/SQLite schema version 1, WAL, foreign keys on |
 | Device validation | None yet (no emulator or physical phone run) |
 | Release build | None yet; release currently signs with the debug key |
@@ -38,11 +38,12 @@ The dashboard, recovery flow, settings UI, onboarding, filters, CSV export, visu
 6. **Editing.** A completed session opens in Session Detail: edit each segment start/end with Material date/time pickers (minute precision), add or delete segments, merge a pause by deleting the later segment, change plan/subject and note. Validation runs before a transactional save. Active sessions are read-only with a missing-end banner.
 7. **Manual add.** The Log FAB opens the same screen in create mode: plan, optional subject, start, end, note; one COMPLETED MANUAL segment is written. It defaults to a 30-minute session ending at the current whole minute.
 8. **Undo.** After a successful edit or delete, a five-second snackbar can restore the exact previous session and segments in one transaction, with all invariants re-checked.
+9. **Unfinished-session warning.** A RUNNING or PAUSED session older than `unfinished_threshold_hours` (default 8) shows `Unfinished session from {local start}` at the top of Today and Stats. The banner is not dismissible and tapping it opens `/end-time/:id` (currently the T-25 placeholder). Threshold changes and app resume re-evaluate immediately; a 60-second tick keeps it current while a session is active.
 
 ### What is not available yet
 
 - Stats/dashboard: no `StatsCalculator`, no Stats screen, no Day/Week/Month charts, no Day Detail.
-- Recovery: no pending-session detection or Today/Stats banner, no working Set end time screen, no auto-stop on launch/resume.
+- Recovery: pending detection and the Today/Stats banner are implemented (T-24), but the Set end time screen is still the T-25 placeholder and there is no auto-stop on launch/resume.
 - Settings: the Settings screen is a placeholder; only Manage Plans and a temporary onboarding link work. Theme mode is not wired to the settings table.
 - Onboarding, log filters, CSV export, empty-state sweep, visual polish, final verification and release build.
 - Real totals on Library cards, Subject rows and Plan/Subject detail headers; these intentionally show `0m`.
@@ -130,7 +131,7 @@ lib/
     plans/{data,domain,presentation}/
     timer/{data,domain,presentation}/
     logs/{data,domain,presentation}/
-    recovery/presentation/          (placeholder)
+    recovery/{domain,presentation}/ pending detection + banner; Set end time placeholder
     dashboard/presentation/         (placeholder)
     settings/{data,domain,presentation}/
     onboarding/presentation/        (placeholder)
@@ -312,6 +313,12 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | T-22 | Manual add session: create mode of the same screen, defaults to last used plan/subject only as a starting pair, 30-minute range ending at the floored minute, one COMPLETED MANUAL segment, optional subject, no discard prompt on back, "Session added" confirmation, create-mode repository validation. |
 | T-23 | Undo snackbar: one app-wide pending snapshot with a monotonic token, pre-write snapshot read in the same transaction, five-second snackbar with Undo, transactional restore of every session column and all segments including ids/timestamps, re-check of ownership/one-active/overlap, double-tap safety, failure snackbar, host in `MaterialApp.builder`. |
 
+### Phase 5 — Recovery (in progress)
+
+| Ticket | Result |
+| --- | --- |
+| T-24 | Pending detection and banner: pure `isPending` uses the open segment start for RUNNING and the last segment end for PAUSED, with a strict `>` threshold comparison and defensive false results; an autoDispose provider re-evaluates on session/threshold/lifecycle changes and a 60-second tick; one reusable banner slot is shown at the top of Today and Stats, formatted from the session start through the injected zone, and pushes `/end-time/:id`. The Set end time screen and auto-stop remain T-25/T-26. |
+
 ---
 
 ## 9. Screen-by-screen status
@@ -319,13 +326,13 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | Screen | Status | Notes |
 | --- | --- | --- |
 | Onboarding | Placeholder (T-36) | Reachable from a temporary Settings tile only. |
-| Today | Implemented | Greeting, total + stacked bar, start/active card, sessions list, permission hint. No pending banner yet. |
+| Today | Implemented | Greeting, total + stacked bar, pending-session banner, start/active card, sessions list, permission hint. |
 | Subject Picker | Implemented | Search, recents, plan groups, optional subject, add subject. |
 | Focus Screen | Implemented | Real timer, wakelock, ring, note, pause/resume/stop. |
 | Stop Summary | Implemented | Note, subject change, save/keep going/discard, short-session notice. |
 | Log | Implemented | Grouping, totals, badges, lazy loading. No filter chips or pending banner. |
 | Session Detail / Edit | Implemented | Segment editing, validation, delete, manual create mode. Set-end-time action routes to a placeholder. |
-| Stats | Placeholder (T-28) | No dashboard logic or charts. |
+| Stats | Placeholder (T-28) | Pending-session banner above the placeholder badge; no dashboard logic or charts. |
 | Day Detail | Placeholder (T-31) | Route accepts a date string only. |
 | Library | Implemented | Plan cards with real subject count, placeholder total. |
 | Plan Detail | Implemented | Live plan/subjects, actions; total/sparkline are placeholders. |
@@ -333,7 +340,7 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | Add/Edit Plan or Subject | Implemented | Shared bottom sheet with colour swatches and parent-plan picker. |
 | Settings | Placeholder (T-34) | Only Manage Plans and a temporary onboarding link work. |
 | Set end time | Placeholder (T-25) | Shows the session id and a Back button. |
-| Pending session banner | Not built (T-24) | Missing-end banner exists on Session Detail, but its Set end time target is the placeholder. |
+| Pending session banner | Implemented (T-24) | Today and Stats; title uses the local session start, is non-dismissible, and opens the T-25 Set end time placeholder. |
 | CSV export | Not built (T-35) | `share_plus` is declared but unused. |
 
 ---
@@ -378,6 +385,7 @@ Page size is 50. The repository fetches `limit + 1` to know `hasMore`. Because a
 - Material date/time pickers are behind provider seams so widget tests can use fakes.
 - The notification gateway is an interface; tests use a fake gateway.
 - `AppDatabase` is overridden in tests with an in-memory executor (and some integration tests use a real temporary file).
+- Pending-session detection uses the injected clock and zone; tests override the 60-second `pendingTickProvider` with a controllable stream and keep the autoDispose provider alive through a container listener.
 
 ---
 
@@ -387,21 +395,21 @@ Page size is 50. The repository fetches `limit + 1` to know `hasMore`. Because a
 
 ```text
 flutter analyze
-  No issues found! (105.4 s)
+  No issues found! (32.4 s)
 
-flutter test --reporter expanded
-  1348 tests, All tests passed! (~78 s)
+flutter test --fail-fast --reporter compact
+  1395 tests, All tests passed! (~76 s)
 ```
 
 That is the complete host suite, not a subset. The working tree was clean before and after the runs.
 
 ### What the suite covers
 
-- Pure domain rules: `StudyDay` (00:00/04:00 boundaries, DST, crossing sessions), duration formatting, the timer state machine and every invalid transition, session validation/overlap, notification planning, subject-picker logic, Today aggregation, log grouping, edit rules, manual draft rules, study-day shift, pending Undo.
+- Pure domain rules: `StudyDay` (00:00/04:00 boundaries, DST, crossing sessions), duration formatting, the timer state machine and every invalid transition, session validation/overlap, notification planning, subject-picker logic, Today aggregation, log grouping, edit rules, manual draft rules, study-day shift, pending Undo, pending-session detection and its banner formatting (including DST).
 - Drift repositories against in-memory SQLite: schema constraints, indexes, seed, case-insensitive uniqueness, delete/archive rules, I1-I7, timer transitions, completed-range queries, recent selections, logs, edit/restore transactions.
-- Riverpod controllers/providers with fake clocks and fake repositories: start/stop flows, ticker, notification coordinator, permission providers, undo controller, session actions.
-- Widgets/screens: Today, Focus, Stop Summary, Subject Picker, mini timer bar, Log and its rows/badges/headers/empty state, Session Detail (edit and manual add), segment sheet, Library, Plan/Subject detail, edit sheet, move sheet, colour picker, undo host, app boot.
-- Integration-style Flutter tests against real in-memory Drift: manual add through the screen, undo flow, background notification actions, notification wiring.
+- Riverpod controllers/providers with fake clocks and fake repositories: start/stop flows, ticker, notification coordinator, permission providers, undo controller, session actions, pending detection (session, threshold, lifecycle and 60-second tick).
+- Widgets/screens: Today, Focus, Stop Summary, Subject Picker, mini timer bar, Log and its rows/badges/headers/empty state, Session Detail (edit and manual add), segment sheet, Library, Plan/Subject detail, edit sheet, move sheet, colour picker, undo host, pending banner, Stats placeholder with banner, app boot.
+- Integration-style Flutter tests against real in-memory Drift: manual add through the screen, undo flow, pending-banner lifecycle, background notification actions, notification wiring.
 - Architecture test: no `package:flutter/` or `dart:ui` import in any `lib/**/domain/` file.
 
 ### What the tests deliberately cannot prove
@@ -412,7 +420,7 @@ These need a real Android device/emulator, and none has been run yet:
 - real `IsolateNameServer` delivery between isolates;
 - the real notification shade, Android 13+ permission flow, and process death;
 - release-mode tree shaking of the `@pragma('vm:entry-point')` callback;
-- wakelock, haptics, real Material pickers, swipe gestures, snackbar position above the mini bar/navigation, and light/dark layout at large text scale;
+- wakelock, haptics, real Material pickers, swipe gestures, snackbar position above the mini bar/navigation, pending-banner layout and the 60-second ticker in a real app, and light/dark layout at large text scale;
 - end-to-end timer correctness after killing the process or rebooting the phone;
 - performance with a year of data.
 
@@ -435,7 +443,7 @@ flutter test --fail-fast --reporter expanded
 ### Functional gaps (this is what is missing, not a plan)
 
 - Dashboard: `StatsCalculator`, Stats shell, Week bar chart, Month heatmap, Day view/timeline, Day Detail, plan/subject breakdowns, range navigation, empty states, pending indicator. Today has its own small aggregation for the home screen only.
-- Recovery: pending detection (RUNNING older than threshold / PAUSED since last segment end), Today and Stats banners, the real Set end time screen and the recovery algorithm, auto-stop on launch/resume, needs-review marking.
+- Recovery: the real Set end time screen and the recovery algorithm, auto-stop on launch/resume, needs-review marking. (T-24 now supplies pending detection and the Today/Stats banners.)
 - Settings screen: day start, theme, keep screen on, show timer notification switch with disabled-on-denied-permission state, about/version, CSV export entry.
 - Onboarding: three steps, optional first plan/subject, day-start choice, `onboarding_done` redirect.
 - Log filters by plan/subject/date range, and the pending banner on Log.
@@ -448,7 +456,8 @@ flutter test --fail-fast --reporter expanded
 - **Notification Stop (D1):** ends at the tap instant, no note, no minimum-session prompt, no discard choice. Documented and accepted.
 - **Undo:** one pending action app-wide; not persisted across process death; restore can fail if the restored range would now violate ownership/one-active/overlap rules.
 - **Remove pause:** `SessionActions.removePause` exists and is tested, but the UI path currently removes a pause by deleting/merging in the draft and saving, which registers as `Session updated`, not `Pause removed`.
-- **Set end time:** Session Detail's missing-end banner pushes the T-25 placeholder route, so the button currently goes nowhere useful.
+- **Set end time:** Session Detail's missing-end banner and the T-24 pending banner both push the T-25 placeholder route, so the button currently goes nowhere useful.
+- **Pending banner:** non-dismissible; at most one session can be pending because only one session may be active. The 60-second tick means the banner can appear up to one minute after the exact boundary while the app stays open; a resume or threshold/session change recomputes immediately. It scrolls with the Today content rather than being pinned.
 - **Log warning badge:** `Still running or missing end` is display-only; tapping it does nothing.
 - **Manual add:** deliberately not undoable (there is no previous stored state), and it does not write `last_plan_id`/`last_subject_id`; it only reads them as a starting pair.
 - **Active sessions:** excluded from totals and read-only in Session Detail until completed or recovered.
@@ -500,6 +509,7 @@ These come from `AGENTS.md` and the ticket document and were followed for every 
 | Notification | `lib/features/timer/data/timer_notification_service.dart`, `.../data/notification_action_runner.dart`, `.../data/timer_notification_background.dart` |
 | Logs/editing | `lib/features/logs/domain/`, `.../data/session_edit_repository_impl.dart` |
 | Undo | `lib/features/logs/presentation/providers/undo_controller.dart`, `.../domain/pending_undo.dart` |
+| Pending banner | `lib/features/recovery/domain/pending_session.dart`, `.../presentation/widgets/pending_session_banner.dart` |
 | Theme | `lib/core/theme/tokens.dart`, `.../app_theme.dart` |
 | Navigation | `lib/core/router/app_router.dart`, `.../app_routes.dart` |
 
@@ -507,4 +517,4 @@ These come from `AGENTS.md` and the ticket document and were followed for every 
 
 ## 14. Bottom line
 
-StudyMates currently has a working, well-tested foundation and a complete timer/log/edit loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits are transactional, and the notification background path was designed for a killed app. The UI is intentionally incomplete in exactly the areas covered by Phases 5-7: recovery, dashboard, settings/onboarding, export and release polish. Confidence is currently limited to the host: 1,348 automated tests and a clean analyzer, with no emulator, device or release-build run yet.
+StudyMates currently has a working, well-tested foundation and a complete timer/log/edit loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits are transactional, and the notification background path was designed for a killed app. The UI is intentionally incomplete in exactly the areas covered by Phases 5-7: recovery, dashboard, settings/onboarding, export and release polish. Confidence is currently limited to the host: 1,395 automated tests and a clean analyzer, with no emulator, device or release-build run yet. The next recovery ticket (T-25, Set end time) is not started.
