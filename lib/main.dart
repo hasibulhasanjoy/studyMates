@@ -6,6 +6,7 @@ import 'core/db/database_location.dart';
 import 'core/lifecycle/app_lifecycle_provider.dart';
 import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
+import 'core/widgets/undo_snackbar_host.dart';
 import 'features/timer/presentation/timer_external_change_listener.dart';
 import 'features/timer/presentation/timer_providers.dart';
 import 'features/timer/presentation/providers/timer_notification_coordinator.dart';
@@ -50,6 +51,8 @@ class StudyMatesApp extends ConsumerWidget {
         darkTheme: darkTheme,
         themeMode: themeMode,
         routerConfig: ref.watch(routerProvider),
+        builder: (context, child) =>
+            UndoSnackbarHost(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

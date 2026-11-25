@@ -2,17 +2,24 @@ import 'package:drift/drift.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
 import 'package:studymates/core/db/tables.dart';
+import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/id/new_id.dart' as ids;
 import 'package:studymates/features/logs/domain/edit_models.dart';
 import 'package:studymates/features/logs/domain/edit_rules.dart';
 import 'package:studymates/features/logs/domain/manual_session_draft.dart';
+import 'package:studymates/features/logs/domain/pending_undo.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/timer/data/session_mappers.dart';
+import 'package:studymates/features/timer/domain/segment.dart';
 import 'package:studymates/features/timer/domain/session.dart' as domain;
+import 'package:studymates/features/timer/domain/session_validator.dart';
 import 'package:studymates/features/timer/domain/validation_error.dart';
 
 /// A stored session row plus its segments in chronological order.
 typedef _Loaded = ({SessionRow row, List<SegmentRow> segments});
+
+/// A candidate range `[startMs, endMs]` to check against I6.
+typedef _Range = ({int startMs, int endMs});
 
 /// Drift-backed [SessionEditRepository] (ticket T-20).
 ///
@@ -23,23 +30,33 @@ typedef _Loaded = ({SessionRow row, List<SegmentRow> segments});
 final class DriftSessionEditRepository implements SessionEditRepository {
   /// Creates the repository over [db].
   ///
-  /// [nowMs] is the clock; [newId] generates ids for new segments.
+  /// [nowMs] is the clock; [newId] generates ids for new segments; [zone]
+  /// renders the `E_OVERLAP` message and defaults to the device zone.
   DriftSessionEditRepository(
     this._db,
     this._nowMs, {
     String Function()? newId,
-  }) : _newId = newId ?? ids.newId;
+    ZoneRules? zone,
+  }) : _newId = newId ?? ids.newId,
+       _zone = zone ?? const DeviceZone();
 
   final AppDatabase _db;
   final int Function() _nowMs;
   final String Function() _newId;
+  final ZoneRules _zone;
 
   @override
   Future<SessionSnapshot?> getSnapshot(String sessionId) async {
+    final SessionSnapshot? snapshot = await getSessionSnapshot(sessionId);
+    return snapshot?.status == domain.SessionStatus.completed
+        ? snapshot
+        : null;
+  }
+
+  @override
+  Future<SessionSnapshot?> getSessionSnapshot(String sessionId) async {
     final _Loaded? loaded = await _load(sessionId);
-    if (loaded == null) return null;
-    if (loaded.row.status != dbconv.SessionStatus.completed) return null;
-    return _snapshotOf(loaded);
+    return loaded == null ? null : _snapshotOf(loaded);
   }
 
   @override
@@ -237,90 +254,120 @@ final class DriftSessionEditRepository implements SessionEditRepository {
   }
 
   @override
-  Future<EditOutcome> restoreSession(SessionSnapshot snapshot) {
+  Future<EditOutcome> restoreSession(SessionSnapshot snapshot) async {
     final int now = _nowMs();
-    return _db.transaction(() async {
-      _validateRestorable(snapshot);
+    try {
+      return await _db.transaction(() async {
+        _validateRestorable(snapshot);
 
-      final _Loaded? stored = await _load(snapshot.id);
-      if (stored != null &&
-          stored.row.status != dbconv.SessionStatus.completed) {
-        throw const SessionEditException(ValidationCode.eSessionNotCompleted);
-      }
-      final SessionSnapshot? previous =
-          stored == null ? null : _snapshotOf(stored);
-
-      final PlanRow? plan = await _plan(snapshot.planId);
-      if (plan == null) {
-        throw const SessionEditException(ValidationCode.eNotFound);
-      }
-      final String? subjectId = snapshot.subjectId;
-      if (subjectId != null) {
-        final SubjectRow? subject = await _subject(subjectId);
-        if (subject == null) {
-          throw const SessionEditException(ValidationCode.eNotFound);
-        }
-        if (subject.planId != snapshot.planId) {
+        final _Loaded? stored = await _load(snapshot.id);
+        if (stored != null &&
+            stored.row.status != dbconv.SessionStatus.completed) {
           throw const SessionEditException(
-            ValidationCode.eSubjectPlanMismatch,
+            ValidationCode.eSessionNotCompleted,
           );
         }
-      }
+        final SessionSnapshot? previous =
+            stored == null ? null : _snapshotOf(stored);
 
-      final List<EditedSegment> segments = <EditedSegment>[
-        for (final SegmentSnapshot segment in snapshot.segments)
-          EditedSegment(
-            id: segment.id,
-            startAt: segment.startAt,
-            endAt: segment.endAt,
-          ),
-      ];
-      final List<OccupiedRange> others = await _otherSessions(
-        excludeId: snapshot.id,
-        segments: segments,
-      );
-      final EditValidationResult result = EditRules.validate(
-        segments: segments,
-        nowMs: now,
-        otherSessions: others,
-        note: snapshot.note,
-      );
-      if (result is EditInvalid) {
-        throw SessionEditException(result.code, conflict: result.conflict);
-      }
+        // I1: an active snapshot may come back only while no other session
+        // is active; otherwise the user must finish or discard it first.
+        if (snapshot.status != domain.SessionStatus.completed &&
+            await _otherActiveSessionExists(snapshot.id)) {
+          throw const SessionEditException(ValidationCode.eActiveExists);
+        }
 
-      await _db.into(_db.sessions).insertOnConflictUpdate(
-        SessionsCompanion(
-          id: Value<String>(snapshot.id),
-          planId: Value<String>(snapshot.planId),
-          subjectId: Value<String?>(snapshot.subjectId),
-          startedAt: Value<int>(snapshot.startedAt),
-          endedAt: Value<int?>(snapshot.endedAt),
-          status: Value<dbconv.SessionStatus>(_dbStatus(snapshot.status)),
-          source: Value<dbconv.SessionSource>(_dbSource(snapshot.source)),
-          note: Value<String?>(snapshot.note),
-          needsReview: Value<bool>(snapshot.needsReview),
-          createdAt: Value<int>(snapshot.createdAt),
-          updatedAt: Value<int>(snapshot.updatedAt),
-        ),
-      );
+        // I7: the plan must exist and the subject must belong to it. A
+        // vanished or mismatched owner is a world change, not a validation
+        // failure the user can fix from the snackbar.
+        final PlanRow? plan = await _plan(snapshot.planId);
+        if (plan == null) {
+          throw const UndoFailedException();
+        }
+        final String? subjectId = snapshot.subjectId;
+        if (subjectId != null) {
+          final SubjectRow? subject = await _subject(subjectId);
+          if (subject == null || subject.planId != snapshot.planId) {
+            throw const UndoFailedException();
+          }
+        }
 
-      await _replaceSegments(
-        sessionId: snapshot.id,
-        segments: segments,
-        now: now,
-      );
-
-      final _Loaded? saved = await _load(snapshot.id);
-      if (saved == null) {
-        throw StateError(
-          'Session ${snapshot.id} disappeared during its own restore.',
+        // I6: re-validate the restored range against current data. An active
+        // snapshot's open last segment occupies up to now.
+        final _Range range = _rangeOf(snapshot, now);
+        final List<OccupiedRange> others = await _overlappingSessions(
+          excludeId: snapshot.id,
+          startMs: range.startMs,
+          endMs: range.endMs,
         );
-      }
-      sessionFromRows(saved.row, saved.segments);
+        final ValidationError? overlap = SessionValidator(_zone)
+            .validateNoOverlap(
+              segments: _segmentsOf(snapshot),
+              others: <domain.Session>[
+                for (final OccupiedRange other in others)
+                  _rangeAsSession(other),
+              ],
+              nowMs: now,
+              excludeSessionId: snapshot.id,
+            );
+        if (overlap != null) {
+          final domain.Session? conflict = overlap.conflictingSession;
+          throw SessionEditException(
+            ValidationCode.eOverlap,
+            conflict: conflict == null
+                ? null
+                : OccupiedRange(
+                    sessionId: conflict.id,
+                    startedAt: conflict.startedAt,
+                    endedAt: conflict.endedAt,
+                  ),
+          );
+        }
 
-      return EditOutcome(previous: previous, current: snapshot);
-    });
+        await _db.into(_db.sessions).insertOnConflictUpdate(
+          SessionsCompanion(
+            id: Value<String>(snapshot.id),
+            planId: Value<String>(snapshot.planId),
+            subjectId: Value<String?>(snapshot.subjectId),
+            startedAt: Value<int>(snapshot.startedAt),
+            endedAt: Value<int?>(snapshot.endedAt),
+            status: Value<dbconv.SessionStatus>(_dbStatus(snapshot.status)),
+            source: Value<dbconv.SessionSource>(_dbSource(snapshot.source)),
+            note: Value<String?>(snapshot.note),
+            needsReview: Value<bool>(snapshot.needsReview),
+            createdAt: Value<int>(snapshot.createdAt),
+            updatedAt: Value<int>(snapshot.updatedAt),
+          ),
+        );
+
+        await _replaceSnapshotSegments(
+          sessionId: snapshot.id,
+          segments: snapshot.segments,
+          now: now,
+        );
+
+        final _Loaded? saved = await _load(snapshot.id);
+        if (saved == null) {
+          throw StateError(
+            'Session ${snapshot.id} disappeared during its own restore.',
+          );
+        }
+        // Defensive post-check: I2, I3 and I4 must hold after the restore.
+        sessionFromRows(saved.row, saved.segments);
+
+        return EditOutcome(previous: previous, current: _snapshotOf(saved));
+      });
+    } on SessionEditException {
+      rethrow;
+    } on ArgumentError {
+      rethrow;
+    } on UndoFailedException {
+      rethrow;
+    } catch (_) {
+      // The snapshot itself was valid; the write failed. The user cannot
+      // repair this from the snackbar, so report the fixed copy.
+      throw const UndoFailedException();
+    }
   }
 
   /// Shared save/merge pipeline; runs inside an open transaction.
@@ -426,6 +473,33 @@ final class DriftSessionEditRepository implements SessionEditRepository {
     });
   }
 
+  /// Deletes every segment of [sessionId] and inserts [segments] verbatim
+  /// (Undo keeps the stored segment ids, T-23).
+  Future<void> _replaceSnapshotSegments({
+    required String sessionId,
+    required List<SegmentSnapshot> segments,
+    required int now,
+  }) async {
+    await (_db.delete(_db.sessionSegments)
+          ..where((SessionSegments t) => t.sessionId.equals(sessionId)))
+        .go();
+    if (segments.isEmpty) return;
+
+    await _db.batch((Batch batch) {
+      batch.insertAll(_db.sessionSegments, <SessionSegmentsCompanion>[
+        for (final SegmentSnapshot segment in segments)
+          SessionSegmentsCompanion.insert(
+            id: segment.id,
+            sessionId: sessionId,
+            startAt: segment.startAt,
+            endAt: Value<int?>(segment.endAt),
+            createdAt: now,
+            updatedAt: now,
+          ),
+      ]);
+    });
+  }
+
   /// Other sessions that could overlap [segments] (I6 candidate filter).
   Future<List<OccupiedRange>> _otherSessions({
     required String? excludeId,
@@ -439,19 +513,37 @@ final class DriftSessionEditRepository implements SessionEditRepository {
       if (segment.startAt < minStart) minStart = segment.startAt;
       if (segment.endAt > maxEnd) maxEnd = segment.endAt;
     }
+    return _overlappingSessions(
+      excludeId: excludeId,
+      startMs: minStart,
+      endMs: maxEnd,
+    );
+  }
+
+  /// Sessions that could overlap `[startMs, endMs]`, ordered by start then
+  /// id. A null [excludeId] means "no session to ignore" (create flow).
+  Future<List<OccupiedRange>> _overlappingSessions({
+    required String? excludeId,
+    required int startMs,
+    required int endMs,
+  }) async {
+    if (startMs >= endMs) return const <OccupiedRange>[];
 
     final List<SessionRow> rows =
         await (_db.select(_db.sessions)
               ..where((Sessions t) {
               final Expression<bool> range =
-                  t.startedAt.isSmallerThanValue(maxEnd) &
+                  t.startedAt.isSmallerThanValue(endMs) &
                   (t.endedAt.isNull() |
-                      t.endedAt.isBiggerThanValue(minStart));
-              // A null excludeId means "no session to ignore" (create flow).
+                      t.endedAt.isBiggerThanValue(startMs));
               return excludeId == null
                   ? range
                   : t.id.isNotValue(excludeId) & range;
-            }))
+            })
+              ..orderBy([
+                (Sessions t) => OrderingTerm.asc(t.startedAt),
+                (Sessions t) => OrderingTerm.asc(t.id),
+              ]))
             .get();
 
     return <OccupiedRange>[
@@ -462,6 +554,25 @@ final class DriftSessionEditRepository implements SessionEditRepository {
           endedAt: row.endedAt,
         ),
     ];
+  }
+
+  /// Whether a session other than [excludeId] is RUNNING or PAUSED (I1).
+  Future<bool> _otherActiveSessionExists(String excludeId) async {
+    final SessionRow? row =
+        await (_db.select(_db.sessions)
+              ..where(
+                (Sessions t) =>
+                    t.id.isNotValue(excludeId) &
+                    (t.status.equals(
+                          dbconv.SessionStatus.running.storedValue,
+                        ) |
+                        t.status.equals(
+                          dbconv.SessionStatus.paused.storedValue,
+                        )),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
   }
 
   /// Loads [sessionId] with its segments ordered by start (null if missing).
@@ -495,7 +606,7 @@ final class DriftSessionEditRepository implements SessionEditRepository {
         .getSingleOrNull();
   }
 
-  /// Maps a stored completed session to an immutable snapshot.
+  /// Maps a stored session of any status to an immutable snapshot.
   SessionSnapshot _snapshotOf(_Loaded loaded) {
     final SessionRow row = loaded.row;
     final List<SegmentSnapshot> segments = <SegmentSnapshot>[
@@ -503,7 +614,7 @@ final class DriftSessionEditRepository implements SessionEditRepository {
         SegmentSnapshot(
           id: segment.id,
           startAt: segment.startAt,
-          endAt: _closedEnd(segment),
+          endAt: segment.endAt,
         ),
     ];
     return SessionSnapshot(
@@ -531,28 +642,127 @@ final class DriftSessionEditRepository implements SessionEditRepository {
     return end;
   }
 
+  /// Rejects a snapshot that could never describe a stored session.
+  ///
+  /// Such a snapshot is a caller bug, not a world change, so it stays an
+  /// [ArgumentError] instead of becoming an [UndoFailedException].
   void _validateRestorable(SessionSnapshot snapshot) {
-    if (snapshot.status != domain.SessionStatus.completed) {
-      throw ArgumentError.value(
-        snapshot.status,
-        'snapshot.status',
-        'Only a COMPLETED snapshot can be restored.',
-      );
-    }
-    if (snapshot.segments.isEmpty) {
+    final List<SegmentSnapshot> segments = snapshot.segments;
+    if (segments.isEmpty) {
       throw ArgumentError.value(
         snapshot.id,
         'snapshot.segments',
         'A session must keep at least one segment.',
       );
     }
-    if (snapshot.endedAt == null) {
+    if (segments.first.startAt != snapshot.startedAt) {
       throw ArgumentError.value(
-        snapshot.id,
-        'snapshot.endedAt',
-        'A COMPLETED snapshot must have an end time.',
+        snapshot.startedAt,
+        'snapshot.startedAt',
+        'startedAt must equal the first segment start.',
       );
     }
+    bool openSeen = false;
+    for (int i = 0; i < segments.length; i++) {
+      final SegmentSnapshot segment = segments[i];
+      final int? endAt = segment.endAt;
+      if (endAt == null) {
+        if (i != segments.length - 1) {
+          throw ArgumentError.value(
+            segment.id,
+            'snapshot.segments',
+            'Only the last segment may be open.',
+          );
+        }
+        openSeen = true;
+      } else if (endAt <= segment.startAt) {
+        throw ArgumentError.value(
+          segment.id,
+          'snapshot.segments',
+          'A closed segment must end after it starts.',
+        );
+      }
+      if (i > 0) {
+        final int? previousEnd = segments[i - 1].endAt;
+        if (previousEnd == null || segment.startAt < previousEnd) {
+          throw ArgumentError.value(
+            segment.id,
+            'snapshot.segments',
+            'Segments must be chronological and not overlap.',
+          );
+        }
+      }
+    }
+    final int? endedAt = snapshot.endedAt;
+    switch (snapshot.status) {
+      case domain.SessionStatus.completed:
+        if (endedAt == null || openSeen || segments.last.endAt != endedAt) {
+          throw ArgumentError.value(
+            snapshot.status,
+            'snapshot.status',
+            'A COMPLETED snapshot needs a closed last segment ending at '
+                'endedAt.',
+          );
+        }
+      case domain.SessionStatus.paused:
+        if (endedAt != null || openSeen) {
+          throw ArgumentError.value(
+            snapshot.status,
+            'snapshot.status',
+            'A PAUSED snapshot has no open segment and no end time.',
+          );
+        }
+      case domain.SessionStatus.running:
+        if (endedAt != null || !openSeen) {
+          throw ArgumentError.value(
+            snapshot.status,
+            'snapshot.status',
+            'A RUNNING snapshot has one open last segment and no end time.',
+          );
+        }
+    }
+  }
+
+  /// The candidate range of [snapshot]; an open last segment ends at [nowMs].
+  _Range _rangeOf(SessionSnapshot snapshot, int nowMs) {
+    return (
+      startMs: snapshot.segments.first.startAt,
+      endMs: snapshot.segments.last.endAt ?? nowMs,
+    );
+  }
+
+  /// [snapshot]'s segments as domain segments for [SessionValidator].
+  List<Segment> _segmentsOf(SessionSnapshot snapshot) {
+    return <Segment>[
+      for (final SegmentSnapshot segment in snapshot.segments)
+        Segment(
+          id: segment.id,
+          startAt: segment.startAt,
+          endAt: segment.endAt,
+        ),
+    ];
+  }
+
+  /// A minimal session carrying only the range of [other], as required by
+  /// [SessionValidator.validateNoOverlap].
+  domain.Session _rangeAsSession(OccupiedRange other) {
+    final int? endedAt = other.endedAt;
+    return domain.Session(
+      id: other.sessionId,
+      planId: '',
+      subjectId: null,
+      startedAt: other.startedAt,
+      endedAt: endedAt,
+      status: endedAt == null
+          ? domain.SessionStatus.running
+          : domain.SessionStatus.completed,
+      source: domain.SessionSource.timer,
+      note: null,
+      needsReview: false,
+      createdAt: 0,
+      updatedAt: 0,
+      segments: const <Segment>[],
+    );
   }
 
   domain.SessionStatus _domainStatus(dbconv.SessionStatus status) {

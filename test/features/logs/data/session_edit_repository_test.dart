@@ -21,6 +21,7 @@ import 'package:studymates/features/logs/data/session_edit_repository_impl.dart'
 import 'package:studymates/features/logs/domain/edit_models.dart';
 import 'package:studymates/features/logs/domain/log_repository.dart';
 import 'package:studymates/features/logs/domain/manual_session_draft.dart';
+import 'package:studymates/features/logs/domain/pending_undo.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
 import 'package:studymates/features/timer/domain/segment.dart';
@@ -1135,28 +1136,142 @@ void main() {
     });
   });
 
-  group('restoreSession (Undo)', () {
-    test('restores a deleted session exactly', () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+  group('restoreSession (T-23)', () {
+    /// The stored completed snapshot with an ACTIVE status and no end.
+    SessionSnapshot pausedLike(SessionSnapshot snapshot) {
+      return SessionSnapshot(
+        id: snapshot.id,
+        planId: snapshot.planId,
+        subjectId: snapshot.subjectId,
+        startedAt: snapshot.startedAt,
+        endedAt: null,
+        status: domain.SessionStatus.paused,
+        source: snapshot.source,
+        note: snapshot.note,
+        needsReview: snapshot.needsReview,
+        createdAt: snapshot.createdAt,
+        updatedAt: snapshot.updatedAt,
+        segments: snapshot.segments,
+      );
+    }
+
+    /// The same session still RUNNING: one open segment after the last end.
+    SessionSnapshot runningLike(SessionSnapshot snapshot) {
+      return SessionSnapshot(
+        id: snapshot.id,
+        planId: snapshot.planId,
+        subjectId: snapshot.subjectId,
+        startedAt: snapshot.startedAt,
+        endedAt: null,
+        status: domain.SessionStatus.running,
+        source: snapshot.source,
+        note: snapshot.note,
+        needsReview: snapshot.needsReview,
+        createdAt: snapshot.createdAt,
+        updatedAt: snapshot.updatedAt,
+        segments: <SegmentSnapshot>[
+          ...snapshot.segments,
+          SegmentSnapshot(
+            id: 'open',
+            startAt: snapshot.endedAt!,
+            endAt: null,
+          ),
+        ],
+      );
+    }
+
+    /// The same range and segments under a different owner.
+    SessionSnapshot withOwner(
+      SessionSnapshot snapshot, {
+      required String planId,
+      required String? subjectId,
+    }) {
+      return SessionSnapshot(
+        id: snapshot.id,
+        planId: planId,
+        subjectId: subjectId,
+        startedAt: snapshot.startedAt,
+        endedAt: snapshot.endedAt,
+        status: snapshot.status,
+        source: snapshot.source,
+        note: snapshot.note,
+        needsReview: snapshot.needsReview,
+        createdAt: snapshot.createdAt,
+        updatedAt: snapshot.updatedAt,
+        segments: snapshot.segments,
+      );
+    }
+
+    test('R1 getSessionSnapshot returns completed and active rows', () async {
+      final SessionSnapshot? completed = await repo.getSessionSnapshot('s1');
+      expect(completed, isNotNull);
+      expect(completed!.status, domain.SessionStatus.completed);
+
+      await seedSession(
+        db,
+        id: 'r1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      final SessionSnapshot? running = await repo.getSessionSnapshot('r1');
+      expect(running, isNotNull);
+      expect(running!.status, domain.SessionStatus.running);
+      expect(running.endedAt, isNull);
+      expect(running.segments.single.endAt, isNull);
+
+      expect(await repo.getSessionSnapshot('missing'), isNull);
+      // getSnapshot keeps its completed-only contract.
+      expect(await repo.getSnapshot('r1'), isNull);
+    });
+
+    test('R2 restores a deleted session with every stored column', () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
       await repo.deleteSession('s1');
 
       final EditOutcome outcome = await repo.restoreSession(before);
       expect(outcome.previous, isNull);
       expect(outcome.current, before);
 
-      final SessionSnapshot after = (await repo.getSnapshot('s1'))!;
+      final SessionSnapshot after = (await repo.getSessionSnapshot('s1'))!;
       expect(after, before);
-      expect(after.segments.map((SegmentSnapshot s) => s.id).toList(),
-          before.segments.map((SegmentSnapshot s) => s.id).toList());
-      expect(after.createdAt, before.createdAt);
-      expect(after.updatedAt, before.updatedAt);
-      expect(after.needsReview, isTrue);
-      expect(after.note, 'original');
+      expect(
+        after.segments.map((SegmentSnapshot s) => s.id).toList(),
+        <String>['s1-seg-0', 's1-seg-1'],
+      );
+
+      final SessionRow row = await (db.select(db.sessions)
+            ..where((Sessions t) => t.id.equals('s1')))
+          .getSingle();
+      expect(row.planId, general);
+      expect(row.subjectId, 'sub-1');
+      expect(row.startedAt, ms(8, 0));
+      expect(row.endedAt, ms(10, 0));
+      expect(row.status.storedValue, 'COMPLETED');
+      expect(row.source.storedValue, 'TIMER');
+      expect(row.note, 'original');
+      expect(row.needsReview, isTrue);
+      expect(row.createdAt, ms(7, 0));
+      expect(row.updatedAt, ms(10, 0));
+
+      final List<SegmentRow> segments = await (db.select(db.sessionSegments)
+            ..where((SessionSegments t) => t.sessionId.equals('s1'))
+            ..orderBy(<OrderingTerm Function(SessionSegments)>[
+              (SessionSegments t) => OrderingTerm.asc(t.startAt),
+            ]))
+          .get();
+      expect(segments.map((SegmentRow s) => s.id).toList(),
+          <String>['s1-seg-0', 's1-seg-1']);
+      expect(segments[0].startAt, ms(8, 0));
+      expect(segments[0].endAt, ms(8, 40));
+      expect(segments[1].startAt, ms(9, 10));
+      expect(segments[1].endAt, ms(10, 0));
     });
 
-    test('restores the state before an edit; previous is the edited state',
+    test('R3 restores the state before an edit and keeps updated_at',
         () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
       final EditOutcome edit = await repo.saveEditedSession(
         SessionEditInput(
           sessionId: 's1',
@@ -1173,15 +1288,109 @@ void main() {
         ),
       );
       final SessionSnapshot edited = edit.current!;
+      expect(edited.updatedAt, clock.now);
+      expect(durationOf(edited, clock.now), const Duration(minutes: 180));
 
       final EditOutcome outcome = await repo.restoreSession(before);
       expect(outcome.previous, edited);
       expect(outcome.current, before);
-      expect(await repo.getSnapshot('s1'), before);
+
+      final SessionSnapshot after = (await repo.getSessionSnapshot('s1'))!;
+      expect(after, before);
+      expect(after.updatedAt, before.updatedAt);
+      expect(after.updatedAt, ms(10, 0));
+      expect(after.note, 'original');
+      expect(durationOf(after, clock.now), const Duration(minutes: 90));
     });
 
-    test('fails with E_OVERLAP when a new session took the range', () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+    test('R4 restores a dropped segment and its trimmed end', () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(8, 0),
+              endAt: ms(8, 20),
+            ),
+          ],
+        ),
+      );
+
+      await repo.restoreSession(before);
+      final SessionSnapshot after = (await repo.getSessionSnapshot('s1'))!;
+      expect(after, before);
+      expect(after.segments, hasLength(2));
+      expect(after.endedAt, ms(10, 0));
+      expect(durationOf(after, clock.now), const Duration(minutes: 90));
+    });
+
+    test('R5 restores the study day after a move across 04:00', () async {
+      final ZoneRules zone = TzZoneRules(tz.UTC);
+      const int dayStartMinutes = 4 * 60;
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      final EditOutcome moved = await repo.saveEditedSession(
+        SessionEditInput(
+          sessionId: 's1',
+          planId: general,
+          subjectId: 'sub-1',
+          note: before.note,
+          segments: <EditedSegment>[
+            EditedSegment(
+              id: before.segments[0].id,
+              startAt: ms(3, 0),
+              endAt: ms(3, 40),
+            ),
+          ],
+        ),
+      );
+      expect(
+        StudyDay.studyDayOf(
+          moved.current!.startedAt,
+          dayStartMinutes,
+          zone,
+        ),
+        const DateOnly(2026, 11, 10),
+      );
+
+      await repo.restoreSession(before);
+      final SessionSnapshot after = (await repo.getSessionSnapshot('s1'))!;
+      expect(
+        StudyDay.studyDayOf(after.startedAt, dayStartMinutes, zone),
+        const DateOnly(2026, 11, 11),
+      );
+      expect(after, before);
+    });
+
+    test('R6 restores a merged pause', () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      final EditOutcome merged = await repo.mergeAdjacentSegments(
+        sessionId: 's1',
+        firstSegmentIndex: 0,
+      );
+      expect(merged.current!.segments, hasLength(1));
+      expect(
+        durationOf(merged.current!, clock.now),
+        const Duration(minutes: 120),
+      );
+
+      await repo.restoreSession(before);
+      final SessionSnapshot after = (await repo.getSessionSnapshot('s1'))!;
+      expect(after, before);
+      expect(after.segments, hasLength(2));
+      expect(
+        durationOf(after, clock.now),
+        const Duration(minutes: 90),
+      );
+    });
+
+    test('R7 a new session in the range gives E_OVERLAP and no write',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
       await repo.deleteSession('s1');
       await seedSession(
         db,
@@ -1191,17 +1400,27 @@ void main() {
         endedAt: ms(9, 30),
         segments: <(int, int?)>[(ms(9, 0), ms(9, 30))],
       );
+      final Matcher overlap = isA<SessionEditException>()
+          .having((SessionEditException e) => e.code, 'code',
+              ValidationCode.eOverlap)
+          .having(
+            (SessionEditException e) => e.conflict,
+            'conflict',
+            OccupiedRange(
+              sessionId: 's2',
+              startedAt: ms(9, 0),
+              endedAt: ms(9, 30),
+            ),
+          );
 
-      await expectUnchanged(
-        () => repo.restoreSession(before),
-        editCode(ValidationCode.eOverlap),
-      );
-      expect(await repo.getSnapshot('s1'), isNull);
-      expect(await repo.getSnapshot('s2'), isNotNull);
+      await expectUnchanged(() => repo.restoreSession(before), overlap);
+      expect(await repo.getSessionSnapshot('s1'), isNull);
+      expect(await repo.getSessionSnapshot('s2'), isNotNull);
     });
 
-    test('fails with E_OVERLAP when an active session overlaps', () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+    test('R8 an overlapping active session rejects, a later one does not',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
       await repo.deleteSession('s1');
       await seedSession(
         db,
@@ -1211,15 +1430,102 @@ void main() {
         status: dbconv.SessionStatus.running,
         segments: <(int, int?)>[(ms(8, 30), null)],
       );
-
       await expectUnchanged(
         () => repo.restoreSession(before),
         editCode(ValidationCode.eOverlap),
       );
+
+      await (db.delete(db.sessions)
+            ..where((Sessions t) => t.id.equals('a1')))
+          .go();
+      await seedSession(
+        db,
+        id: 'a2',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+      final SessionSnapshot activeBefore =
+          (await repo.getSessionSnapshot('a2'))!;
+
+      final EditOutcome outcome = await repo.restoreSession(before);
+      expect(outcome.current, before);
+      expect(await repo.getSessionSnapshot('s1'), before);
+      expect(await repo.getSessionSnapshot('a2'), activeBefore);
     });
 
-    test('fails with E_NOT_FOUND when the subject was deleted', () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
+    test('R9 an active snapshot needs to be the only active session',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await seedSession(
+        db,
+        id: 'a1',
+        planId: general,
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+
+      await expectUnchanged(
+        () => repo.restoreSession(pausedLike(before)),
+        editCode(ValidationCode.eActiveExists),
+      );
+      await expectUnchanged(
+        () => repo.restoreSession(runningLike(before)),
+        editCode(ValidationCode.eActiveExists),
+      );
+    });
+
+    test('R9b a stored ACTIVE row with the same id is not overwritten',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await seedSession(
+        db,
+        id: 's1',
+        planId: general,
+        subjectId: 'sub-1',
+        startedAt: ms(11, 0),
+        status: dbconv.SessionStatus.running,
+        segments: <(int, int?)>[(ms(11, 0), null)],
+      );
+
+      await expectUnchanged(
+        () => repo.restoreSession(before),
+        editCode(ValidationCode.eSessionNotCompleted),
+      );
+    });
+
+    test('R10 a missing or mismatched owner gives UndoFailedException',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+
+      await expectUnchanged(
+        () => repo.restoreSession(
+          withOwner(before, planId: 'missing-plan', subjectId: null),
+        ),
+        isA<UndoFailedException>(),
+      );
+      await expectUnchanged(
+        () => repo.restoreSession(
+          withOwner(before, planId: general, subjectId: 'missing-subject'),
+        ),
+        isA<UndoFailedException>(),
+      );
+      // sub-2 exists but belongs to plan-2, so I7 fails.
+      await expectUnchanged(
+        () => repo.restoreSession(
+          withOwner(before, planId: general, subjectId: 'sub-2'),
+        ),
+        isA<UndoFailedException>(),
+      );
+    });
+
+    test('R10b a deleted subject gives UndoFailedException', () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
       await repo.deleteSession('s1');
       await (db.delete(db.subjects)
             ..where((Subjects t) => t.id.equals('sub-1')))
@@ -1227,19 +1533,94 @@ void main() {
 
       await expectUnchanged(
         () => repo.restoreSession(before),
-        editCode(ValidationCode.eNotFound),
+        isA<UndoFailedException>(),
       );
     });
 
-    test('a non-COMPLETED snapshot throws ArgumentError', () async {
-      final SessionSnapshot before = (await repo.getSnapshot('s1'))!;
-      final SessionSnapshot paused = SessionSnapshot(
+    test('R11 restoring twice keeps exactly one copy of every segment',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      await repo.restoreSession(before);
+      final EditOutcome second = await repo.restoreSession(before);
+      expect(second.previous, before);
+      expect(second.current, before);
+
+      expect(await repo.getSessionSnapshot('s1'), before);
+      final List<SessionRow> sessions = await (db.select(db.sessions)
+            ..where((Sessions t) => t.id.equals('s1')))
+          .get();
+      expect(sessions, hasLength(1));
+      final List<SegmentRow> segments = await (db.select(db.sessionSegments)
+            ..where((SessionSegments t) => t.sessionId.equals('s1')))
+          .get();
+      expect(segments, hasLength(2));
+      expect(segments.map((SegmentRow s) => s.id).toSet(),
+          <String>{'s1-seg-0', 's1-seg-1'});
+    });
+
+    test('R12 other sessions and their segments stay byte-identical',
+        () async {
+      await seedSession(
+        db,
+        id: 's2',
+        planId: general,
+        startedAt: ms(11, 0),
+        endedAt: ms(11, 30),
+        segments: <(int, int?)>[(ms(11, 0), ms(11, 30))],
+      );
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      final SessionSnapshot otherBefore =
+          (await repo.getSessionSnapshot('s2'))!;
+      await repo.deleteSession('s1');
+      final DbSnapshot dbBefore = await snapshotOf(db);
+
+      await repo.restoreSession(before);
+      final DbSnapshot dbAfter = await snapshotOf(db);
+      expect(
+        dbAfter.sessions.where((Map<String, Object?> m) => m['id'] == 's2'),
+        dbBefore.sessions.where((Map<String, Object?> m) => m['id'] == 's2'),
+      );
+      expect(
+        dbAfter.segments.where(
+          (Map<String, Object?> m) => m['sessionId'] == 's2',
+        ),
+        dbBefore.segments.where(
+          (Map<String, Object?> m) => m['sessionId'] == 's2',
+        ),
+      );
+      expect(await repo.getSessionSnapshot('s2'), otherBefore);
+    });
+
+    test('R13 a malformed snapshot throws ArgumentError and writes nothing',
+        () async {
+      final SessionSnapshot before = (await repo.getSessionSnapshot('s1'))!;
+      await repo.deleteSession('s1');
+      final SessionSnapshot empty = SessionSnapshot(
         id: before.id,
         planId: before.planId,
         subjectId: before.subjectId,
         startedAt: before.startedAt,
-        endedAt: null,
-        status: domain.SessionStatus.paused,
+        endedAt: before.endedAt,
+        status: before.status,
+        source: before.source,
+        note: before.note,
+        needsReview: before.needsReview,
+        createdAt: before.createdAt,
+        updatedAt: before.updatedAt,
+        segments: const <SegmentSnapshot>[],
+      );
+      await expectUnchanged(
+        () => repo.restoreSession(empty),
+        isA<ArgumentError>(),
+      );
+      final SessionSnapshot wrongStart = SessionSnapshot(
+        id: before.id,
+        planId: before.planId,
+        subjectId: before.subjectId,
+        startedAt: ms(7, 0),
+        endedAt: before.endedAt,
+        status: before.status,
         source: before.source,
         note: before.note,
         needsReview: before.needsReview,
@@ -1248,9 +1629,10 @@ void main() {
         segments: before.segments,
       );
       await expectUnchanged(
-        () => repo.restoreSession(paused),
+        () => repo.restoreSession(wrongStart),
         isA<ArgumentError>(),
       );
+      expect(await repo.getSessionSnapshot('s1'), isNull);
     });
   });
 

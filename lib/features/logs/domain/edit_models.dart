@@ -170,8 +170,9 @@ final class SegmentSnapshot {
   /// UTC epoch milliseconds.
   final int startAt;
 
-  /// UTC epoch milliseconds; completed sessions have no open segment.
-  final int endAt;
+  /// UTC epoch milliseconds, or null for the open segment of a RUNNING
+  /// session. Restoring writes the value back verbatim.
+  final int? endAt;
 
   @override
   bool operator ==(Object other) =>
@@ -184,15 +185,17 @@ final class SegmentSnapshot {
   int get hashCode => Object.hash(id, startAt, endAt);
 
   @override
-  String toString() => 'SegmentSnapshot($id: $startAt -> $endAt)';
+  String toString() => 'SegmentSnapshot($id: $startAt -> ${endAt ?? 'open'})';
 }
 
-/// A full copy of a stored completed session and its segments for Undo
+/// A full copy of a stored session and its segments for Undo
 /// (functional spec FR-EDT-9, decision D13).
 ///
 /// [segments] are chronological and unmodifiable. The timestamps are the
 /// stored values, so restoring the snapshot puts back `createdAt` and
-/// `updatedAt` exactly.
+/// `updatedAt` exactly. Undo only ever snapshots a COMPLETED session (the
+/// edit and delete flows reject active ones), but the model can also carry an
+/// active row so `restoreSession` can re-validate it (T-23).
 final class SessionSnapshot {
   /// Creates a session snapshot; [segments] is copied into an unmodifiable
   /// list.
@@ -226,7 +229,7 @@ final class SessionSnapshot {
   /// UTC epoch milliseconds, or null while the session is active (I4).
   final int? endedAt;
 
-  /// Stored status (only COMPLETED snapshots can be restored).
+  /// Stored status; `restoreSession` re-checks an active one (T-23).
   final SessionStatus status;
 
   /// Stored source (TIMER or MANUAL).

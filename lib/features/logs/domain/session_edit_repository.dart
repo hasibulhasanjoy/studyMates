@@ -3,6 +3,7 @@ import 'package:studymates/features/timer/domain/validation_error.dart';
 
 import 'edit_models.dart';
 import 'manual_session_draft.dart';
+import 'pending_undo.dart';
 
 /// Thrown by [SessionEditRepository] when an edit is rejected.
 ///
@@ -43,6 +44,13 @@ abstract interface class SessionEditRepository {
   /// Active sessions (RUNNING/PAUSED) return null: a snapshot represents a
   /// completed session, whose segments are all closed.
   Future<SessionSnapshot?> getSnapshot(String sessionId);
+
+  /// Returns the stored snapshot of [sessionId] whatever its status, or null
+  /// when the session does not exist.
+  ///
+  /// Used by the Undo flow (T-23), which snapshots the session before an edit
+  /// or a delete and must also see an active row to reject restoring over it.
+  Future<SessionSnapshot?> getSessionSnapshot(String sessionId);
 
   /// Returns the earliest other session whose stored range overlaps
   /// `[startMs, endMs)`, or null when none does (functional spec I6).
@@ -98,12 +106,17 @@ abstract interface class SessionEditRepository {
   /// `last_subject_id` keep their values.
   Future<Session> createManualSession(ManualSessionDraft draft);
 
-  /// Restores [snapshot] exactly (Undo, FR-EDT-9): ids, timestamps, note and
-  /// needs-review flag are written back after re-validation (D13).
+  /// Restores [snapshot] exactly (Undo, FR-EDT-9): ids, every column and the
+  /// segment list are written back in one transaction after re-validation
+  /// (I6, I7; D13). Works both when the session still exists (Undo of an
+  /// edit) and when it was deleted (Undo of a delete).
   ///
-  /// Throws [ArgumentError] when the snapshot is not COMPLETED or has no
-  /// segment. Throws `E_NOT_FOUND` when the plan or subject disappeared,
-  /// `E_SUBJECT_PLAN_MISMATCH`, and the [EditRules] codes when the range now
-  /// overlaps another session or the note is too long.
+  /// Throws [ArgumentError] when [snapshot] is structurally inconsistent.
+  /// Throws `E_ACTIVE_EXISTS` when the snapshot is ACTIVE and another session
+  /// is active, `E_OVERLAP` when its range now overlaps another session, and
+  /// `E_SESSION_NOT_COMPLETED` when the stored row with the same id is
+  /// active. Throws [UndoFailedException] when the plan or subject
+  /// disappeared or belongs to another plan (I7), and for any other write
+  /// failure.
   Future<EditOutcome> restoreSession(SessionSnapshot snapshot);
 }

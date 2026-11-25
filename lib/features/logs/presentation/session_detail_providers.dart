@@ -14,6 +14,7 @@ import 'package:studymates/features/logs/domain/session_draft.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/logs/domain/study_day_shift.dart';
 import 'package:studymates/features/logs/presentation/log_providers.dart';
+import 'package:studymates/features/logs/presentation/providers/session_actions.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
@@ -244,6 +245,7 @@ final class SessionDetailController extends Notifier<SessionDetailState> {
 
   late final LogRepository _logs;
   late final SessionEditRepository _edits;
+  late final SessionActions _actions;
   late final Clock _clock;
   late final ZoneRules _zone;
   late final int _dayStartMinutes;
@@ -257,6 +259,7 @@ final class SessionDetailController extends Notifier<SessionDetailState> {
   SessionDetailState build() {
     _logs = ref.read(logRepositoryProvider);
     _edits = ref.read(sessionEditRepositoryProvider);
+    _actions = ref.read(sessionActionsProvider);
     _clock = ref.read(clockProvider);
     _zone = ref.read(zoneRulesProvider);
     _dayStartMinutes = ref.read(dayStartMinutesProvider);
@@ -413,7 +416,7 @@ final class SessionDetailController extends Notifier<SessionDetailState> {
       errorMessage: null,
     );
     try {
-      await _edits.saveEditedSession(draft.toInput());
+      await _actions.saveEdit(draft.toInput());
       if (!ref.mounted) return;
       final SessionDraft saved = draft.copyWith(
         note: _normalizeNote(draft.note),
@@ -455,7 +458,7 @@ final class SessionDetailController extends Notifier<SessionDetailState> {
       errorMessage: null,
     );
     try {
-      await _edits.deleteSession(args.sessionId);
+      await _actions.delete(args.sessionId);
       if (!ref.mounted) return;
       state = state.copyWith(
         status: SessionDetailStatus.deleted,

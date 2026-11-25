@@ -205,6 +205,16 @@ InputDecorationTheme _inputTheme(ColorScheme scheme) => InputDecorationTheme(
   ),
 );
 
+SnackBarThemeData _snackBarTheme(ColorScheme scheme) => SnackBarThemeData(
+  behavior: SnackBarBehavior.floating,
+  backgroundColor: scheme.inverseSurface,
+  contentTextStyle: AppTextStyles.body.copyWith(
+    color: scheme.onInverseSurface,
+  ),
+  actionTextColor: scheme.inversePrimary,
+  shape: _buttonShape,
+);
+
 NavigationBarThemeData _navBarTheme(ColorScheme scheme) =>
     NavigationBarThemeData(
       backgroundColor: scheme.surface,
@@ -251,5 +261,6 @@ ThemeData _build(Brightness brightness) {
     textButtonTheme: _textButtonTheme(scheme),
     inputDecorationTheme: _inputTheme(scheme),
     navigationBarTheme: _navBarTheme(scheme),
+    snackBarTheme: _snackBarTheme(scheme),
   );
 }

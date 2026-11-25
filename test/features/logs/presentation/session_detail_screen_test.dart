@@ -17,8 +17,10 @@ import 'package:studymates/features/logs/domain/edit_models.dart';
 import 'package:studymates/features/logs/domain/log_repository.dart';
 import 'package:studymates/features/logs/domain/log_session_item.dart';
 import 'package:studymates/features/logs/domain/manual_session_draft.dart';
+import 'package:studymates/features/logs/domain/pending_undo.dart';
 import 'package:studymates/features/logs/domain/session_edit_repository.dart';
 import 'package:studymates/features/logs/presentation/log_providers.dart';
+import 'package:studymates/features/logs/presentation/providers/undo_controller.dart';
 import 'package:studymates/features/logs/presentation/segment_field_pickers.dart';
 import 'package:studymates/features/logs/presentation/session_detail_screen.dart';
 import 'package:studymates/features/logs/presentation/widgets/missing_end_banner.dart';
@@ -119,6 +121,26 @@ Subject sampleSubject() => const Subject(
   updatedAt: 0,
 );
 
+SessionSnapshot snapshotValue() {
+  return SessionSnapshot(
+    id: 's1',
+    planId: 'p1',
+    subjectId: 'sub1',
+    startedAt: ms(8, 0),
+    endedAt: ms(10, 0),
+    status: SessionStatus.completed,
+    source: SessionSource.timer,
+    note: 'original',
+    needsReview: false,
+    createdAt: ms(8, 0),
+    updatedAt: ms(10, 0),
+    segments: <SegmentSnapshot>[
+      SegmentSnapshot(id: 's1-seg-0', startAt: ms(8, 0), endAt: ms(8, 40)),
+      SegmentSnapshot(id: 's1-seg-1', startAt: ms(9, 10), endAt: ms(10, 0)),
+    ],
+  );
+}
+
 void main() {
   late MockLogRepository logs;
   late MockSessionEditRepository edits;
@@ -195,6 +217,8 @@ void main() {
         nowMs: any(named: 'nowMs'),
       ),
     ).thenAnswer((_) async => null);
+    // The detail screen registers a pending Undo after every write (T-23).
+    when(() => edits.getSessionSnapshot(any())).thenAnswer((_) async => null);
     when(() => plans.watchPlan(any())).thenAnswer(
       (_) => Stream<Plan?>.value(samplePlan()),
     );
@@ -537,6 +561,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(kDiscardChangesTitle), findsNothing);
     expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a saved edit registers the pre-edit snapshot for Undo', (
+    WidgetTester tester,
+  ) async {
+    final SessionSnapshot before = snapshotValue();
+    when(() => edits.getSessionSnapshot('s1')).thenAnswer((_) async => before);
+    when(() => edits.saveEditedSession(any())).thenAnswer(
+      (_) async => EditOutcome(previous: before, current: before),
+    );
+    await pumpDetail(tester, initial: '/home');
+    await openFromHome(tester);
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(SessionDetailScreen)),
+      listen: false,
+    );
+
+    await tester.enterText(find.byType(TextField), 'updated notes');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, kSessionSaveLabel));
+    await tester.pumpAndSettle();
+
+    final PendingUndo? pending = container.read(undoControllerProvider);
+    expect(pending, isNotNull);
+    expect(pending!.kind, UndoKind.edited);
+    expect(pending.snapshot, before);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('deleting registers the deleted snapshot for Undo', (
+    WidgetTester tester,
+  ) async {
+    final SessionSnapshot before = snapshotValue();
+    when(() => edits.getSessionSnapshot('s1')).thenAnswer((_) async => before);
+    when(() => edits.deleteSession('s1')).thenAnswer(
+      (_) async => EditOutcome(previous: before),
+    );
+    await pumpDetail(tester, initial: '/home');
+    await openFromHome(tester);
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(SessionDetailScreen)),
+      listen: false,
+    );
+
+    await tester.tap(find.byTooltip(kSessionOverflowTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kSessionDeleteLabel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kSessionDeleteLabel).last);
+    await tester.pumpAndSettle();
+
+    final PendingUndo? pending = container.read(undoControllerProvider);
+    expect(pending, isNotNull);
+    expect(pending!.kind, UndoKind.deleted);
+    expect(pending.snapshot, before);
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a rejected save leaves no pending Undo', (
+    WidgetTester tester,
+  ) async {
+    when(() => edits.getSessionSnapshot('s1'))
+        .thenAnswer((_) async => snapshotValue());
+    when(() => edits.saveEditedSession(any())).thenAnswer(
+      (_) async => throw const SessionEditException(ValidationCode.eFuture),
+    );
+    await pumpDetail(tester, initial: '/home');
+    await openFromHome(tester);
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(SessionDetailScreen)),
+      listen: false,
+    );
+
+    await tester.enterText(find.byType(TextField), 'updated notes');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, kSessionSaveLabel));
+    await tester.pumpAndSettle();
+
+    expect(container.read(undoControllerProvider), isNull);
+    expect(find.byType(SessionDetailScreen), findsOneWidget);
   });
 
   testWidgets('Delete needs confirmation and pops on success', (

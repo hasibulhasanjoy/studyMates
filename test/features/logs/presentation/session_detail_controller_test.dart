@@ -124,6 +124,9 @@ void main() {
         nowMs: any(named: 'nowMs'),
       ),
     ).thenAnswer((_) async => null);
+    // SessionActions snapshots before every undoable write (T-23).
+    when(() => edits.getSessionSnapshot(any()))
+        .thenAnswer((_) async => null);
     container = ProviderContainer(
       overrides: [
         logRepositoryProvider.overrideWithValue(logs),
