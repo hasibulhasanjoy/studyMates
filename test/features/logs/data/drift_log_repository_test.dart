@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
 import 'package:studymates/core/db/tables.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/logs/data/drift_log_repository.dart';
 import 'package:studymates/features/logs/domain/log_repository.dart';
 import 'package:studymates/features/logs/domain/log_session_item.dart';
@@ -122,9 +123,13 @@ Future<void> insertSession(
 typedef PageStream = ({LogPage page, StreamIterator<LogPage> iterator});
 
 /// The first page of a fresh stream, with the iterator cancelled on teardown.
-Future<PageStream> firstPage(LogRepository repo, {required int limit}) async {
+Future<PageStream> firstPage(
+  LogRepository repo, {
+  required int limit,
+  SessionCriteria criteria = SessionCriteria.none,
+}) async {
   final StreamIterator<LogPage> iterator = StreamIterator<LogPage>(
-    repo.watchLogPage(limit: limit),
+    repo.watchLogPage(limit: limit, criteria: criteria),
   );
   addTearDown(iterator.cancel);
   await timeouts.within(iterator.moveNext());
@@ -452,6 +457,206 @@ void main() {
     });
   });
 
+  group('T-33 DriftLogRepository criteria', () {
+    late AppDatabase db;
+    late DriftLogRepository repo;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      repo = DriftLogRepository(db);
+      await insertPlan(db, id: 'bcs', name: 'BCS');
+      await insertPlan(db, id: 'ielts', name: 'IELTS');
+      await insertSubject(
+        db,
+        id: 'bcs-english',
+        planId: 'bcs',
+        name: 'English',
+      );
+      await insertSubject(
+        db,
+        id: 'ielts-english',
+        planId: 'ielts',
+        name: 'English',
+      );
+    });
+
+    Future<void> seed() async {
+      // BCS > English, Mon 09:00.
+      await insertSession(
+        db,
+        id: 'bcs-english-mon',
+        planId: 'bcs',
+        subjectId: 'bcs-english',
+        startedAt: utcMs(11, 9, 9, 0),
+        endedAt: utcMs(11, 9, 10, 0),
+        segments: [(utcMs(11, 9, 9, 0), utcMs(11, 9, 10, 0))],
+      );
+      // IELTS > English, Mon 11:00.
+      await insertSession(
+        db,
+        id: 'ielts-english-mon',
+        planId: 'ielts',
+        subjectId: 'ielts-english',
+        startedAt: utcMs(11, 9, 11, 0),
+        endedAt: utcMs(11, 9, 12, 0),
+        segments: [(utcMs(11, 9, 11, 0), utcMs(11, 9, 12, 0))],
+      );
+      // BCS with no subject, Tue 08:00.
+      await insertSession(
+        db,
+        id: 'bcs-no-subject-tue',
+        planId: 'bcs',
+        startedAt: utcMs(11, 10, 8, 0),
+        endedAt: utcMs(11, 10, 9, 0),
+        segments: [(utcMs(11, 10, 8, 0), utcMs(11, 10, 9, 0))],
+      );
+      // IELTS > English, Tue 10:00.
+      await insertSession(
+        db,
+        id: 'ielts-english-tue',
+        planId: 'ielts',
+        subjectId: 'ielts-english',
+        startedAt: utcMs(11, 10, 10, 0),
+        endedAt: utcMs(11, 10, 11, 0),
+        segments: [(utcMs(11, 10, 10, 0), utcMs(11, 10, 11, 0))],
+      );
+    }
+
+    test('a plan filter returns only that plan, newest first', () async {
+      await seed();
+
+      final PageStream result = await firstPage(
+        repo,
+        limit: 50,
+        criteria: const SessionCriteria(planId: 'bcs'),
+      );
+
+      expect(
+        result.page.items.map((LogSessionItem i) => i.id).toList(),
+        <String>['bcs-no-subject-tue', 'bcs-english-mon'],
+      );
+      expect(result.page.hasMore, isFalse);
+    });
+
+    test('a subject filter returns only that subject, across plans', () async {
+      await seed();
+
+      final PageStream result = await firstPage(
+        repo,
+        limit: 50,
+        criteria: const SessionCriteria(subjectId: 'ielts-english'),
+      );
+
+      expect(
+        result.page.items.map((LogSessionItem i) => i.id).toList(),
+        <String>['ielts-english-tue', 'ielts-english-mon'],
+      );
+    });
+
+    test('a subject wins when both a plan and a subject are given', () async {
+      await seed();
+
+      final PageStream result = await firstPage(
+        repo,
+        limit: 50,
+        criteria: const SessionCriteria(
+          planId: 'bcs',
+          subjectId: 'ielts-english',
+        ),
+      );
+
+      expect(
+        result.page.items.map((LogSessionItem i) => i.id).toList(),
+        <String>['ielts-english-tue', 'ielts-english-mon'],
+      );
+    });
+
+    test('the instant window is [from, to)', () async {
+      await insertSession(
+        db,
+        id: 'before',
+        planId: 'bcs',
+        startedAt: utcMs(11, 10, 0, 0) - 1,
+        endedAt: utcMs(11, 10, 0, 0) + 1000,
+        segments: [(utcMs(11, 10, 0, 0) - 1, utcMs(11, 10, 0, 0) + 1000)],
+      );
+      await insertSession(
+        db,
+        id: 'at-from',
+        planId: 'bcs',
+        startedAt: utcMs(11, 10, 0, 0),
+        endedAt: utcMs(11, 10, 0, 30),
+        segments: [(utcMs(11, 10, 0, 0), utcMs(11, 10, 0, 30))],
+      );
+      await insertSession(
+        db,
+        id: 'at-to',
+        planId: 'bcs',
+        startedAt: utcMs(11, 11, 0, 0),
+        endedAt: utcMs(11, 11, 0, 30),
+        segments: [(utcMs(11, 11, 0, 0), utcMs(11, 11, 0, 30))],
+      );
+
+      final PageStream result = await firstPage(
+        repo,
+        limit: 50,
+        criteria: SessionCriteria(
+          startedFromMs: utcMs(11, 10, 0, 0),
+          startedToMsExclusive: utcMs(11, 11, 0, 0),
+        ),
+      );
+
+      expect(
+        result.page.items.map((LogSessionItem i) => i.id).toList(),
+        <String>['at-from'],
+      );
+    });
+
+    test('paging counts matching rows only', () async {
+      await seed();
+
+      // Two BCS rows exist; the IELTS rows must not count towards the page.
+      final PageStream limit1 = await firstPage(
+        repo,
+        limit: 1,
+        criteria: const SessionCriteria(planId: 'bcs'),
+      );
+      expect(limit1.page.items, hasLength(2));
+      expect(limit1.page.hasMore, isTrue);
+      await limit1.iterator.cancel();
+
+      final PageStream limit2 = await firstPage(
+        repo,
+        limit: 2,
+        criteria: const SessionCriteria(planId: 'bcs'),
+      );
+      expect(limit2.page.items, hasLength(2));
+      expect(limit2.page.hasMore, isFalse);
+    });
+
+    test('unfiltered criteria keeps every row', () async {
+      await seed();
+
+      final PageStream result = await firstPage(repo, limit: 50);
+
+      expect(result.page.items, hasLength(4));
+      expect(result.page.hasMore, isFalse);
+    });
+
+    test('an unknown id returns an empty page', () async {
+      await seed();
+
+      final PageStream result = await firstPage(
+        repo,
+        limit: 50,
+        criteria: const SessionCriteria(planId: 'missing'),
+      );
+
+      expect(result.page.items, isEmpty);
+      expect(result.page.hasMore, isFalse);
+    });
+  });
   group('T-21 DriftLogRepository.getSession', () {
     late AppDatabase db;
     late DriftLogRepository repo;

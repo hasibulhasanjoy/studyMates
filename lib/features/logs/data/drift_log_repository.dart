@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import '../../../core/db/app_database.dart';
 import '../../../core/db/converters.dart' as dbconv;
 import '../../../core/db/tables.dart';
+import '../../../core/filters/data/session_criteria_predicate.dart';
+import '../../../core/filters/domain/session_filter.dart';
 import '../../timer/domain/segment.dart' as domain;
 import '../../timer/domain/session.dart' as domain;
 import '../domain/log_repository.dart';
@@ -25,7 +27,10 @@ final class DriftLogRepository implements LogRepository {
   final AppDatabase _db;
 
   @override
-  Stream<LogPage> watchLogPage({required int limit}) {
+  Stream<LogPage> watchLogPage({
+    required int limit,
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     late final StreamController<LogPage> controller;
     StreamSubscription<Set<TableUpdate>>? updates;
     var loading = false;
@@ -42,7 +47,7 @@ final class DriftLogRepository implements LogRepository {
       try {
         do {
           dirty = false;
-          final LogPage page = await _load(limit);
+          final LogPage page = await _load(limit, criteria);
           if (controller.isClosed || !controller.hasListener) return;
           controller.add(page);
         } while (dirty && !controller.isClosed);
@@ -107,8 +112,8 @@ final class DriftLogRepository implements LogRepository {
     );
   }
 
-  /// Reads `limit + 1` sessions (newest first) and all their segments.
-  Future<LogPage> _load(int limit) async {
+  /// Reads `limit + 1` matching sessions (newest first) and their segments.
+  Future<LogPage> _load(int limit, SessionCriteria criteria) async {
     final List<TypedResult> rows =
         await (_db.select(_db.sessions).join([
                 innerJoin(
@@ -120,6 +125,7 @@ final class DriftLogRepository implements LogRepository {
                   _db.subjects.id.equalsExp(_db.sessions.subjectId),
                 ),
               ])
+              ..where(buildSessionCriteriaPredicate(_db, criteria))
               ..orderBy([
                 OrderingTerm.desc(_db.sessions.startedAt),
                 OrderingTerm.desc(_db.sessions.id),

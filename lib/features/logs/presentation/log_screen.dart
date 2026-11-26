@@ -4,6 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/domain/time/date_only.dart';
 import '../../../core/domain/time/zone_rules.dart';
+import '../../../core/filters/domain/session_filter.dart';
+import '../../../core/filters/presentation/filtered_empty_state.dart';
+import '../../../core/filters/presentation/resolved_filter_provider.dart';
+import '../../../core/filters/presentation/session_filter_bar.dart';
+import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/settings_action.dart';
@@ -43,8 +48,9 @@ final class _SessionEntry extends _LogEntry {
 /// The Log tab: every session, grouped by study day, newest day first.
 ///
 /// Rows load lazily (T-19 task 5): the first page holds [kLogPageSize] rows and
-/// scrolling near the end asks [LogLimitNotifier] for one more page. Filter
-/// chips and the pending banner arrive in T-33 and T-24.
+/// scrolling near the end asks [LogLimitNotifier] for one more page. The filter
+/// bar (T-33) narrows the query by plan, subject and date range; changing it
+/// returns to the first page. The pending banner arrives in T-24.
 class LogScreen extends ConsumerStatefulWidget {
   /// Creates the Log screen.
   const LogScreen({super.key});
@@ -110,6 +116,23 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     final AsyncValue<LogViewState> asyncView = ref.watch(logViewProvider);
     final ZoneRules zone = ref.watch(zoneRulesProvider);
     final DateOnly today = ref.watch(currentStudyDayWindowProvider).date;
+    final ResolvedFilter filter = ref.watch(
+      resolvedFilterProvider(FilterTarget.log),
+    );
+
+    ref.listen<SessionCriteria>(
+      resolvedFilterProvider(
+        FilterTarget.log,
+      ).select((ResolvedFilter resolved) => resolved.criteria),
+      (SessionCriteria? previous, SessionCriteria next) {
+        if (previous == next) return;
+        ref.read(logLimitProvider.notifier).reset();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scrollController.hasClients) return;
+          _scrollController.jumpTo(0);
+        });
+      },
+    );
 
     if (asyncView.value?.needsMoreToFill ?? false) _scheduleFill();
 
@@ -119,7 +142,15 @@ class _LogScreenState extends ConsumerState<LogScreen> {
         centerTitle: false,
         actions: const <Widget>[SettingsAction()],
       ),
-      body: _body(asyncView, zone, today),
+      body: Column(
+        children: <Widget>[
+          const SessionFilterBar(
+            target: FilterTarget.log,
+            showDateRange: true,
+          ),
+          Expanded(child: _body(asyncView, zone, today, filter)),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: _openNewSession,
         tooltip: 'Add session manually',
@@ -132,6 +163,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     AsyncValue<LogViewState> asyncView,
     ZoneRules zone,
     DateOnly today,
+    ResolvedFilter filter,
   ) {
     final LogViewState? view = asyncView.value;
 
@@ -149,6 +181,11 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     }
 
     if (view.groups.isEmpty) {
+      if (filter.isFiltered) {
+        return FilteredEmptyState(
+          onClear: () => ref.read(logFilterProvider.notifier).clearAll(),
+        );
+      }
       return LogEmptyState(onAdd: _openNewSession);
     }
 

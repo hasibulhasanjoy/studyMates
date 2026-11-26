@@ -6,6 +6,7 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
 import 'package:studymates/core/db/tables.dart';
 import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/data/drift_stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
@@ -242,6 +243,131 @@ void main() {
     });
   });
 
+  group('T-33 criteria', () {
+    setUp(() async {
+      await seedPlan(db, id: 'p2', name: 'IELTS');
+      await seedSubject(db, id: 's2', planId: 'p2', name: 'English');
+    });
+
+    Future<void> seedAt(
+      String id, {
+      String planId = 'p1',
+      String? subjectId,
+      int startMs = base + 10 * minute,
+      dbconv.SessionStatus status = dbconv.SessionStatus.completed,
+    }) async {
+      await seedSession(
+        db,
+        id: id,
+        planId: planId,
+        subjectId: subjectId,
+        startedAt: startMs,
+        endedAt: startMs + 10 * minute,
+        status: status,
+        segments: [(startMs, startMs + 10 * minute)],
+      );
+    }
+
+    test('a plan filter returns only that plan and never an active session',
+        () async {
+      await seedAt('a', startMs: base + 10 * minute);
+      await seedAt('b', planId: 'p2', startMs: base + 20 * minute);
+      await seedAt(
+        'running',
+        startMs: base + 30 * minute,
+        status: dbconv.SessionStatus.running,
+      );
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(
+            window(),
+            criteria: const SessionCriteria(planId: 'p1'),
+          )
+          .first;
+
+      expect(sessions.map((StatsSession s) => s.id).toList(), ['a']);
+    });
+
+    test('a subject wins when both a plan and a subject are given', () async {
+      await seedAt('p1-s1', subjectId: 's1');
+      await seedAt('p2-s2', planId: 'p2', subjectId: 's2');
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(
+            window(),
+            criteria: const SessionCriteria(planId: 'p1', subjectId: 's2'),
+          )
+          .first;
+
+      expect(sessions.map((StatsSession s) => s.id).toList(), ['p2-s2']);
+    });
+
+    test('criteria AND with the window, inclusive start and exclusive end',
+        () async {
+      await seedAt('at-start', startMs: base);
+      await seedAt('inside', startMs: base + 10 * minute);
+      await seedAt('at-end', startMs: base + hour);
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(
+            window(),
+            criteria: const SessionCriteria(planId: 'p1'),
+          )
+          .first;
+
+      expect(
+        sessions.map((StatsSession s) => s.id).toList(),
+        ['at-start', 'inside'],
+      );
+    });
+
+    test('instant bounds narrow inside the window', () async {
+      await seedAt('at-start', startMs: base);
+      await seedAt('inside', startMs: base + 10 * minute);
+      await seedAt('at-end', startMs: base + 20 * minute);
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(
+            window(),
+            criteria: SessionCriteria(
+              startedFromMs: base + 10 * minute,
+              startedToMsExclusive: base + 20 * minute,
+            ),
+          )
+          .first;
+
+      expect(sessions.map((StatsSession s) => s.id).toList(), ['inside']);
+    });
+
+    test('an unknown id returns no sessions', () async {
+      await seedAt('a');
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(
+            window(),
+            criteria: const SessionCriteria(subjectId: 'missing'),
+          )
+          .first;
+
+      expect(sessions, isEmpty);
+    });
+
+    test('unfiltered criteria keeps the existing window behaviour', () async {
+      await seedAt('p1', startMs: base + 10 * minute);
+      await seedAt('p2', planId: 'p2', startMs: base + 20 * minute);
+      await seedAt(
+        'running',
+        startMs: base + 30 * minute,
+        status: dbconv.SessionStatus.running,
+      );
+
+      final List<StatsSession> sessions = await repository
+          .watchCompletedSessions(window())
+          .first;
+
+      expect(sessions.map((StatsSession s) => s.id).toList(), ['p1', 'p2']);
+    });
+  });
   group('reactivity', () {
     Future<List<List<StatsSession>>> listen() async {
       final List<List<StatsSession>> events = <List<StatsSession>>[];

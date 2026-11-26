@@ -10,6 +10,7 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
 import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_result.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
@@ -79,7 +80,10 @@ Future<StatsViewModel> awaitViewModel(
 
 final class _FailingStatsRepository implements StatsRepository {
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
   }
 

@@ -8,6 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
+import 'package:studymates/core/filters/presentation/filtered_empty_state.dart';
+import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
+import 'package:studymates/core/filters/presentation/session_filter_bar.dart';
+import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/widgets/settings_action.dart';
@@ -17,6 +22,8 @@ import 'package:studymates/features/logs/presentation/log_providers.dart';
 import 'package:studymates/features/logs/presentation/log_screen.dart';
 import 'package:studymates/features/logs/presentation/widgets/log_empty_state.dart';
 import 'package:studymates/features/logs/presentation/widgets/log_session_row.dart';
+import 'package:studymates/features/plans/domain/plan.dart';
+import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
 import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
@@ -24,12 +31,14 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../helpers/fake_clock.dart';
+import '../../../support/filter_fixture.dart';
 import '../../../support/log_test_data.dart';
 import '../../../support/tz_zone_rules.dart';
 
 /// A repository whose pages the test emits by hand, one stream per limit.
 final class FakeLogRepository implements LogRepository {
   final List<int> limits = <int>[];
+  final List<SessionCriteria> seenCriteria = <SessionCriteria>[];
   final List<StreamController<LogPage>> _controllers =
       <StreamController<LogPage>>[];
 
@@ -37,8 +46,12 @@ final class FakeLogRepository implements LogRepository {
   Future<LogSessionItem?> getSession(String sessionId) async => null;
 
   @override
-  Stream<LogPage> watchLogPage({required int limit}) {
+  Stream<LogPage> watchLogPage({
+    required int limit,
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     limits.add(limit);
+    seenCriteria.add(criteria);
     final StreamController<LogPage> controller = StreamController<LogPage>();
     _controllers.add(controller);
     return controller.stream;
@@ -134,6 +147,12 @@ void main() {
       ProviderScope(
         overrides: [
           logRepositoryProvider.overrideWithValue(fake),
+          filterPlansProvider.overrideWith(
+            (Ref ref) => Stream<List<Plan>>.value(fixturePlans()),
+          ),
+          filterSubjectsProvider.overrideWith(
+            (Ref ref) => Stream<List<Subject>>.value(fixtureSubjects()),
+          ),
           clockProvider.overrideWithValue(clock.call),
           zoneRulesProvider.overrideWithValue(utc),
           dayStartMinutesProvider.overrideWithValue(dayStartMinutes),
@@ -540,4 +559,205 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('T-33 Log filters', () {
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(LogScreen)));
+
+    Future<void> openPlanSheet(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('filter_chip_plan')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+    }
+
+    testWidgets('renders the filter bar above the log list', (tester) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      fake.emit(
+        LogPage(
+          items: <LogSessionItem>[
+            completed('s1', DateTime.utc(2026, 11, 11, 8), 30),
+          ],
+          hasMore: false,
+        ),
+      );
+      await deliver(tester);
+
+      expect(find.byType(SessionFilterBar), findsOneWidget);
+      expect(find.byKey(const Key('filter_chip_all')), findsOneWidget);
+      expect(find.byKey(const Key('filter_chip_date')), findsOneWidget);
+      expect(
+        tester
+            .widget<FilterChip>(find.byKey(const Key('filter_chip_all')))
+            .selected,
+        isTrue,
+      );
+      final double barBottom = tester
+          .getBottomLeft(find.byType(SessionFilterBar))
+          .dy;
+      final double rowTop = tester
+          .getTopLeft(find.byType(LogSessionRow).first)
+          .dy;
+      expect(barBottom, lessThanOrEqualTo(rowTop));
+      expect(fake.seenCriteria.first, SessionCriteria.none);
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('picking a plan re-queries with the plan criteria', (
+      tester,
+    ) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+
+      await openPlanSheet(tester);
+      await tester.tap(find.byKey(const Key('filter_plan_$kBcsPlanId')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+
+      expect(fake.seenCriteria.last.planId, kBcsPlanId);
+      expect(fake.seenCriteria.last.subjectId, isNull);
+      expect(fake.limits.last, kLogPageSize);
+      expect(
+        tester
+            .widget<FilterChip>(find.byKey(const Key('filter_chip_plan')))
+            .selected,
+        isTrue,
+      );
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a subject filter sends only the subject id', (tester) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      containerOf(tester)
+          .read(logFilterProvider.notifier)
+          .selectSubject(kBcsEnglishId);
+      await deliver(tester);
+
+      expect(fake.seenCriteria.last.subjectId, kBcsEnglishId);
+      expect(fake.seenCriteria.last.planId, isNull);
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a date range uses the 04:00 study-day bounds', (tester) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(
+        tester,
+        visited: visited,
+        dayStartMinutes: 240,
+      );
+      containerOf(tester)
+          .read(logFilterProvider.notifier)
+          .setDateRange(DateTime(2026, 11, 10), DateTime(2026, 11, 10));
+      await deliver(tester);
+
+      final SessionCriteria criteria = fake.seenCriteria.last;
+      expect(
+        criteria.startedFromMs,
+        DateTime.utc(2026, 11, 10, 4).millisecondsSinceEpoch,
+      );
+      expect(
+        criteria.startedToMsExclusive,
+        DateTime.utc(2026, 11, 11, 4).millisecondsSinceEpoch,
+      );
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('changing the filter resets paging to the first page', (
+      tester,
+    ) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      final List<LogSessionItem> days = <LogSessionItem>[
+        for (int day = 1; day <= 11; day++)
+          completed('d$day', DateTime.utc(2026, 11, day, 8), 30),
+      ];
+      fake.emit(LogPage(items: days, hasMore: true));
+      await deliver(tester);
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await deliver(tester);
+      expect(fake.limits, <int>[kLogPageSize, kLogPageSize * 2]);
+
+      containerOf(tester).read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
+      await deliver(tester);
+
+      expect(fake.limits.last, kLogPageSize);
+      final ScrollableState scrollable = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(scrollable.position.pixels, 0);
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a filtered empty page shows Clear filters, not the Log empty', (
+      tester,
+    ) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      final ProviderContainer container = containerOf(tester);
+      container.read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
+      await deliver(tester);
+      fake.emit(LogPage(items: const <LogSessionItem>[], hasMore: false));
+      await deliver(tester);
+
+      expect(find.byType(FilteredEmptyState), findsOneWidget);
+      expect(find.text(kFilteredEmptyTitle), findsOneWidget);
+      expect(find.byType(LogEmptyState), findsNothing);
+
+      await tester.tap(find.byKey(const Key('filtered_empty_clear_button')));
+      await deliver(tester);
+      expect(container.read(logFilterProvider).isEmpty, isTrue);
+
+      fake.emit(
+        LogPage(
+          items: <LogSessionItem>[
+            completed('s1', DateTime.utc(2026, 11, 11, 8), 30),
+          ],
+          hasMore: false,
+        ),
+      );
+      await deliver(tester);
+      expect(find.byType(FilteredEmptyState), findsNothing);
+      expect(find.byType(LogSessionRow), findsOneWidget);
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the All chip clears a plan filter and re-queries', (
+      tester,
+    ) async {
+      final List<String> visited = <String>[];
+      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+      final ProviderContainer container = containerOf(tester);
+      container.read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
+      await deliver(tester);
+      expect(fake.seenCriteria.last.planId, kBcsPlanId);
+
+      await tester.tap(find.byKey(const Key('filter_chip_all')));
+      await deliver(tester);
+
+      expect(container.read(logFilterProvider).isEmpty, isTrue);
+      expect(fake.seenCriteria.last, SessionCriteria.none);
+
+      await unmount(tester);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
+

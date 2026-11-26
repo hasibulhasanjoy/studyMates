@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/domain/time/date_only.dart';
 import '../../../core/domain/time/duration_format.dart';
 import '../../../core/domain/time/zone_rules.dart';
+import '../../../core/filters/presentation/resolved_filter_provider.dart';
+import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/theme/tokens.dart';
@@ -45,6 +47,9 @@ class DayDetailScreen extends ConsumerWidget {
     final DateOnly studyDate = ref.watch(dayDetailDateProvider(date));
     final AsyncValue<DayDetail> async = ref.watch(dayDetailProvider(date));
     final ZoneRules zone = ref.watch(zoneRulesProvider);
+    final String? scopeLabel = ref
+        .watch(resolvedFilterProvider(FilterTarget.stats))
+        .scopeLabel;
 
     return Scaffold(
       appBar: AppBar(
@@ -52,7 +57,8 @@ class DayDetailScreen extends ConsumerWidget {
         centerTitle: false,
       ),
       body: async.when(
-        data: (DayDetail detail) => _DayDetailBody(detail: detail, zone: zone),
+        data: (DayDetail detail) =>
+            _DayDetailBody(detail: detail, zone: zone, scopeLabel: scopeLabel),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stack) => const _DayDetailError(),
       ),
@@ -61,10 +67,15 @@ class DayDetailScreen extends ConsumerWidget {
 }
 
 class _DayDetailBody extends StatelessWidget {
-  const _DayDetailBody({required this.detail, required this.zone});
+  const _DayDetailBody({
+    required this.detail,
+    required this.zone,
+    required this.scopeLabel,
+  });
 
   final DayDetail detail;
   final ZoneRules zone;
+  final String? scopeLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +93,10 @@ class _DayDetailBody extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 _DayTotal(detail: detail),
+                if (scopeLabel != null) ...<Widget>[
+                  const SizedBox(height: kSpace8),
+                  _DayFilterLabel(label: scopeLabel!),
+                ],
                 const SizedBox(height: kSpace16),
                 if (detail.isEmpty)
                   const _DayDetailEmptyState()
@@ -152,6 +167,37 @@ class _DayTotal extends StatelessWidget {
         Text(
           _countLabel(detail.sessionCount),
           style: AppTextStyles.body.copyWith(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _DayFilterLabel extends StatelessWidget {
+  const _DayFilterLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: <Widget>[
+        Icon(
+          Icons.filter_alt_outlined,
+          size: kSpace16,
+          color: scheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: kSpace4),
+        Flexible(
+          child: Text(
+            'Filtered: $label',
+            key: const Key('day_detail_filter_label'),
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.label.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
         ),
       ],
     );

@@ -11,6 +11,7 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
 import 'package:studymates/core/db/tables.dart';
 import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/logs/data/drift_log_repository.dart';
 import 'package:studymates/features/logs/domain/log_repository.dart';
 import 'package:studymates/features/logs/domain/log_session_item.dart';
@@ -47,7 +48,10 @@ final class FakeLogRepository implements LogRepository {
   Future<LogSessionItem?> getSession(String sessionId) async => null;
 
   @override
-  Stream<LogPage> watchLogPage({required int limit}) {
+  Stream<LogPage> watchLogPage({
+    required int limit,
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     limits.add(limit);
     final StreamController<LogPage> controller = StreamController<LogPage>();
     _controllers.add(controller);

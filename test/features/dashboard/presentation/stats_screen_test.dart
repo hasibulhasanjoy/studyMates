@@ -14,13 +14,18 @@ import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/core/filters/presentation/filtered_empty_state.dart';
+import 'package:studymates/core/filters/presentation/session_filter_bar.dart';
+import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
 import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/month_heatmap.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_empty_state.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/stats_mode_selector.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/week_bar_chart.dart';
 import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
@@ -43,7 +48,10 @@ final class _FailingStatsRepository implements StatsRepository {
   final Object error;
 
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     return Stream<List<StatsSession>>.error(error);
   }
 
@@ -67,7 +75,10 @@ final class _SilentStatsRepository implements StatsRepository {
       StreamController<List<StatsSession>>();
 
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     return _controller.stream;
   }
 
@@ -532,5 +543,125 @@ void main() {
     expect(visited, contains(AppRoutes.setEndTimePath('pending-1')));
 
     await unmount(tester);
+  });
+
+  group('T-33 Stats filters', () {
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(StatsScreen)));
+
+    Future<void> settle(WidgetTester tester) async {
+      for (int i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+    }
+
+    testWidgets('renders the filter bar above the mode selector', (
+      WidgetTester tester,
+    ) async {
+      await pumpStats(tester, visited: <String>[]);
+
+      expect(find.byType(SessionFilterBar), findsOneWidget);
+      expect(find.byKey(const Key('filter_chip_date')), findsNothing);
+      expect(
+        tester
+            .widget<FilterChip>(find.byKey(const Key('filter_chip_all')))
+            .selected,
+        isTrue,
+      );
+      final double barBottom = tester
+          .getBottomLeft(find.byType(SessionFilterBar))
+          .dy;
+      final double selectorTop = tester
+          .getTopLeft(find.byType(StatsModeSelector))
+          .dy;
+      expect(barBottom, lessThanOrEqualTo(selectorTop));
+
+      await unmount(tester);
+    });
+
+    testWidgets('a plan with no matches shows FilteredEmptyState and clears', (
+      WidgetTester tester,
+    ) async {
+      await pumpStats(tester, visited: <String>[]);
+      await tester.tap(find.byKey(const Key('filter_chip_plan')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('filter_plan_plan-b')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+
+      expect(find.byType(FilteredEmptyState), findsOneWidget);
+      expect(find.byType(StatsEmptyState), findsNothing);
+      expect(find.text(kFilteredEmptyTitle), findsOneWidget);
+      expect(containerOf(tester).read(statsFilterProvider).planId, 'plan-b');
+
+      await tester.tap(find.byKey(const Key('filtered_empty_clear_button')));
+      await settle(tester);
+
+      expect(containerOf(tester).read(statsFilterProvider).isEmpty, isTrue);
+      expect(find.byType(FilteredEmptyState), findsNothing);
+      expect(find.text('1h 30m'), findsNWidgets(2));
+
+      await unmount(tester);
+    });
+
+    testWidgets('a Week plan filter narrows the cards and breakdown', (
+      WidgetTester tester,
+    ) async {
+      await pumpStats(tester, visited: <String>[]);
+      await tester.tap(find.text('Week'));
+      await settle(tester);
+      expect(find.text('Plan Alpha'), findsOneWidget);
+      expect(find.text('Plan Beta'), findsOneWidget);
+
+      containerOf(tester).read(statsFilterProvider.notifier).selectPlan('plan-b');
+      await settle(tester);
+
+      expect(find.text('Plan Alpha'), findsNothing);
+      expect(find.text('Plan Beta'), findsWidgets);
+      expect(find.text('2h 30m'), findsNothing);
+      expect(find.text('1h'), findsWidgets);
+
+      await unmount(tester);
+    });
+
+    testWidgets('a subject filter narrows the Day total', (
+      WidgetTester tester,
+    ) async {
+      await pumpStats(tester, visited: <String>[]);
+      final ProviderContainer container = containerOf(tester);
+      container.read(statsFilterProvider.notifier).selectSubject('subject-math');
+      await settle(tester);
+
+      expect(container.read(statsFilterProvider).subjectId, 'subject-math');
+      expect(find.text('1h 30m'), findsNWidgets(2));
+
+      container.read(statsFilterProvider.notifier).selectSubject('subject-english');
+      await settle(tester);
+      expect(find.byType(FilteredEmptyState), findsOneWidget);
+
+      await unmount(tester);
+    });
+
+    testWidgets('a Month filter keeps the calendar visible', (
+      WidgetTester tester,
+    ) async {
+      await pumpStats(tester, visited: <String>[]);
+      await tester.tap(find.text('Month'));
+      await settle(tester);
+      expect(find.byType(MonthHeatmap), findsOneWidget);
+
+      containerOf(tester).read(statsFilterProvider.notifier).selectPlan('plan-b');
+      await settle(tester);
+
+      expect(find.byType(MonthHeatmap), findsOneWidget);
+      expect(find.byType(FilteredEmptyState), findsNothing);
+      expect(find.text('Plan Alpha'), findsNothing);
+      expect(find.text('Plan Beta'), findsWidgets);
+
+      await unmount(tester);
+    });
   });
 }

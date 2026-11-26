@@ -16,6 +16,7 @@ import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/features/dashboard/domain/day_detail.dart';
 import 'package:studymates/features/dashboard/domain/month_heatmap_data.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_result.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
@@ -40,7 +41,10 @@ int at(int year, int month, int day, int hour, int minute) {
 
 final class _FailingStatsRepository implements StatsRepository {
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
   }
 

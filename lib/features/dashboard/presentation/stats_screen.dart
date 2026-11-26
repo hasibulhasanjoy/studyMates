@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/domain/time/date_only.dart';
 import '../../../core/domain/time/zone_rules.dart';
+import '../../../core/filters/presentation/filtered_empty_state.dart';
+import '../../../core/filters/presentation/resolved_filter_provider.dart';
+import '../../../core/filters/presentation/session_filter_bar.dart';
+import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/theme/tokens.dart';
@@ -70,6 +74,9 @@ class StatsScreen extends ConsumerWidget {
               )
               .value
         : null;
+    final ResolvedFilter filter = ref.watch(
+      resolvedFilterProvider(FilterTarget.stats),
+    );
     final StatsViewModel? viewModel = async.value;
 
     final String label = viewModel?.label ?? statsDateLabel(selection, today);
@@ -84,6 +91,7 @@ class StatsScreen extends ConsumerWidget {
       ),
       body: Column(
         children: <Widget>[
+          const SessionFilterBar(target: FilterTarget.stats),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               kScreenPaddingH,
@@ -128,6 +136,7 @@ class StatsScreen extends ConsumerWidget {
               monthHeatmap,
               dayDetail,
               zone,
+              filter,
             ),
           ),
         ],
@@ -143,6 +152,7 @@ class StatsScreen extends ConsumerWidget {
     MonthHeatmapData? monthHeatmap,
     DayDetail? dayDetail,
     ZoneRules zone,
+    ResolvedFilter filter,
   ) {
     final StatsViewModel? viewModel = async.value;
     if (viewModel == null) {
@@ -156,6 +166,11 @@ class StatsScreen extends ConsumerWidget {
     // with an all-base grid and its own one-line message (A13, FR-DSH-12).
     if (viewModel.isEmpty &&
         viewModel.selection.kind != StatsRangeKind.month) {
+      if (filter.isFiltered) {
+        return FilteredEmptyState(
+          onClear: () => ref.read(statsFilterProvider.notifier).clearAll(),
+        );
+      }
       return StatsEmptyState(
         mode: viewModel.selection.kind,
         onAddSession: () => context.push(AppRoutes.sessionNew),

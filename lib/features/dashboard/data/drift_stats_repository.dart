@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart' as dbconv;
+import 'package:studymates/core/filters/data/session_criteria_predicate.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
@@ -12,7 +14,8 @@ import 'package:studymates/features/timer/domain/segment.dart';
 ///
 /// COMPLETED sessions joined to their plan (inner), optional subject (left)
 /// and segments (left), ordered so that grouping needs no second sort. The
-/// bounds, subject filter and status predicate narrow the read; the
+/// bounds, subject filter, T-33 [criteria] and status predicate narrow the
+/// read; the
 /// segment join uses `idx_session_segments_session_start` (asserted by the
 /// query-plan test).
 ///
@@ -24,6 +27,7 @@ JoinedSelectStatement<HasResultSet, dynamic> buildCompletedSessionsQuery(
   int? endMs,
   String? subjectId,
   bool newestFirst = false,
+  SessionCriteria criteria = SessionCriteria.none,
 }) {
   Expression<bool> predicate = db.sessions.status.equals(
     dbconv.SessionStatus.completed.storedValue,
@@ -37,6 +41,9 @@ JoinedSelectStatement<HasResultSet, dynamic> buildCompletedSessionsQuery(
   }
   if (subjectId != null) {
     predicate = predicate & db.sessions.subjectId.equals(subjectId);
+  }
+  if (!criteria.isEmpty) {
+    predicate = predicate & buildSessionCriteriaPredicate(db, criteria);
   }
 
   final OrderingTerm startedAt = newestFirst
@@ -78,7 +85,10 @@ final class DriftStatsRepository implements StatsRepository {
   final AppDatabase _db;
 
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     if (window.endMs <= window.startMs) {
       throw ArgumentError.value(
         window.endMs,
@@ -90,6 +100,7 @@ final class DriftStatsRepository implements StatsRepository {
       _db,
       startMs: window.startMs,
       endMs: window.endMs,
+      criteria: criteria,
     ).watch().map(_group);
   }
 

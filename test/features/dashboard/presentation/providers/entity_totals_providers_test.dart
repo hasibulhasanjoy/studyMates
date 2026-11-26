@@ -17,6 +17,7 @@ import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/features/dashboard/domain/entity_totals.dart';
 import 'package:studymates/features/dashboard/domain/plan_sparkline.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
+import 'package:studymates/core/filters/domain/session_filter.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/entity_total_display.dart';
@@ -90,7 +91,10 @@ Future<EntityTotals> awaitTotals(
 
 final class _FailingStatsRepository implements StatsRepository {
   @override
-  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+  Stream<List<StatsSession>> watchCompletedSessions(
+    StatsRangeWindow window, {
+    SessionCriteria criteria = SessionCriteria.none,
+  }) {
     return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
   }
 

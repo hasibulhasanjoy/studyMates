@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/db/app_database.dart';
 import '../../../core/domain/time/zone_rules.dart';
+import '../../../core/filters/domain/session_filter.dart';
+import '../../../core/filters/presentation/resolved_filter_provider.dart';
+import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../settings/presentation/settings_providers.dart';
 import '../../timer/presentation/providers/today_providers.dart';
 import '../data/drift_log_repository.dart';
@@ -55,6 +58,15 @@ final class LogLimitNotifier extends Notifier<int> {
   void pageLoaded(int limit) {
     if (limit == _pendingLimit) _pendingLimit = null;
   }
+
+  /// Returns to the first page when the filter changes.
+  ///
+  /// The in-flight marker is cleared too: a page requested for the previous
+  /// filter must not block the new filter's first page.
+  void reset() {
+    _pendingLimit = null;
+    state = kLogPageSize;
+  }
 }
 
 /// The current page of log rows, re-emitting when the data changes.
@@ -64,6 +76,11 @@ final class LogLimitNotifier extends Notifier<int> {
 /// the next [LogLimitNotifier.loadMore] is not ignored.
 final logPageProvider = StreamProvider.autoDispose<LogPage>((ref) {
   final int limit = ref.watch(logLimitProvider);
+  final SessionCriteria criteria = ref.watch(
+    resolvedFilterProvider(
+      FilterTarget.log,
+    ).select((ResolvedFilter resolved) => resolved.criteria),
+  );
   final LogRepository repository = ref.watch(logRepositoryProvider);
   final LogLimitNotifier limits = ref.read(logLimitProvider.notifier);
 
@@ -71,7 +88,7 @@ final logPageProvider = StreamProvider.autoDispose<LogPage>((ref) {
   // without swallowing the error: the screen must still show its retry
   // state (decision D14).
   return repository
-      .watchLogPage(limit: limit)
+      .watchLogPage(limit: limit, criteria: criteria)
       .transform(
         StreamTransformer<LogPage, LogPage>.fromHandlers(
           handleData: (LogPage page, EventSink<LogPage> sink) {

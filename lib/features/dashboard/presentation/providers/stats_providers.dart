@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/domain/time/date_only.dart';
 import '../../../../core/domain/time/zone_rules.dart';
+import '../../../../core/filters/domain/session_filter.dart';
+import '../../../../core/filters/presentation/resolved_filter_provider.dart';
+import '../../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../settings/presentation/settings_providers.dart';
 import '../../../timer/presentation/providers/today_providers.dart';
 import '../../data/drift_stats_repository.dart';
@@ -60,8 +63,13 @@ Stream<StatsResult> _watchStats(Ref ref, StatsRequest request) {
   final int dayStartMinutes = ref.watch(dayStartMinutesProvider);
   final ZoneRules zone = ref.watch(zoneRulesProvider);
   final StatsRepository repository = ref.watch(statsRepositoryProvider);
+  final SessionCriteria criteria = ref.watch(
+    resolvedFilterProvider(
+      FilterTarget.stats,
+    ).select((ResolvedFilter resolved) => resolved.criteria),
+  );
   return repository
-      .watchCompletedSessions(window)
+      .watchCompletedSessions(window, criteria: criteria)
       .map(
         (sessions) => StatsCalculator.calculate(
           window: window,

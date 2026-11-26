@@ -1,3 +1,4 @@
+import '../../../core/filters/domain/session_filter.dart';
 import 'log_session_item.dart';
 
 /// One page of the Log list.
@@ -24,11 +25,16 @@ final class LogPage {
 /// segment, plan or subject data changes, so a rename is visible without a
 /// manual refresh (decision D15).
 abstract interface class LogRepository {
-  /// Watches the first [limit] rows, newest first.
+  /// Watches the first [limit] rows matching [criteria], newest first.
   ///
-  /// Fetches `limit + 1` rows so the page can report [LogPage.hasMore]
-  /// without a count query (decision D11).
-  Stream<LogPage> watchLogPage({required int limit});
+  /// Fetches `limit + 1` matching rows so the page can report
+  /// [LogPage.hasMore] without a count query (decision D11), also when a
+  /// filter is active (decision D12). [criteria] defaults to unfiltered, so
+  /// existing callers are unaffected.
+  Stream<LogPage> watchLogPage({
+    required int limit,
+    SessionCriteria criteria = SessionCriteria.none,
+  });
 
   /// Reads one session by id with its segments, plan and subject.
   ///

@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
+import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/features/dashboard/domain/day_detail.dart';
 import 'package:studymates/features/dashboard/domain/stats_result.dart';
@@ -16,12 +18,15 @@ import 'package:studymates/features/dashboard/presentation/providers/day_detail_
 import 'package:studymates/features/dashboard/presentation/providers/stats_selection_provider.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/day_session_tile.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/day_subject_bar.dart';
+import 'package:studymates/features/plans/domain/plan.dart';
+import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/timer/domain/segment.dart';
 import 'package:studymates/features/timer/domain/session.dart';
 import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../../support/filter_fixture.dart';
 import '../../../support/tz_zone_rules.dart';
 
 late TzZoneRules utc;
@@ -166,6 +171,12 @@ Future<GoRouter> pumpDay(
       overrides: [
         todayStudyDayProvider.overrideWithValue(DateOnly(2026, 11, 10)),
         zoneRulesProvider.overrideWithValue(utc),
+        filterPlansProvider.overrideWith(
+          (Ref ref) => Stream<List<Plan>>.value(fixturePlans()),
+        ),
+        filterSubjectsProvider.overrideWith(
+          (Ref ref) => Stream<List<Subject>>.value(fixtureSubjects()),
+        ),
         dayDetailProvider.overrideWith(
           (Ref ref, String key) =>
               stream ?? Stream<DayDetail>.value(detail ?? sampleDetail()),
@@ -330,4 +341,47 @@ void main() {
 
     await unmount(tester);
   });
+
+  testWidgets('shows no filter label without a Stats filter', (
+    WidgetTester tester,
+  ) async {
+    await pumpDay(tester);
+
+    expect(find.byKey(const Key('day_detail_filter_label')), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('shows the plan and subject filter label', (
+    WidgetTester tester,
+  ) async {
+    await pumpDay(tester);
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(DayDetailScreen)),
+    );
+    container.read(statsFilterProvider.notifier).selectSubject(kBcsEnglishId);
+    await tester.pump();
+
+    expect(find.text('Filtered: BCS \u203A English'), findsOneWidget);
+    expect(find.byKey(const Key('day_detail_filter_label')), findsOneWidget);
+
+    container.read(statsFilterProvider.notifier).clearAll();
+    await tester.pump();
+    expect(find.byKey(const Key('day_detail_filter_label')), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('shows a plan-only filter label', (WidgetTester tester) async {
+    await pumpDay(tester);
+    ProviderScope.containerOf(tester.element(find.byType(DayDetailScreen)))
+        .read(statsFilterProvider.notifier)
+        .selectPlan(kIeltsPlanId);
+    await tester.pump();
+
+    expect(find.text('Filtered: IELTS'), findsOneWidget);
+
+    await unmount(tester);
+  });
 }
+
