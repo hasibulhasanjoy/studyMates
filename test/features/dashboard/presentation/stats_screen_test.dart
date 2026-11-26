@@ -19,6 +19,7 @@ import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
 import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/month_heatmap.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_empty_state.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/week_bar_chart.dart';
 import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
@@ -218,6 +219,7 @@ void main() {
     expect(find.text('1 session'), findsOneWidget);
     expect(find.text('Plan Alpha'), findsOneWidget);
     expect(find.text('Math'), findsNothing);
+    expect(find.byType(MonthHeatmap), findsNothing);
 
     await unmount(tester);
   });
@@ -240,6 +242,7 @@ void main() {
     expect(find.text('Thu 12 Nov'), findsOneWidget);
     expect(find.text('Plan Beta'), findsOneWidget);
     expect(find.text('60%'), findsOneWidget);
+    expect(find.byType(MonthHeatmap), findsNothing);
 
     await tester.tap(find.text('Month'));
     await tester.pump();
@@ -251,6 +254,74 @@ void main() {
     expect(find.text('November 2026'), findsOneWidget);
     expect(find.text('3h 30m'), findsOneWidget);
     expect(find.text('Plan Alpha'), findsOneWidget);
+    expect(find.byType(MonthHeatmap), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Month heatmap sits before the breakdown and opens Day Detail', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited);
+
+    await tester.tap(find.text('Month'));
+    await tester.pump();
+    for (int i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(MonthHeatmap).evaluate().isNotEmpty) break;
+    }
+
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.byType(MonthHeatmap), findsOneWidget);
+    expect(find.text(kMonthHeatmapEmptyText), findsNothing);
+
+    final double summaryY = tester.getTopLeft(find.text('3h 30m')).dy;
+    final double heatmapY = tester.getTopLeft(find.byType(MonthHeatmap)).dy;
+    final double breakdownY = tester.getTopLeft(find.text('Breakdown')).dy;
+    expect(summaryY, lessThan(heatmapY));
+    expect(heatmapY, lessThan(breakdownY));
+
+    final Finder dayTen = find.byKey(
+      const ValueKey<String>('heatmap-day-2026-11-10'),
+    );
+    await tester.ensureVisible(dayTen);
+    await tester.pump();
+    await tester.tap(dayTen);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(visited, contains('/day/2026-11-10'));
+    expect(find.text('day 2026-11-10'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('empty month keeps the calendar and its one-line message', (
+    WidgetTester tester,
+  ) async {
+    await pumpStats(tester, visited: <String>[]);
+
+    await tester.tap(find.text('Month'));
+    await tester.pump();
+    for (int i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(MonthHeatmap).evaluate().isNotEmpty) break;
+    }
+
+    await tester.tap(find.byTooltip('Previous'));
+    await tester.pump();
+    for (int i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.text(kMonthHeatmapEmptyText).evaluate().isNotEmpty) break;
+    }
+
+    expect(find.text('October 2026'), findsOneWidget);
+    expect(find.byType(MonthHeatmap), findsOneWidget);
+    expect(find.text(kMonthHeatmapEmptyText), findsOneWidget);
+    expect(find.byType(StatsEmptyState), findsNothing);
+    expect(find.text('Breakdown'), findsNothing);
+    expect(find.text('Add session'), findsNothing);
 
     await unmount(tester);
   });

@@ -8,11 +8,13 @@ import '../../../core/theme/text_styles.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/settings_action.dart';
 import '../../recovery/presentation/widgets/pending_session_banner.dart';
+import '../domain/month_heatmap_data.dart';
 import '../domain/stats_date_label.dart';
 import '../domain/stats_range.dart';
 import '../domain/stats_range_selection.dart';
 import '../domain/stats_summary.dart';
 import '../domain/week_chart_data.dart';
+import 'providers/month_heatmap_provider.dart';
 import 'providers/stats_providers.dart';
 import 'providers/stats_selection_provider.dart';
 import 'widgets/stats_day_view.dart';
@@ -53,6 +55,9 @@ class StatsScreen extends ConsumerWidget {
     final StatsSelection selection = ref.watch(effectiveStatsSelectionProvider);
     final DateOnly today = ref.watch(todayStudyDayProvider);
     final WeekChartData? weekChart = ref.watch(weekChartDataProvider);
+    final MonthHeatmapData? monthHeatmap = ref
+        .watch(monthHeatmapProvider)
+        .value;
     final StatsViewModel? viewModel = async.value;
 
     final String label = viewModel?.label ?? statsDateLabel(selection, today);
@@ -102,7 +107,9 @@ class StatsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          Expanded(child: _content(context, ref, async, weekChart)),
+          Expanded(
+            child: _content(context, ref, async, weekChart, monthHeatmap),
+          ),
         ],
       ),
     );
@@ -113,6 +120,7 @@ class StatsScreen extends ConsumerWidget {
     WidgetRef ref,
     AsyncValue<StatsViewModel> async,
     WeekChartData? weekChart,
+    MonthHeatmapData? monthHeatmap,
   ) {
     final StatsViewModel? viewModel = async.value;
     if (viewModel == null) {
@@ -122,7 +130,10 @@ class StatsScreen extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (viewModel.isEmpty) {
+    // Month never uses the generic empty state: the calendar stays visible
+    // with an all-base grid and its own one-line message (A13, FR-DSH-12).
+    if (viewModel.isEmpty &&
+        viewModel.selection.kind != StatsRangeKind.month) {
       return StatsEmptyState(
         mode: viewModel.selection.kind,
         onAddSession: () => context.push(AppRoutes.sessionNew),
@@ -144,6 +155,8 @@ class StatsScreen extends ConsumerWidget {
       final MonthSummary summary => StatsMonthView(
         summary: summary,
         plans: viewModel.breakdown,
+        heatmap: monthHeatmap,
+        onDayTap: (DateTime date) => context.push(_dayDetailPath(date)),
       ),
     };
 

@@ -296,3 +296,38 @@ const int kStatsChartGridAlpha = 28;
 
 /// Stroke width of the soft horizontal grid lines.
 const double kStatsChartGridStrokeWidth = 1;
+
+// ---------------------------------------------------------------------------
+// Month heatmap (T-30)
+// ---------------------------------------------------------------------------
+
+/// Height of one heatmap cell hit area; matches the minimum touch target.
+const double kHeatmapCellHeight = kMinTouchTarget;
+
+/// Inner gap of a heatmap cell. The 48dp hit area stays unbroken while this
+/// gap creates the visual space between cells.
+const double kHeatmapCellGap = 2;
+
+/// Width of the amber ring around the current study day.
+const double kHeatmapTodayBorderWidth = 2;
+
+/// Opacity of a future day, which cannot be tapped yet.
+const double kHeatmapFutureOpacity = 0.4;
+
+/// Size of one legend swatch below the grid.
+const double kHeatmapLegendSwatchSize = kSpace12;
+
+/// Gap between legend swatches.
+const double kHeatmapLegendSwatchGap = kSpace4;
+
+/// Gap between the legend's words and its swatches.
+const double kHeatmapLegendLabelGap = kSpace8;
+
+/// Gap between the weekday header and the first week row.
+const double kHeatmapHeaderGap = kSpace8;
+
+/// Gap between the last week row and the legend.
+const double kHeatmapLegendTopGap = kSpace16;
+
+/// Top gap of the empty-month message under the legend.
+const double kHeatmapEmptyTextTopGap = kSpace12;

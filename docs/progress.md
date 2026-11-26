@@ -53,7 +53,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-27 StatsCalculator and range queries
 - [x] T-28 Stats screen shell
 - [x] T-29 Week view chart
-- [ ] T-30 Month view heatmap
+- [x] T-30 Month view heatmap
 - [ ] T-31 Day view and Day Detail
 - [ ] T-32 Wire totals into Library, details and pickers
 
@@ -261,3 +261,16 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - No schema, package, route, INTERNET permission or analytics change. Domain additions are Flutter-free; new colours are only `Color(planColorArgb)` data colours. No emulator/device or device integration test was run, so real-device touch behaviour, tooltip placement and dark-theme appearance remain unverified.
 
 **Verification (T-29)**: `flutter analyze` clean (full project, 0 issues, 6.6 s); full `flutter test --timeout 60s` suite 1,772 tests passing in one run (1 min 19 s); 186 test files (28 dashboard); 26 new tests; dashboard folder 233 tests passing; domain-purity, colour-literal and bare-`pumpAndSettle` greps clean; no new package, INTERNET permission, route, debug print or skipped test.
+
+### T-30 notes (Month view heatmap)
+
+- Files: `lib/features/dashboard/domain/month_heatmap_data.dart` (Flutter-free `HeatmapCell`/`MonthHeatmapData` and `buildMonthHeatmap`), `presentation/heatmap_palette.dart` (five-level indigo ramp and text contrast), `presentation/widgets/month_heatmap.dart` (calendar card, weekday header, legend, empty line), `presentation/providers/month_heatmap_provider.dart`; changed `widgets/stats_month_view.dart`, `stats_screen.dart`, `core/theme/tokens.dart` (T-30 tokens), and the Stats/month-view tests.
+- Calendar: Monday-first by default (`firstWeekday`), blank leading/trailing cells, 28/29/30/31-day months, today from the current study day, and future days dimmed at 40% opacity with no tap target. Levels: empty months and empty days are 0; positive totals scale to 1..4 with `((total * 4 + busiest - 1) ~/ busiest)` clamped, so the busiest day is always 4. A strict `>` scan keeps the earliest day when totals tie.
+- Colour: level 0 is exactly `surfaceContainerHighest`, level 4 exactly `primary`, and 1-3 are `Color.lerp` at 25/50/75%; day numbers use `onPrimary` at level 3+ and `onSurface` below; today carries a 2 dp `tertiary` ring. Every size, gap, radius and opacity comes from tokens; the grid has seven equal columns and each cell keeps a 48 dp hit height with 2 dp inner padding.
+- Integration: the heatmap card sits between the Month total card and the breakdown, and tapping a past/today day pushes the existing `/day/yyyy-MM-dd` route through the same helper as the Week chart. `monthHeatmapProvider` projects the already-loaded Month `StatsResult.days`, never a second query; Day and Week are unchanged. An empty month bypasses the generic empty state, renders the all-base calendar with `No study time this month yet.`, and hides the breakdown heading.
+- Accessibility: every day is one semantics node labelled `EEE d MMM, 2h 30m` (or `no study`, plus `, today`); future days are not buttons; the legend is announced as `Less to more study time`. A 360x800 widget test at 1.3 text scale has no overflow and keeps every cell at least 48 dp tall.
+- Assumptions beyond the ticket: the weekday header and the `Less ... More` legend are presentational additions; the 2 dp inner gap makes the visible cell about 45.7 dp wide on a 360 dp phone while the 48 dp hit height is preserved; no animation, Day Detail content or filters were added.
+- No schema, package, route, INTERNET permission or analytics change. The domain builder and data mapping are Flutter-free; no literal colours/sizes were added outside `tokens.dart`.
+- Manual device checks were not run (no emulator/device was used). The device checklist covers the seven-column layout, today ring, future dimming, tap-through to Day Detail, empty month, dark theme, 1.3 text scale and month navigation under the real Android shell.
+
+**Verification (T-30)**: `flutter analyze` clean (full project, 0 issues, 8.1 s); full `flutter test --timeout 60s` suite 1,803 tests passing in one run (1 min 23 s); 190 test files (32 dashboard); 31 new tests; dashboard folder 264 tests passing; colour-literal, bare-`pumpAndSettle` and Flutter-in-domain greps clean for the new code; no new package, INTERNET permission, route, debug print or skipped test.
