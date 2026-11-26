@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
-import '../widgets/placeholder_screen.dart';
+import '../../features/dashboard/presentation/stats_screen.dart';
 import '../../features/logs/presentation/log_screen.dart';
-import '../../features/recovery/presentation/widgets/pending_session_banner.dart';
 import '../../features/timer/presentation/today_screen.dart';
 import 'app_routes.dart';
 
@@ -47,11 +46,6 @@ final List<AppDestination> appDestinations = [
     iconOutlined: Symbols.bar_chart,
     iconFilled: Symbols.bar_chart_rounded,
     showsMiniTimerBar: true,
-    builder: (_) => const PlaceholderScreen(
-      title: 'Stats',
-      ownerTicket: 'T-28',
-      showSettingsAction: true,
-      header: PendingSessionBannerSlot(),
-    ),
+    builder: (_) => const StatsScreen(),
   ),
 ];

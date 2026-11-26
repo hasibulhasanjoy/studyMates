@@ -28,7 +28,8 @@ Future<String> defaultPlanId(AppDatabase db) async {
 }
 
 /// Records the launch/resume triggers without touching the database.
-final class _RecordingLaunchSequenceController extends LaunchSequenceController {
+final class _RecordingLaunchSequenceController
+    extends LaunchSequenceController {
   _RecordingLaunchSequenceController(this.triggers);
 
   final List<LaunchTrigger> triggers;
@@ -163,4 +164,37 @@ void main() {
       await db.close();
     },
   );
+
+  testWidgets('keeps the Stats selection when switching tabs and back', (
+    WidgetTester tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final clock = FakeClock(bootNowMs);
+
+    await pumpApp(tester, db, clock.call);
+
+    Finder navTab(String label) => find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text(label),
+    );
+
+    await tester.tap(navTab('Stats'));
+    await tester.pumpAndSettle();
+    expect(find.text('No sessions on this day'), findsOneWidget);
+
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    expect(find.text('No sessions this week'), findsOneWidget);
+
+    await tester.tap(navTab('Today'));
+    await tester.pumpAndSettle();
+    await tester.tap(navTab('Stats'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No sessions this week'), findsOneWidget);
+    expect(find.text('No sessions on this day'), findsNothing);
+
+    await unmountApp(tester);
+    await db.close();
+  });
 }

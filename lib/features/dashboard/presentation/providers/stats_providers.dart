@@ -6,38 +6,22 @@ import '../../../../core/domain/time/zone_rules.dart';
 import '../../../settings/presentation/settings_providers.dart';
 import '../../../timer/presentation/providers/today_providers.dart';
 import '../../data/drift_stats_repository.dart';
+import '../../domain/stats_breakdown.dart';
 import '../../domain/stats_calculator.dart';
+import '../../domain/stats_date_label.dart';
 import '../../domain/stats_range.dart';
+import '../../domain/stats_range_selection.dart';
 import '../../domain/stats_repository.dart';
 import '../../domain/stats_result.dart';
+import '../../domain/stats_summary.dart';
+import 'stats_selection_provider.dart';
 
-/// What the Stats screen is asking for: a range kind plus the selected study
-/// day (functional spec FR-DSH-1).
+/// T-27's family key for a Stats range request.
 ///
-/// Immutable with value equality so it can be a `family` key; an equal request
-/// reuses the same provider state.
-final class StatsRequest {
-  /// Creates a request.
-  const StatsRequest({required this.kind, required this.selectedDate});
-
-  /// Day, Week or Month.
-  final StatsRangeKind kind;
-
-  /// The day the user is looking at; for Week it is the last day.
-  final DateOnly selectedDate;
-
-  @override
-  bool operator ==(Object other) =>
-      other is StatsRequest &&
-      kind == other.kind &&
-      selectedDate == other.selectedDate;
-
-  @override
-  int get hashCode => Object.hash(kind, selectedDate);
-
-  @override
-  String toString() => 'StatsRequest(${kind.name}, $selectedDate)';
-}
+/// The canonical type is now [StatsSelection] (T-28), which adds range bounds
+/// and navigation; the typedef keeps the T-27 provider family and its tests
+/// unchanged.
+typedef StatsRequest = StatsSelection;
 
 /// Repository wiring for the dashboard numbers.
 final statsRepositoryProvider = Provider<StatsRepository>((ref) {
@@ -46,8 +30,8 @@ final statsRepositoryProvider = Provider<StatsRepository>((ref) {
 
 /// The resolved window for [request], recomputed when the day-start setting or
 /// the zone changes (functional spec FR-DSH-9/10).
-final statsWindowProvider =
-    Provider.autoDispose.family<StatsRangeWindow, StatsRequest>((ref, request) {
+final statsWindowProvider = Provider.autoDispose
+    .family<StatsRangeWindow, StatsRequest>((ref, request) {
       return StatsRangeResolver.resolve(
         kind: request.kind,
         selectedDate: request.selectedDate,
@@ -61,16 +45,23 @@ final statsWindowProvider =
 ///
 /// Re-emits after a session start/stop/edit/delete, a plan or subject rename,
 /// a day-start change or a zone change; the UI never needs a manual refresh.
-final statsResultProvider =
-    StreamProvider.autoDispose.family<StatsResult, StatsRequest>((
-      ref,
-      request,
-    ) {
-      final StatsRangeWindow window = ref.watch(statsWindowProvider(request));
-      final int dayStartMinutes = ref.watch(dayStartMinutesProvider);
-      final ZoneRules zone = ref.watch(zoneRulesProvider);
-      final StatsRepository repository = ref.watch(statsRepositoryProvider);
-      return repository.watchCompletedSessions(window).map(
+final statsResultProvider = StreamProvider.autoDispose
+    .family<StatsResult, StatsRequest>(
+      (ref, request) => _watchStats(ref, request),
+    );
+
+/// One reactive Stats stream for exactly [request]'s window.
+///
+/// Shared by the T-27 family and the T-28 screen provider so both use the same
+/// bounded query and calculator.
+Stream<StatsResult> _watchStats(Ref ref, StatsRequest request) {
+  final StatsRangeWindow window = ref.watch(statsWindowProvider(request));
+  final int dayStartMinutes = ref.watch(dayStartMinutesProvider);
+  final ZoneRules zone = ref.watch(zoneRulesProvider);
+  final StatsRepository repository = ref.watch(statsRepositoryProvider);
+  return repository
+      .watchCompletedSessions(window)
+      .map(
         (sessions) => StatsCalculator.calculate(
           window: window,
           sessions: sessions,
@@ -78,4 +69,83 @@ final statsResultProvider =
           zone: zone,
         ),
       );
-    });
+}
+
+/// The reactive Stats data for the visible selection.
+///
+/// This is a single provider rather than a family on the request so that a
+/// range change reloads the same element: Riverpod then keeps the previous
+/// [StatsResult] while the new window loads (A14). It always queries exactly
+/// the visible window through [statsWindowProvider] and never the whole table.
+final statsDataProvider = StreamProvider.autoDispose<StatsResult>((ref) {
+  final StatsSelection selection = ref.watch(effectiveStatsSelectionProvider);
+  return _watchStats(ref, selection);
+});
+
+/// Everything the Stats screen renders for one range: selection, label, arrow
+/// state, summary and the ranked breakdown.
+final class StatsViewModel {
+  /// Creates a view model.
+  const StatsViewModel({
+    required this.selection,
+    required this.label,
+    required this.canGoNext,
+    required this.summary,
+    required this.breakdown,
+    required this.isEmpty,
+    this.isRefreshing = false,
+  });
+
+  /// The range mode and selected date currently shown.
+  final StatsSelection selection;
+
+  /// The date label under the arrows (A15).
+  final String label;
+
+  /// False when the range already reaches today (A4).
+  final bool canGoNext;
+
+  /// Summary card data for the mode (A16).
+  final StatsSummary summary;
+
+  /// Ranked plan-then-subject rows (A8-A10).
+  final List<PlanBreakdown> breakdown;
+
+  /// True when the range holds no session at all (A13).
+  final bool isEmpty;
+
+  /// True while a new range loads over previously shown numbers (A14).
+  final bool isRefreshing;
+}
+
+/// Maps [statsDataProvider] into the screen view model.
+///
+/// While a range of the same mode reloads, the previous numbers stay visible
+/// with [StatsViewModel.isRefreshing] set, so the screen never flashes a
+/// spinner over data it already showed (A14). A mode switch shows loading
+/// because the previous result has the wrong shape for the new cards.
+final statsViewModelProvider = Provider.autoDispose<AsyncValue<StatsViewModel>>(
+  (ref) {
+    final StatsSelection selection = ref.watch(effectiveStatsSelectionProvider);
+    final DateOnly today = ref.watch(todayStudyDayProvider);
+    final AsyncValue<StatsResult> data = ref.watch(statsDataProvider);
+
+    return data.when(
+      skipLoadingOnReload: data.value?.window.kind == selection.kind,
+      data: (StatsResult result) => AsyncData<StatsViewModel>(
+        StatsViewModel(
+          selection: selection,
+          label: statsDateLabel(selection, today),
+          canGoNext: selection.canGoNext(today),
+          summary: StatsSummary.from(selection.kind, result),
+          breakdown: buildStatsBreakdown(result),
+          isEmpty: result.isEmpty,
+          isRefreshing: data.isLoading,
+        ),
+      ),
+      loading: () => const AsyncLoading<StatsViewModel>(),
+      error: (Object error, StackTrace stackTrace) =>
+          AsyncError<StatsViewModel>(error, stackTrace),
+    );
+  },
+);

@@ -51,7 +51,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 ## Phase 6: Dashboard
 
 - [x] T-27 StatsCalculator and range queries
-- [ ] T-28 Stats screen shell
+- [x] T-28 Stats screen shell
 - [ ] T-29 Week view chart
 - [ ] T-30 Month view heatmap
 - [ ] T-31 Day view and Day Detail
@@ -234,3 +234,17 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - Manual checks: none for T-27 (no UI). The Stats screen, charts, heatmap, Day Detail and arrows are T-28 onward.
 
 **Verification (T-27)**: `flutter analyze` clean (full project, 0 issues, 6.4 s); full `flutter test` suite 1,645 tests passing (1 min 22 s) with no timeouts or hangs; 166 test files total; 112 new tests; domain purity test passing; only `lib/core/theme/tokens.dart` contains `Color(0x...)`; no new `DateTime.now()` in feature code; `schemaVersion` remains 1; no new package, INTERNET permission, route, debug print or skipped test; no emulator, device or integration test on a device was run.
+
+### T-28 notes (Stats screen shell)
+
+- Files: `lib/features/dashboard/domain/stats_range_selection.dart` (`StatsSelection`, `withMode`, `shifted`, `canGoNext`, `clampedTo`), `stats_date_label.dart`, `stats_summary.dart` (sealed `DaySummary`/`WeekSummary`/`MonthSummary`), `stats_breakdown.dart` (ordered plan/subject rows, largest-remainder percentages); `presentation/providers/stats_selection_provider.dart` (`todayStudyDayProvider`, `statsSelectionProvider`, `effectiveStatsSelectionProvider`); `presentation/stats_screen.dart` and widgets `stats_mode_selector.dart`, `stats_range_navigator.dart`, `stats_summary_cards.dart`, `stats_breakdown_list.dart`, `stats_empty_state.dart`, `stats_day_view.dart`, `stats_week_view.dart`, `stats_month_view.dart`. Changed `stats_providers.dart` (view model), `core/theme/tokens.dart` (Stats tokens), `core/router/app_destinations.dart` (real screen) and `test/app_test.dart` (tab-state check); replaced the Stats placeholder test with a destination test.
+- A1-A7: a cold start shows Day = today; the selected date is kept when switching Day/Week/Month; previous is unlimited and next is disabled once the range reaches today; Week is the 7 study days ending on the selection; Month is the calendar month containing it; date shifts use calendar arithmetic only. The selection is intentionally not persisted.
+- The pending banner, selector, arrows and a 2 px reload bar are a fixed header; only the summary/breakdown area scrolls. The controls stay usable while data loads or fails, and the empty state is not nested inside another scrollable.
+- `statsDataProvider` is one reactive stream. Same-kind range changes keep the previous numbers and show the 2 px bar; a Day/Week/Month switch shows the centred spinner because the summary's shape changes. Errors show `Couldn't load your stats.` with **Try again**, which invalidates the stream.
+- Breakdown shows each plan's time and whole-percent bar (percentage of the range total); tapping a plan expands its subjects (percentage of that plan's total) with **No subject** last. Percentages use largest-remainder rounding and always sum to 100.
+- Empty copy is mode-specific: `No sessions on this day`, `No sessions this week`, `No sessions this month`, body `Sessions you finish will show up here.`, action **Add session** pushes `/session/new`.
+- Reserved hooks only: `// T-29: the week bar chart goes in this slot.`, `// T-30: the month heatmap goes in this slot.`, `// T-31: the Day session list/timeline goes in this slot.` Each is a `SizedBox.shrink()`; no chart package, heatmap, session list, Day Detail, filters or Library totals were implemented.
+- No schema, package, route, INTERNET permission or analytics change. No hard-coded colours/sizes/fonts; the only colour conversion is `Color(row.colorValue)` from stored ARGB. Domain additions are Flutter-free.
+- Manual device checks were not run (no emulator/device was used). The emulator checklist covers Day/Week/Month values, arrow/today clamping, tab-state retention, pending banner, empty and error states, text scale, dark theme, and reactivity after start/stop/edit/delete.
+
+**Verification (T-28)**: `flutter analyze` clean (full project, 0 issues); full `flutter test --timeout 30s` suite 1,746 tests passing in one run (1 min 21 s); 181 test files; 103 new tests plus 2 replaced placeholder tests (net +101); domain-purity and hard-coded-value greps clean for the new dashboard code; no new package, INTERNET permission, route, debug print or skipped test; no emulator, device or device integration test was run.

@@ -1,0 +1,345 @@
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'dart:async';
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:studymates/core/db/app_database.dart';
+import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/features/dashboard/domain/stats_range.dart';
+import 'package:studymates/features/dashboard/domain/stats_repository.dart';
+import 'package:studymates/features/dashboard/domain/stats_session.dart';
+import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
+import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/stats_empty_state.dart';
+import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
+import 'package:studymates/features/settings/presentation/settings_providers.dart';
+import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../../../helpers/fake_clock.dart';
+import '../../../support/session_seed.dart';
+import '../../../support/tz_zone_rules.dart';
+
+int at(int month, int day, int hour, int minute) =>
+    DateTime.utc(2026, month, day, hour, minute).millisecondsSinceEpoch;
+
+/// Fails every Stats query with [error].
+final class _FailingStatsRepository implements StatsRepository {
+  _FailingStatsRepository(this.error);
+
+  final Object error;
+
+  @override
+  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+    return Stream<List<StatsSession>>.error(error);
+  }
+}
+
+/// Never emits, so the screen stays in its first-load state.
+final class _SilentStatsRepository implements StatsRepository {
+  final StreamController<List<StatsSession>> _controller =
+      StreamController<List<StatsSession>>();
+
+  @override
+  Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+    return _controller.stream;
+  }
+
+  Future<void> dispose() => _controller.close();
+}
+
+IconButton navButton(WidgetTester tester, String tooltip) {
+  return tester.widget<IconButton>(
+    find.ancestor(
+      of: find.byTooltip(tooltip),
+      matching: find.byType(IconButton),
+    ),
+  );
+}
+
+Future<void> unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(milliseconds: 1));
+  await tester.pump(const Duration(milliseconds: 1));
+}
+
+void main() {
+  late ZoneRules utc;
+
+  setUpAll(() {
+    tzdata.initializeTimeZones();
+    utc = TzZoneRules(tz.UTC);
+  });
+
+  Future<AppDatabase> pumpStats(
+    WidgetTester tester, {
+    required List<String> visited,
+    StatsRepository? repository,
+    PendingSessionInfo? pending,
+  }) async {
+    final AppDatabase db = AppDatabase(NativeDatabase.memory());
+    await db.select(db.plans).get(); // opens and seeds the default plan
+
+    await seedPlan(db, id: 'plan-a', name: 'Plan Alpha');
+    await seedSubject(db, id: 'subject-math', planId: 'plan-a', name: 'Math');
+    await seedPlan(db, id: 'plan-b', name: 'Plan Beta', color: 0xFFF2705E);
+    await seedSubject(
+      db,
+      id: 'subject-english',
+      planId: 'plan-b',
+      name: 'English',
+    );
+
+    // Today (Thu 12 Nov): 09:00-10:30, Math.
+    await seedSession(
+      db,
+      id: 'today',
+      planId: 'plan-a',
+      subjectId: 'subject-math',
+      startedAt: at(11, 12, 9, 0),
+      endedAt: at(11, 12, 10, 30),
+      segments: <(int, int?)>[(at(11, 12, 9, 0), at(11, 12, 10, 30))],
+    );
+    // This week (Tue 10 Nov): 08:00-09:00, English.
+    await seedSession(
+      db,
+      id: 'week',
+      planId: 'plan-b',
+      subjectId: 'subject-english',
+      startedAt: at(11, 10, 8, 0),
+      endedAt: at(11, 10, 9, 0),
+      segments: <(int, int?)>[(at(11, 10, 8, 0), at(11, 10, 9, 0))],
+    );
+    // Earlier this month (Mon 2 Nov): 07:00-08:00, no subject.
+    await seedSession(
+      db,
+      id: 'month',
+      planId: 'plan-a',
+      startedAt: at(11, 2, 7, 0),
+      endedAt: at(11, 2, 8, 0),
+      segments: <(int, int?)>[(at(11, 2, 7, 0), at(11, 2, 8, 0))],
+    );
+
+    final FakeClock clock = FakeClock(at(11, 12, 12, 0));
+    final GoRouter router = GoRouter(
+      initialLocation: AppRoutes.stats,
+      routes: <RouteBase>[
+        GoRoute(
+          path: AppRoutes.stats,
+          builder: (BuildContext context, GoRouterState state) =>
+              const StatsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.sessionNew,
+          builder: (BuildContext context, GoRouterState state) {
+            visited.add(AppRoutes.sessionNew);
+            return Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => context.pop(true),
+                  child: const Text('manual add'),
+                ),
+              ),
+            );
+          },
+        ),
+        GoRoute(
+          path: '${AppRoutes.setEndTime}/:sessionId',
+          builder: (BuildContext context, GoRouterState state) {
+            visited.add(
+              AppRoutes.setEndTimePath(state.pathParameters['sessionId']!),
+            );
+            return const Scaffold(body: Text('recovery'));
+          },
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          clockProvider.overrideWithValue(clock.call),
+          zoneRulesProvider.overrideWithValue(utc),
+          dayStartMinutesProvider.overrideWithValue(0),
+          if (repository != null)
+            statsRepositoryProvider.overrideWithValue(repository),
+          if (pending != null)
+            pendingSessionProvider.overrideWithValue(pending),
+        ],
+        child: MaterialApp.router(theme: lightTheme, routerConfig: router),
+      ),
+    );
+
+    await tester.pump();
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+
+    addTearDown(() async {
+      router.dispose();
+      await db.close();
+    });
+    return db;
+  }
+
+  testWidgets('shows Day for today with summary and breakdown', (
+    WidgetTester tester,
+  ) async {
+    await pumpStats(tester, visited: <String>[]);
+
+    expect(find.text(kStatsTitle), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
+    expect(find.text('Week'), findsOneWidget);
+    expect(find.text('Month'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('1h 30m'), findsNWidgets(2));
+    expect(find.text('1 session'), findsOneWidget);
+    expect(find.text('Plan Alpha'), findsOneWidget);
+    expect(find.text('Math'), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('switching Week and Month reloads the matching range', (
+    WidgetTester tester,
+  ) async {
+    await pumpStats(tester, visited: <String>[]);
+
+    await tester.tap(find.text('Week'));
+    await tester.pump();
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+
+    expect(find.text('6 Nov – 12 Nov'), findsOneWidget);
+    expect(find.text('Daily average'), findsOneWidget);
+    expect(find.text('1h 15m'), findsOneWidget);
+    expect(find.text('Thu 12 Nov'), findsOneWidget);
+    expect(find.text('Plan Beta'), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
+
+    await tester.tap(find.text('Month'));
+    await tester.pump();
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+
+    expect(find.text('November 2026'), findsOneWidget);
+    expect(find.text('3h 30m'), findsOneWidget);
+    expect(find.text('Plan Alpha'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('next is disabled at today and enabled after going back', (
+    WidgetTester tester,
+  ) async {
+    await pumpStats(tester, visited: <String>[]);
+
+    expect(navButton(tester, 'Next').onPressed, isNull);
+    await tester.tap(find.byTooltip('Previous'));
+    await tester.pump();
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(navButton(tester, 'Next').onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('Next'));
+    await tester.pump();
+    expect(find.text('Today'), findsOneWidget);
+    expect(navButton(tester, 'Next').onPressed, isNull);
+
+    await unmount(tester);
+  });
+
+  testWidgets('empty range shows its copy and Add session opens the form', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited);
+
+    await tester.tap(find.byTooltip('Previous'));
+    await tester.pump();
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+
+    expect(find.byType(StatsEmptyState), findsOneWidget);
+    expect(find.text('No sessions on this day'), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
+
+    await tester.tap(find.text('Add session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(visited, contains(AppRoutes.sessionNew));
+
+    await unmount(tester);
+  });
+
+  testWidgets('shows progress while the first range loads', (
+    WidgetTester tester,
+  ) async {
+    final _SilentStatsRepository silent = _SilentStatsRepository();
+    addTearDown(silent.dispose);
+    await pumpStats(tester, visited: <String>[], repository: silent);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('error state offers Retry', (WidgetTester tester) async {
+    await pumpStats(
+      tester,
+      visited: <String>[],
+      repository: _FailingStatsRepository(StateError('stats unavailable')),
+    );
+
+    expect(find.text(kStatsErrorText), findsOneWidget);
+    expect(find.text(kStatsRetryLabel), findsOneWidget);
+    expect(find.text('Day'), findsOneWidget);
+
+    await tester.tap(find.text(kStatsRetryLabel));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(kStatsErrorText), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('pending session banner stays above the selector', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(
+      tester,
+      visited: visited,
+      pending: PendingSessionInfo(
+        sessionId: 'pending-1',
+        startedAtMs: at(11, 12, 7, 0),
+      ),
+    );
+
+    expect(find.textContaining('Unfinished session'), findsOneWidget);
+    await tester.tap(find.textContaining('Unfinished session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(visited, contains(AppRoutes.setEndTimePath('pending-1')));
+
+    await unmount(tester);
+  });
+}

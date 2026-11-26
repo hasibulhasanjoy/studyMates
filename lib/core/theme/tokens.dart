@@ -221,3 +221,40 @@ const String kFontNotoSansBengali = 'NotoSansBengali';
 
 /// Every text style includes this as its fontFamilyFallback so Bangla text renders.
 const List<String> kFontFallback = [kFontNotoSansBengali];
+// ---------------------------------------------------------------------------
+// Stats (T-28)
+// ---------------------------------------------------------------------------
+
+/// Height of one segment in the Day/Week/Month selector; matches the minimum
+/// touch target.
+const double kStatsSegmentHeight = kMinTouchTarget;
+
+/// Inner padding of the segmented control's track.
+const double kStatsSegmentPadding = kSpace4;
+
+/// Size of the previous/next arrows beside the Stats date label.
+const double kStatsArrowIconSize = 24;
+
+/// Height of a percentage bar in the Stats breakdown.
+const double kStatsPercentBarHeight = 6;
+
+/// Width reserved for a right-aligned whole-number percentage.
+const double kStatsPercentLabelWidth = 44;
+
+/// Diameter of the plan/subject colour dot in the breakdown.
+const double kStatsBreakdownDotSize = 12;
+
+/// Extra left inset of a subject row under its plan row.
+const double kStatsSubjectIndent = kSpace24;
+
+/// Vertical padding inside one breakdown row.
+const double kStatsBreakdownRowPaddingV = kSpace12;
+
+/// Icon size of the Stats empty state.
+const double kStatsEmptyIconSize = 48;
+
+/// Height of the thin reload bar under the Stats range navigator.
+const double kStatsRefreshBarHeight = 2;
+
+/// Bottom padding so the last Stats row clears the shell and mini timer bar.
+const double kStatsListBottomPadding = kSpace32;
