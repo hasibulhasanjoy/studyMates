@@ -12,6 +12,7 @@ import '../domain/stats_date_label.dart';
 import '../domain/stats_range.dart';
 import '../domain/stats_range_selection.dart';
 import '../domain/stats_summary.dart';
+import '../domain/week_chart_data.dart';
 import 'providers/stats_providers.dart';
 import 'providers/stats_selection_provider.dart';
 import 'widgets/stats_day_view.dart';
@@ -30,6 +31,10 @@ const String kStatsErrorText = 'Couldn\'t load your stats.';
 /// Retry button label of the Stats error state.
 const String kStatsRetryLabel = 'Try again';
 
+String _dayDetailPath(DateTime date) => AppRoutes.dayDetailPath(
+  DateOnly(date.year, date.month, date.day).toString(),
+);
+
 /// The Stats tab (ticket T-28).
 ///
 /// Owns only composition and navigation: the range selection lives in
@@ -47,6 +52,7 @@ class StatsScreen extends ConsumerWidget {
     final AsyncValue<StatsViewModel> async = ref.watch(statsViewModelProvider);
     final StatsSelection selection = ref.watch(effectiveStatsSelectionProvider);
     final DateOnly today = ref.watch(todayStudyDayProvider);
+    final WeekChartData? weekChart = ref.watch(weekChartDataProvider);
     final StatsViewModel? viewModel = async.value;
 
     final String label = viewModel?.label ?? statsDateLabel(selection, today);
@@ -96,7 +102,7 @@ class StatsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          Expanded(child: _content(context, ref, async)),
+          Expanded(child: _content(context, ref, async, weekChart)),
         ],
       ),
     );
@@ -106,6 +112,7 @@ class StatsScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     AsyncValue<StatsViewModel> async,
+    WeekChartData? weekChart,
   ) {
     final StatsViewModel? viewModel = async.value;
     if (viewModel == null) {
@@ -130,6 +137,9 @@ class StatsScreen extends ConsumerWidget {
       final WeekSummary summary => StatsWeekView(
         summary: summary,
         plans: viewModel.breakdown,
+        chartData: weekChart,
+        onDayTap: (DateTime date) =>
+            context.push(_dayDetailPath(date)),
       ),
       final MonthSummary summary => StatsMonthView(
         summary: summary,

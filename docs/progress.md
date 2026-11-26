@@ -52,7 +52,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 
 - [x] T-27 StatsCalculator and range queries
 - [x] T-28 Stats screen shell
-- [ ] T-29 Week view chart
+- [x] T-29 Week view chart
 - [ ] T-30 Month view heatmap
 - [ ] T-31 Day view and Day Detail
 - [ ] T-32 Wire totals into Library, details and pickers
@@ -248,3 +248,16 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - Manual device checks were not run (no emulator/device was used). The emulator checklist covers Day/Week/Month values, arrow/today clamping, tab-state retention, pending banner, empty and error states, text scale, dark theme, and reactivity after start/stop/edit/delete.
 
 **Verification (T-28)**: `flutter analyze` clean (full project, 0 issues); full `flutter test --timeout 30s` suite 1,746 tests passing in one run (1 min 21 s); 181 test files; 103 new tests plus 2 replaced placeholder tests (net +101); domain-purity and hard-coded-value greps clean for the new dashboard code; no new package, INTERNET permission, route, debug print or skipped test; no emulator, device or device integration test was run.
+
+### T-29 notes (Week view chart)
+
+- Files: `lib/features/dashboard/domain/chart_axis_scale.dart` (nice minute-axis max/interval), `week_chart_data.dart` (seven `WeekChartDay`s with week-wide plan stacks and `WeekChartPlan` totals); `presentation/widgets/week_bar_chart.dart`, `week_chart_formatters.dart`, `week_chart_legend.dart`; changed `providers/stats_providers.dart` (`weekChartDataProvider`), `stats_screen.dart`, `widgets/stats_week_view.dart`, `core/theme/tokens.dart` (T-29 tokens) and `test/features/dashboard/presentation/stats_screen_test.dart`.
+- The chart is exactly seven calendar days ending on the selected Week date, oldest first. Each bar is that day's total from `StatsResult.days`; the stack uses the same week-wide plan order as the breakdown and only plan slices with time. Zero days are present as empty tracks, so a partial week still has seven columns.
+- Done-when is asserted in tests: the sum of every rod `toY` equals the Week Total card (150 minutes in the fixture) and each rod equals its day total (Tue 60, Thu 90). `WeekChartData.totalMs` is derived from the day totals, so the chart cannot drift from its bars; the provider projects the result's own window, which keeps a same-mode refresh consistent with the cards already on screen (A14).
+- Visuals: rounded bar tops, 28/255 outline grid, 13sp secondary axis labels, selected end day in primary semibold, a plan-colour legend under the plot and a card title **Study time per day**. Axis maxima are chosen from `ChartAxisScale` (at most five intervals; 90 min becomes 0/30/60/90/120), with the Y-axis width scaled by text scale.
+- Interaction: the built-in press tooltip lists the day title, total and per-plan durations; `FlTapUpEvent` opens `AppRoutes.dayDetailPath(date)` (the existing T-31 placeholder screen) for the tapped bar. Empty days are tappable through `allowTouchBarBackDraw`; drags/long-presses do not navigate. The chart is omitted when the Week result has no sessions, and the whole-range empty state is unchanged.
+- Assumptions beyond the ticket: the chart card title and the plan legend are presentational additions (the legend is needed to key plan colours); the T-29 chart uses the existing Day Detail route rather than adding one; the Y-axis deliberately rounds up to a short tick count instead of using exact day maxima.
+- Accessibility: the chart exposes one summary semantics label (`Study time per day. Mon 1h 30m, Tue no study, ...`) and excludes the painted axis labels from that node; the breakdown below remains separately readable. A 320 px / 1.3 text-scale widget test has no overflow; dark theme is token-driven but was not separately rendered in a device-like check.
+- No schema, package, route, INTERNET permission or analytics change. Domain additions are Flutter-free; new colours are only `Color(planColorArgb)` data colours. No emulator/device or device integration test was run, so real-device touch behaviour, tooltip placement and dark-theme appearance remain unverified.
+
+**Verification (T-29)**: `flutter analyze` clean (full project, 0 issues, 6.6 s); full `flutter test --timeout 60s` suite 1,772 tests passing in one run (1 min 19 s); 186 test files (28 dashboard); 26 new tests; dashboard folder 233 tests passing; domain-purity, colour-literal and bare-`pumpAndSettle` greps clean; no new package, INTERNET permission, route, debug print or skipped test.

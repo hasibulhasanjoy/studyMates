@@ -14,6 +14,7 @@ import '../../domain/stats_range_selection.dart';
 import '../../domain/stats_repository.dart';
 import '../../domain/stats_result.dart';
 import '../../domain/stats_summary.dart';
+import '../../domain/week_chart_data.dart';
 import 'stats_selection_provider.dart';
 
 /// T-27's family key for a Stats range request.
@@ -80,6 +81,25 @@ Stream<StatsResult> _watchStats(Ref ref, StatsRequest request) {
 final statsDataProvider = StreamProvider.autoDispose<StatsResult>((ref) {
   final StatsSelection selection = ref.watch(effectiveStatsSelectionProvider);
   return _watchStats(ref, selection);
+});
+
+/// The T-29 week chart projection for the currently loaded Week result.
+///
+/// Null while no Week result exists (first load, error, or another mode). The
+/// chart is derived from the result's own window, so during a range reload it
+/// stays consistent with the summary cards that are still on screen (A14).
+final weekChartDataProvider = Provider.autoDispose<WeekChartData?>((ref) {
+  final AsyncValue<StatsResult> async = ref.watch(statsDataProvider);
+  final StatsResult? result = async.value;
+  if (result == null || result.window.kind != StatsRangeKind.week) {
+    return null;
+  }
+
+  final DateOnly selected = result.window.selectedDate;
+  return WeekChartData.fromStats(
+    selectedDate: DateTime(selected.year, selected.month, selected.day),
+    result: result,
+  );
 });
 
 /// Everything the Stats screen renders for one range: selection, label, arrow

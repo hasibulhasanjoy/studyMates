@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,12 +13,14 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/theme/tokens.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
 import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
 import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_empty_state.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/week_bar_chart.dart';
 import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
@@ -161,6 +164,14 @@ void main() {
             return const Scaffold(body: Text('recovery'));
           },
         ),
+        GoRoute(
+          path: '${AppRoutes.dayDetail}/:date',
+          builder: (BuildContext context, GoRouterState state) {
+            final String date = state.pathParameters['date']!;
+            visited.add(AppRoutes.dayDetailPath(date));
+            return Scaffold(body: Text('day $date'));
+          },
+        ),
       ],
     );
 
@@ -244,6 +255,61 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('Week chart totals match the cards and a bar opens Day Detail', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited);
+
+    expect(find.byType(WeekBarChart), findsNothing);
+
+    await tester.tap(find.text('Week'));
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(WeekBarChart), findsOneWidget);
+    expect(find.text(kWeekChartTitle), findsOneWidget);
+    final BarChartData chart = tester
+        .widget<BarChart>(find.byType(BarChart))
+        .data;
+    expect(chart.barGroups, hasLength(7));
+    final double totalMinutes = chart.barGroups.fold(
+      0,
+      (double sum, BarChartGroupData group) =>
+          sum + group.barRods.single.toY,
+    );
+    expect(totalMinutes, 150);
+    expect(chart.barGroups[4].barRods.single.toY, 60);
+    expect(chart.barGroups[6].barRods.single.toY, 90);
+    expect(chart.barGroups[3].barRods.single.toY, 0);
+
+    await tester.ensureVisible(find.byKey(const Key('weekBarChart')));
+    await tester.pump();
+    final Rect chartRect = tester.getRect(
+      find.byKey(const Key('weekBarChart')),
+    );
+    final double rodWidth = chart.barGroups.first.barRods.single.width;
+    final double plotWidth = chartRect.width - kStatsChartYAxisWidth;
+    final double gap = (plotWidth - (7 * rodWidth)) / 8;
+    final double x =
+        chartRect.left +
+        kStatsChartYAxisWidth +
+        gap +
+        (rodWidth / 2) +
+        (6 * (rodWidth + gap));
+
+    await tester.tapAt(Offset(x, chartRect.center.dy));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(visited, contains('/day/2026-11-12'));
+    expect(find.text('day 2026-11-12'), findsOneWidget);
+
+    await unmount(tester);
+  });
   testWidgets('next is disabled at today and enabled after going back', (
     WidgetTester tester,
   ) async {

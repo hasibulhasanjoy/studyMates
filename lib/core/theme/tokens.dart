@@ -258,3 +258,41 @@ const double kStatsRefreshBarHeight = 2;
 
 /// Bottom padding so the last Stats row clears the shell and mini timer bar.
 const double kStatsListBottomPadding = kSpace32;
+
+// ---------------------------------------------------------------------------
+// Week chart (T-29)
+// ---------------------------------------------------------------------------
+
+/// Height of the Week chart plot (axes included).
+const double kStatsChartHeight = 220;
+
+/// Width reserved for the Y-axis labels at 1.0 text scale.
+const double kStatsChartYAxisWidth = 52;
+
+/// Height reserved for the weekday labels under the plot.
+const double kStatsChartXAxisHeight = 28;
+
+/// Corner radius of the rounded top of each stacked bar.
+const double kStatsChartBarRadius = 6;
+
+/// Bar width as a fraction of one day's slot.
+const double kStatsChartBarWidthFactor = 0.5;
+
+/// Lower clamp for a bar width on very narrow screens.
+const double kStatsChartBarMinWidth = 20;
+
+/// Upper clamp so a bar never looks like a block on wide screens.
+const double kStatsChartBarMaxWidth = 36;
+
+/// Extra vertical touch slop around a bar (the horizontal slop fills the
+/// whole day slot).
+const double kStatsChartTouchExtra = 4;
+
+/// Maximum tooltip line width before wrapping a long plan name.
+const double kStatsChartTooltipMaxWidth = 200;
+
+/// Opacity (0-255) of the soft horizontal grid lines.
+const int kStatsChartGridAlpha = 28;
+
+/// Stroke width of the soft horizontal grid lines.
+const double kStatsChartGridStrokeWidth = 1;
