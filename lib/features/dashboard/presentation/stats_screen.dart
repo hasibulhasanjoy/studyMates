@@ -3,17 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/domain/time/date_only.dart';
+import '../../../core/domain/time/zone_rules.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/settings_action.dart';
 import '../../recovery/presentation/widgets/pending_session_banner.dart';
+import '../../timer/presentation/providers/today_providers.dart';
+import '../domain/day_detail.dart';
 import '../domain/month_heatmap_data.dart';
 import '../domain/stats_date_label.dart';
 import '../domain/stats_range.dart';
 import '../domain/stats_range_selection.dart';
+import '../domain/stats_result.dart';
 import '../domain/stats_summary.dart';
 import '../domain/week_chart_data.dart';
+import 'providers/day_detail_providers.dart';
 import 'providers/month_heatmap_provider.dart';
 import 'providers/stats_providers.dart';
 import 'providers/stats_selection_provider.dart';
@@ -33,9 +38,8 @@ const String kStatsErrorText = 'Couldn\'t load your stats.';
 /// Retry button label of the Stats error state.
 const String kStatsRetryLabel = 'Try again';
 
-String _dayDetailPath(DateTime date) => AppRoutes.dayDetailPath(
-  DateOnly(date.year, date.month, date.day).toString(),
-);
+String _dayDetailPath(DateTime date) =>
+    AppRoutes.dayDetailPath(dayDetailDateKey(date));
 
 /// The Stats tab (ticket T-28).
 ///
@@ -58,6 +62,14 @@ class StatsScreen extends ConsumerWidget {
     final MonthHeatmapData? monthHeatmap = ref
         .watch(monthHeatmapProvider)
         .value;
+    final ZoneRules zone = ref.watch(zoneRulesProvider);
+    final DayDetail? dayDetail = selection.kind == StatsRangeKind.day
+        ? ref
+              .watch(
+                dayDetailProvider(selection.selectedDate.toString()),
+              )
+              .value
+        : null;
     final StatsViewModel? viewModel = async.value;
 
     final String label = viewModel?.label ?? statsDateLabel(selection, today);
@@ -108,7 +120,15 @@ class StatsScreen extends ConsumerWidget {
             ),
           ),
           Expanded(
-            child: _content(context, ref, async, weekChart, monthHeatmap),
+            child: _content(
+              context,
+              ref,
+              async,
+              weekChart,
+              monthHeatmap,
+              dayDetail,
+              zone,
+            ),
           ),
         ],
       ),
@@ -121,6 +141,8 @@ class StatsScreen extends ConsumerWidget {
     AsyncValue<StatsViewModel> async,
     WeekChartData? weekChart,
     MonthHeatmapData? monthHeatmap,
+    DayDetail? dayDetail,
+    ZoneRules zone,
   ) {
     final StatsViewModel? viewModel = async.value;
     if (viewModel == null) {
@@ -144,6 +166,10 @@ class StatsScreen extends ConsumerWidget {
       final DaySummary summary => StatsDayView(
         summary: summary,
         plans: viewModel.breakdown,
+        sessions: dayDetail?.sessions ?? const <DaySessionEntry>[],
+        zone: zone,
+        onSessionTap: (DaySessionEntry item) =>
+            context.push(AppRoutes.sessionDetailPath(item.id)),
       ),
       final WeekSummary summary => StatsWeekView(
         summary: summary,

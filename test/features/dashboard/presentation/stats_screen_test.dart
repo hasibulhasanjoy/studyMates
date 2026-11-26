@@ -173,6 +173,14 @@ void main() {
             return Scaffold(body: Text('day $date'));
           },
         ),
+        GoRoute(
+          path: '${AppRoutes.sessionDetail}/:sessionId',
+          builder: (BuildContext context, GoRouterState state) {
+            final String id = state.pathParameters['sessionId']!;
+            visited.add(AppRoutes.sessionDetailPath(id));
+            return Scaffold(body: Text('session $id'));
+          },
+        ),
       ],
     );
 
@@ -208,7 +216,8 @@ void main() {
   testWidgets('shows Day for today with summary and breakdown', (
     WidgetTester tester,
   ) async {
-    await pumpStats(tester, visited: <String>[]);
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited);
 
     expect(find.text(kStatsTitle), findsOneWidget);
     expect(find.text('Day'), findsOneWidget);
@@ -220,6 +229,27 @@ void main() {
     expect(find.text('Plan Alpha'), findsOneWidget);
     expect(find.text('Math'), findsNothing);
     expect(find.byType(MonthHeatmap), findsNothing);
+
+    final Finder session = find.byKey(
+      const ValueKey<String>('day-session-today'),
+    );
+    for (int i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (session.evaluate().isNotEmpty) break;
+    }
+    expect(find.text('Sessions'), findsOneWidget);
+    expect(find.text('Plan Alpha \u203A Math'), findsOneWidget);
+    expect(
+      find.text('9:00 AM \u2013 10:30 AM \u00B7 1h 30m'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(session);
+    await tester.pump();
+    await tester.tap(session);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(visited, contains('/session/today'));
 
     await unmount(tester);
   });

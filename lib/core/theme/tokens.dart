@@ -331,3 +331,32 @@ const double kHeatmapLegendTopGap = kSpace16;
 
 /// Top gap of the empty-month message under the legend.
 const double kHeatmapEmptyTextTopGap = kSpace12;
+
+// ---------------------------------------------------------------------------
+// Day view and Day Detail (T-31)
+// ---------------------------------------------------------------------------
+
+/// Height of the stacked subject bar on Day Detail.
+const double kDayBarHeight = 12;
+
+/// Corner radius of the stacked subject bar.
+const double kDayBarRadius = 6;
+
+/// Smallest flex a non-empty subject segment may get, so a tiny segment stays
+/// visible on a narrow screen.
+const int kDayBarMinFlex = 1;
+
+/// Diameter of a legend colour dot under the stacked bar.
+const double kDayLegendDotSize = 8;
+
+/// Horizontal gap between legend items.
+const double kDayLegendGap = kSpace12;
+
+/// Vertical gap between legend rows when the legend wraps.
+const double kDayLegendRunGap = kSpace8;
+
+/// Gap between the stacked bar and its legend.
+const double kDayBarToLegendGap = kSpace12;
+
+/// Icon size of the Day Detail empty state.
+const double kDayEmptyIconSize = 48;
