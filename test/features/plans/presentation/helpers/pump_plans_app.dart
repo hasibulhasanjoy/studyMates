@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/router/app_router.dart';
@@ -74,6 +75,7 @@ class PlansAppHarness {
 Future<PlansAppHarness> pumpPlansApp(
   WidgetTester tester, {
   String? route,
+  List<Override> overrides = const <Override>[],
 }) async {
   final db = openMemoryDb();
   // Force the lazy open so the seed migration creates the default plan.
@@ -82,7 +84,7 @@ Future<PlansAppHarness> pumpPlansApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appDatabaseProvider.overrideWithValue(db)],
+      overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
       child: const StudyMatesApp(),
     ),
   );

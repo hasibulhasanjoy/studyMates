@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../dashboard/presentation/entity_total_display.dart';
+import '../../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../../domain/subject.dart';
 import '../../domain/subject_color.dart';
 
 /// One subject row in Plan Detail (UI spec §5.10).
 ///
 /// Shows the display color dot (inherited from the plan unless the subject
-/// overrides it), the name, the archived label when archived, and a
-/// placeholder time. The placeholder total is `0m` until T-32 wires real
-/// totals.
-class SubjectListTile extends StatelessWidget {
+/// overrides it), the name, the archived label when archived, and the
+/// subject's lifetime total from the StatsCalculator-backed providers.
+class SubjectListTile extends ConsumerWidget {
   const SubjectListTile({
     super.key,
     required this.subject,
@@ -29,9 +30,12 @@ class SubjectListTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final displayColor = subjectDisplayColor(planColor, subject.color);
+    final AsyncValue<int> total = ref.watch(
+      subjectTotalMsProvider(subject.id),
+    );
 
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: kMinTouchTarget),
@@ -61,7 +65,7 @@ class SubjectListTile extends StatelessWidget {
               )
             : null,
         trailing: Text(
-          formatDurationShort(Duration.zero),
+          formatTotalMs(total),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

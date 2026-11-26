@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
 import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/plans/domain/subject_color.dart';
 import 'package:studymates/features/plans/presentation/widgets/subject_list_tile.dart';
@@ -20,7 +22,7 @@ void main() {
       updatedAt: 0,
     );
 
-    testWidgets('shows the subject name and the placeholder 0m time', (
+    testWidgets('shows the subject name and its total from the provider', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -29,6 +31,34 @@ void main() {
 
       expect(find.text('English'), findsOneWidget);
       expect(find.text('0m'), findsOneWidget);
+    });
+
+    testWidgets('a non-zero total renders through the shared formatter', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          SubjectListTile(subject: subject, planColor: planColor),
+          total: const AsyncData<int>(5400000),
+        ),
+      );
+
+      expect(find.text('1h 30m'), findsOneWidget);
+      expect(find.text('0m'), findsNothing);
+    });
+
+    testWidgets('a loading total shows a dash, never a fake zero', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          SubjectListTile(subject: subject, planColor: planColor),
+          total: const AsyncLoading<int>(),
+        ),
+      );
+
+      expect(find.text('0m'), findsNothing);
+      expect(find.text('–'), findsOneWidget);
     });
 
     testWidgets('the dot uses the inherited plan color and an explicit '
@@ -138,18 +168,25 @@ Color _dotColor(WidgetTester tester) {
 }
 
 /// Wraps a widget in the app theme with realistic width constraints.
-Widget _wrap(Widget child, {double textScale = 1}) => MaterialApp(
+Widget _wrap(
+  Widget child, {
+  double textScale = 1,
+  AsyncValue<int> total = const AsyncData<int>(0),
+}) => ProviderScope(
+  overrides: [subjectTotalMsProvider.overrideWith((ref, id) => total)],
+  child: MaterialApp(
   theme: lightTheme,
   builder: (context, appChild) => MediaQuery(
     data: MediaQuery.of(context)
         .copyWith(textScaler: TextScaler.linear(textScale)),
     child: appChild!,
   ),
-  home: Scaffold(
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: child,
+    home: Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: child,
+        ),
       ),
     ),
   ),

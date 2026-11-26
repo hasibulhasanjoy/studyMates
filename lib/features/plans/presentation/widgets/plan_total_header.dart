@@ -1,24 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../dashboard/domain/plan_sparkline.dart';
+import '../../../dashboard/presentation/entity_total_display.dart';
+import '../../../dashboard/presentation/providers/entity_totals_providers.dart';
+import '../../../dashboard/presentation/widgets/study_sparkline.dart';
 import '../../domain/plan.dart';
 
-/// The Plan Detail header (UI spec §5.10): plan color, name and total time,
-/// with an empty area reserved for the 7-day sparkline.
+/// The Plan Detail header (UI spec §5.10): plan color, name, lifetime total
+/// and the seven-day sparkline.
 ///
-/// The total is the placeholder `0m` and the sparkline area is empty until
-/// T-32 replaces them. The sparkline lives in [_SparklinePlaceholder] so T-32
-/// swaps only that widget.
-class PlanTotalHeader extends StatelessWidget {
+/// Both numbers come from the StatsCalculator-backed providers in
+/// `entity_totals_providers.dart`; while they load (or when they fail) the
+/// total renders as [kUnknownTotal] and the sparkline area stays empty.
+class PlanTotalHeader extends ConsumerWidget {
   const PlanTotalHeader({super.key, required this.plan});
 
   /// The plan shown in the header.
   final Plan plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final AsyncValue<int> total = ref.watch(planTotalMsProvider(plan.id));
+    final AsyncValue<List<SparklinePoint>> sparkline = ref.watch(
+      planSparklineProvider(plan.id),
+    );
+    final List<SparklinePoint>? points = sparkline.asData?.value;
+    final Color planColor = Color(plan.color);
 
     return Card(
       child: Padding(
@@ -33,7 +43,7 @@ class PlanTotalHeader extends StatelessWidget {
                   width: kSpace12,
                   height: kSpace12,
                   decoration: BoxDecoration(
-                    color: Color(plan.color),
+                    color: planColor,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -63,33 +73,23 @@ class PlanTotalHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: kSpace8),
                 Text(
-                  formatDurationShort(Duration.zero),
+                  formatTotalMs(total),
+                  key: const Key('plan_total_value'),
                   style: theme.textTheme.headlineSmall,
                 ),
               ],
             ),
             const SizedBox(height: kSpace16),
-            const _SparklinePlaceholder(),
+            SizedBox(
+              key: const Key('plan_total_sparkline'),
+              height: kSparklineMinHeight,
+              width: double.infinity,
+              child: points == null
+                  ? const SizedBox.shrink()
+                  : StudySparkline(points: points, color: planColor),
+            ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// An empty box reserved for the 7-day sparkline. T-32 swaps this content.
-class _SparklinePlaceholder extends StatelessWidget {
-  const _SparklinePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('plan_total_sparkline'),
-      width: double.infinity,
-      height: kSpace32,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: const BorderRadius.all(Radius.circular(kRadiusButton)),
       ),
     );
   }

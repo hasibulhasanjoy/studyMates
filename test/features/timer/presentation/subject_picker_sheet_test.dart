@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/subject.dart';
 import 'package:studymates/features/timer/domain/subject_picker_logic.dart';
@@ -82,6 +83,7 @@ class PickerHarness {
     SubjectSelection? current,
     ThemeData? theme,
     double textScale = 1,
+    AsyncValue<int> Function(String planId)? total,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -89,6 +91,9 @@ class PickerHarness {
         overrides: [
           subjectPickerDataProvider.overrideWith(
             (ref) => AsyncValue.data(data),
+          ),
+          planTotalMsProvider.overrideWith(
+            (ref, id) => total?.call(id) ?? const AsyncData<int>(0),
           ),
           createSubjectFlowProvider.overrideWithValue((
             BuildContext context, {
@@ -171,6 +176,33 @@ void main() {
       expect(find.text('Math'), findsNothing);
     });
 
+    testWidgets('each plan header shows its own lifetime total', (
+      tester,
+    ) async {
+      await harness.pump(
+        tester,
+        data: buildData(),
+        total: (String id) => AsyncData<int>(id == 'bcs' ? 9000000 : 0),
+      );
+
+      expect(find.text('2h 30m'), findsOneWidget);
+      expect(find.text('0m'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('picker_plan_header_bcs')),
+          matching: find.text('2h 30m'),
+        ),
+        findsOneWidget,
+      );
+
+      await harness.pump(
+        tester,
+        data: buildData(),
+        total: (String id) => const AsyncLoading<int>(),
+      );
+      expect(find.text('–'), findsNWidgets(2));
+      expect(find.text('0m'), findsNothing);
+    });
     testWidgets('tapping a subject pops with that plan + subject', (
       tester,
     ) async {

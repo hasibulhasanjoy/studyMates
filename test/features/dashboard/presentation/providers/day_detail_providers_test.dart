@@ -43,6 +43,19 @@ final class _FailingStatsRepository implements StatsRepository {
   Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
     return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
   }
+
+  @override
+  Stream<List<StatsSession>> watchAllCompleted() {
+    return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
+  }
+
+  @override
+  Stream<List<StatsSession>> watchRecentCompletedForSubject(
+    String subjectId, {
+    int limit = 10,
+  }) {
+    return Stream<List<StatsSession>>.error(StateError('stats unavailable'));
+  }
 }
 
 /// Waits until the Day Detail stream emits a value matching [test].

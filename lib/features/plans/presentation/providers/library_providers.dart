@@ -68,13 +68,3 @@ final libraryPlansProvider = StreamProvider<List<PlanWithSubjectCount>>((ref) {
         showArchived ? list : list.where((p) => !p.plan.isArchived).toList(),
   );
 });
-
-/// Total studied time for the plan with [planId].
-///
-/// Placeholder: returns [Duration.zero] until T-32 wires in
-/// [StatsCalculator]. The Library screen shows `0m` from this provider, never
-/// a hard-coded value.
-/// TODO(T-32): wire StatsCalculator.
-final planTotalProvider = Provider.family<Duration, String>(
-  (ref, planId) => Duration.zero,
-);

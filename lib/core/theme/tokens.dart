@@ -204,6 +204,22 @@ const int kPendingBannerBackgroundAlpha = 28;
 const double kPendingBannerMinHeight = kMinTouchTarget;
 
 // ---------------------------------------------------------------------------
+// Plan sparkline (T-32)
+// ---------------------------------------------------------------------------
+
+/// Minimum height of the Plan Detail seven-day sparkline.
+const double kSparklineMinHeight = 40;
+
+/// Stroke width of the sparkline path and its rest-day baseline.
+const double kSparklineStrokeWidth = 2;
+
+/// Radius of the dot marking the current study day.
+const double kSparklineDotRadius = 3;
+
+/// Alpha (0-255) of the rest-day baseline behind the sparkline.
+const int kSparklineBaselineAlpha = 48;
+
+// ---------------------------------------------------------------------------
 // Motion
 // ---------------------------------------------------------------------------
 

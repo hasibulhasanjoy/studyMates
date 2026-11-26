@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/domain/time/duration_format.dart';
 import '../../../core/theme/tokens.dart';
+import '../../dashboard/presentation/entity_total_display.dart';
+import '../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../domain/plan.dart';
 import '../domain/subject.dart';
 import '../domain/subject_color.dart';
@@ -234,7 +235,7 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 /// The Subject Detail overflow menu actions.
 enum _SubjectMenuAction { archive, move, delete }
 
-/// The loaded subject body: the header card and the recent sessions placeholder.
+/// The loaded subject body: the header card and the recent sessions list.
 class _SubjectDetailBody extends StatelessWidget {
   const _SubjectDetailBody({required this.plan, required this.subject});
 
@@ -254,24 +255,26 @@ class _SubjectDetailBody extends StatelessWidget {
       children: [
         _SubjectHeader(plan: plan, subject: subject),
         const SizedBox(height: kSpace24),
-        const RecentSessionsSection(),
+        RecentSessionsSection(subjectId: subject.id),
       ],
     );
   }
 }
 
 /// The Subject Detail header: display color dot, `Plan › Subject` breadcrumb,
-/// the archived label and the placeholder total.
-class _SubjectHeader extends StatelessWidget {
+/// the archived label and the subject's lifetime total from the stats
+/// providers.
+class _SubjectHeader extends ConsumerWidget {
   const _SubjectHeader({required this.plan, required this.subject});
 
   final Plan plan;
   final Subject subject;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final displayColor = subjectDisplayColor(plan.color, subject.color);
+    final AsyncValue<int> total = ref.watch(subjectTotalMsProvider(subject.id));
 
     return Card(
       child: Padding(
@@ -315,7 +318,8 @@ class _SubjectHeader extends StatelessWidget {
             ),
             const SizedBox(width: kSpace8),
             Text(
-              formatDurationShort(Duration.zero),
+              formatTotalMs(total),
+              key: const Key('subject_total_value'),
               style: theme.textTheme.headlineSmall,
             ),
           ],

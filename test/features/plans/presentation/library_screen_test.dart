@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
+import 'package:studymates/core/db/converters.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/features/plans/domain/plan_with_subject_count.dart';
 import 'package:studymates/features/plans/presentation/library_screen.dart';
@@ -10,6 +11,7 @@ import 'package:studymates/features/plans/presentation/providers/library_provide
 import 'package:studymates/features/plans/presentation/widgets/plan_card.dart';
 
 import '../../../core/db/db_test_utils.dart';
+import '../../../support/session_seed.dart';
 
 void main() {
   group('T-09: LibraryScreen', () {
@@ -199,8 +201,70 @@ void main() {
 
       await _unmount(tester);
     });
+
+    testWidgets('each card shows its plan lifetime total from completed '
+        'sessions only', (tester) async {
+      await _pumpLibrary(tester, db);
+      final repo = buildPlanRepository(db);
+      final general = (await repo.listPlans()).firstWhere(
+        (p) => p.name == 'General',
+      );
+      final bcs = await repo.createPlan(name: 'BCS');
+      final physics = await repo.createPlan(name: 'Physics');
+      await tester.pumpAndSettle();
+
+      final base = DateTime.utc(2026, 11, 9, 8).millisecondsSinceEpoch;
+      await seedSession(
+        db,
+        id: 'general-1',
+        planId: general.id,
+        startedAt: base,
+        endedAt: base + 60 * 60000,
+        segments: [(base, base + 60 * 60000)],
+      );
+      await seedSession(
+        db,
+        id: 'bcs-1',
+        planId: bcs.id,
+        startedAt: base,
+        endedAt: base + 150 * 60000,
+        segments: [(base, base + 150 * 60000)],
+      );
+      await seedSession(
+        db,
+        id: 'physics-running',
+        planId: physics.id,
+        startedAt: base,
+        status: SessionStatus.running,
+        segments: [(base, null)],
+      );
+      await tester.pumpAndSettle();
+
+      expect(_totalInCard(tester, 'General'), '1h 0m');
+      expect(_totalInCard(tester, 'BCS'), '2h 30m');
+      expect(_totalInCard(tester, 'Physics'), '0m');
+
+      await _unmount(tester);
+    });
   });
 }
+
+/// The duration text rendered inside the card whose title is [planName].
+String _totalInCard(WidgetTester tester, String planName) {
+  final Finder card = find.ancestor(
+    of: find.text(planName),
+    matching: find.byType(PlanCard),
+  );
+  final Iterable<Text> texts = tester.widgetList<Text>(
+    find.descendant(of: card, matching: find.byType(Text)),
+  );
+  final Iterable<String> durations = texts
+      .map((Text text) => text.data)
+      .whereType<String>()
+      .where((String value) => RegExp(r'^(\d+h )?\d+m$').hasMatch(value));
+  return durations.first;
+}
+
 
 /// Pumps the Library screen on its own with the in-memory database override.
 Future<void> _pumpLibrary(

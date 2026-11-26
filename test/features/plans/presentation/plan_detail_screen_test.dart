@@ -1,16 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/study_sparkline.dart';
+import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/widgets/plan_total_header.dart';
 import 'package:studymates/features/plans/presentation/widgets/subject_list_tile.dart';
 
+import '../../../support/session_seed.dart';
+import '../../../support/tz_zone_rules.dart';
 import 'helpers/pump_plans_app.dart';
 
 /// T-10 step 5: Plan Detail shows the plan, its subjects and the archived
 /// toggle.
 void main() {
+  setUpAll(tzdata.initializeTimeZones);
+
   group('T-10 step 5: PlanDetailScreen', () {
     testWidgets('shows the plan name and its subjects seeded through the '
         'repositories', (tester) async {
@@ -138,6 +148,79 @@ void main() {
         ),
         findsOneWidget,
       );
+
+      await unmountPlansApp(tester);
+    });
+
+    testWidgets('the header, subject totals and sparkline come from stats', (
+      tester,
+    ) async {
+      final TzZoneRules dhaka = TzZoneRules(tz.getLocation('Asia/Dhaka'));
+      final int noon = dhaka.fromWallClock(
+        const DateOnly(2026, 11, 9),
+        12 * 60,
+      );
+      final int mondayStart = dhaka.fromWallClock(
+        const DateOnly(2026, 11, 9),
+        8 * 60,
+      );
+      final int sundayStart = dhaka.fromWallClock(
+        const DateOnly(2026, 11, 8),
+        8 * 60,
+      );
+
+      final harness = await pumpPlansApp(
+        tester,
+        overrides: [
+          zoneRulesProvider.overrideWithValue(dhaka),
+          clockProvider.overrideWithValue(() => noon),
+        ],
+      );
+      final bcs = await harness.createPlan('BCS');
+      final english = await harness.createSubject(
+        planId: bcs.id,
+        name: 'English',
+      );
+      await seedSession(
+        harness.db,
+        id: 'english-1',
+        planId: bcs.id,
+        subjectId: english.id,
+        startedAt: mondayStart,
+        endedAt: mondayStart + 60 * 60000,
+        segments: [(mondayStart, mondayStart + 60 * 60000)],
+      );
+      await seedSession(
+        harness.db,
+        id: 'no-subject',
+        planId: bcs.id,
+        startedAt: sundayStart,
+        endedAt: sundayStart + 30 * 60000,
+        segments: [(sundayStart, sundayStart + 30 * 60000)],
+      );
+
+      await harness.pumpAt(tester, AppRoutes.planDetailPath(bcs.id));
+
+      expect(
+        find.descendant(
+          of: find.byType(PlanTotalHeader),
+          matching: find.text('1h 30m'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SubjectListTile),
+          matching: find.text('1h 0m'),
+        ),
+        findsOneWidget,
+      );
+      final StudySparkline sparkline = tester.widget<StudySparkline>(
+        find.byType(StudySparkline),
+      );
+      expect(sparkline.points, hasLength(7));
+      expect(sparkline.points.last.durationMs, 60 * 60000);
+      expect(sparkline.points[5].durationMs, 30 * 60000);
 
       await unmountPlansApp(tester);
     });

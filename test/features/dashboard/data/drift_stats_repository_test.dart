@@ -465,4 +465,211 @@ void main() {
       );
     });
   });
+
+  group('watchAllCompleted (T-32 lifetime totals)', () {
+    test('returns every COMPLETED session across all dates, ascending',
+        () async {
+      for (int i = 0; i < 6; i++) {
+        await seedSession(
+          db,
+          id: 'all-$i',
+          planId: 'p1',
+          startedAt: base - 400 * 24 * hour + i * 90 * 24 * hour,
+          endedAt: base - 400 * 24 * hour + i * 90 * 24 * hour + 10 * minute,
+          segments: [
+            (base - 400 * 24 * hour + i * 90 * 24 * hour,
+                base - 400 * 24 * hour + i * 90 * 24 * hour + 10 * minute),
+          ],
+        );
+      }
+      await seedSession(
+        db,
+        id: 'all-running',
+        planId: 'p1',
+        startedAt: base + 10 * minute,
+        status: dbconv.SessionStatus.running,
+        segments: [(base + 10 * minute, null)],
+      );
+      await seedSession(
+        db,
+        id: 'all-paused',
+        planId: 'p1',
+        startedAt: base + 20 * minute,
+        status: dbconv.SessionStatus.paused,
+        segments: [(base + 20 * minute, base + 25 * minute)],
+      );
+
+      final List<StatsSession> sessions = await repository
+          .watchAllCompleted()
+          .first;
+
+      expect(
+        sessions.map((StatsSession s) => s.id).toList(),
+        <String>['all-0', 'all-1', 'all-2', 'all-3', 'all-4', 'all-5'],
+      );
+    });
+
+    test('re-emits when a session stops being COMPLETED', () async {
+      await seedSession(
+        db,
+        id: 's',
+        planId: 'p1',
+        startedAt: base + 10 * minute,
+        endedAt: base + 20 * minute,
+        segments: [(base + 10 * minute, base + 20 * minute)],
+      );
+      final List<List<StatsSession>> events = <List<StatsSession>>[];
+      final subscription = repository.watchAllCompleted().listen(events.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue(times: 50);
+      expect(events.last, hasLength(1));
+
+      await (db.update(db.sessions)..where((Sessions s) => s.id.equals('s')))
+          .write(
+            SessionsCompanion(
+              status: Value<dbconv.SessionStatus>(
+                dbconv.SessionStatus.running,
+              ),
+            ),
+          );
+      await pumpEventQueue(times: 50);
+
+      expect(events.last, isEmpty);
+    });
+  });
+
+  group('watchRecentCompletedForSubject (T-32)', () {
+    setUp(() async {
+      await seedSubject(db, id: 's2', planId: 'p1', name: 'Math');
+      await seedPlan(db, id: 'p2', name: 'IELTS');
+    });
+
+    test('returns the 10 newest sessions of one subject, newest first',
+        () async {
+      for (int i = 0; i < 12; i++) {
+        await seedSession(
+          db,
+          id: 'recent-$i',
+          planId: 'p1',
+          subjectId: 's1',
+          startedAt: base + i * hour,
+          endedAt: base + i * hour + 10 * minute,
+          segments: [(base + i * hour, base + i * hour + 10 * minute)],
+        );
+      }
+      await seedSession(
+        db,
+        id: 'other-subject',
+        planId: 'p1',
+        subjectId: 's2',
+        startedAt: base + 20 * hour,
+        endedAt: base + 20 * hour + 10 * minute,
+        segments: [(base + 20 * hour, base + 20 * hour + 10 * minute)],
+      );
+
+      final List<StatsSession> sessions = await repository
+          .watchRecentCompletedForSubject('s1')
+          .first;
+
+      expect(sessions, hasLength(10));
+      expect(
+        sessions.map((StatsSession s) => s.id).toList(),
+        <String>[
+          for (int i = 11; i >= 2; i--) 'recent-$i',
+        ],
+      );
+      expect(
+        sessions.every((StatsSession s) => s.subjectId == 's1'),
+        isTrue,
+      );
+    });
+
+    test('keeps every segment of the limited sessions', () async {
+      await seedSession(
+        db,
+        id: 'multi',
+        planId: 'p1',
+        subjectId: 's1',
+        startedAt: base,
+        endedAt: base + 90 * minute,
+        segments: [
+          (base, base + 30 * minute),
+          (base + 60 * minute, base + 90 * minute),
+        ],
+      );
+
+      final List<StatsSession> sessions = await repository
+          .watchRecentCompletedForSubject('s1')
+          .first;
+
+      expect(sessions.single.segments, hasLength(2));
+      expect(sessions.single.durationMs, 60 * minute);
+    });
+
+    test('excludes active sessions and honours limit 0', () async {
+      await seedSession(
+        db,
+        id: 'done',
+        planId: 'p1',
+        subjectId: 's1',
+        startedAt: base,
+        endedAt: base + 10 * minute,
+        segments: [(base, base + 10 * minute)],
+      );
+      await seedSession(
+        db,
+        id: 'active',
+        planId: 'p1',
+        subjectId: 's1',
+        startedAt: base + 30 * minute,
+        status: dbconv.SessionStatus.running,
+        segments: [(base + 30 * minute, null)],
+      );
+
+      final List<StatsSession> completed = await repository
+          .watchRecentCompletedForSubject('s1')
+          .first;
+      final List<StatsSession> none = await repository
+          .watchRecentCompletedForSubject('s1', limit: 0)
+          .first;
+
+      expect(completed.map((StatsSession s) => s.id), <String>['done']);
+      expect(none, isEmpty);
+    });
+
+    test('re-emits after a newer session is added', () async {
+      await seedSession(
+        db,
+        id: 'first',
+        planId: 'p1',
+        subjectId: 's1',
+        startedAt: base,
+        endedAt: base + 10 * minute,
+        segments: [(base, base + 10 * minute)],
+      );
+      final List<List<StatsSession>> events = <List<StatsSession>>[];
+      final subscription = repository
+          .watchRecentCompletedForSubject('s1')
+          .listen(events.add);
+      addTearDown(subscription.cancel);
+      await pumpEventQueue(times: 50);
+      expect(events.last.map((StatsSession s) => s.id), <String>['first']);
+
+      await seedSession(
+        db,
+        id: 'second',
+        planId: 'p1',
+        subjectId: 's1',
+        startedAt: base + hour,
+        endedAt: base + hour + 10 * minute,
+        segments: [(base + hour, base + hour + 10 * minute)],
+      );
+      await pumpEventQueue(times: 50);
+
+      expect(
+        events.last.map((StatsSession s) => s.id),
+        <String>['second', 'first'],
+      );
+    });
+  });
 }

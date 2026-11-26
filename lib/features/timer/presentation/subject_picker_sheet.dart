@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/domain/time/duration_format.dart';
+import '../../dashboard/presentation/entity_total_display.dart';
+import '../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../plans/domain/plan.dart';
 import '../../plans/domain/subject.dart';
@@ -362,13 +363,7 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
               ),
             ),
             const SizedBox(width: kSpace8),
-            // TODO(T-32): real plan total. Placeholder matches T-09's `0m`.
-            Text(
-              formatDurationShort(Duration.zero),
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            _PlanTotalLabel(planId: group.plan.id),
             const SizedBox(width: kSpace4),
             AnimatedRotation(
               turns: expanded ? 0 : -0.25,
@@ -484,5 +479,27 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
       if (subject.id == id) return subject;
     }
     return null;
+  }
+}
+
+/// The plan's lifetime total beside its header in the picker.
+///
+/// Reads the same StatsCalculator-backed family as the Library cards, so a
+/// picker header and the matching card can never disagree.
+class _PlanTotalLabel extends ConsumerWidget {
+  const _PlanTotalLabel({required this.planId});
+
+  final String planId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Text(
+      formatTotalMs(ref.watch(planTotalMsProvider(planId))),
+      key: Key('picker_plan_total_$planId'),
+      style: theme.textTheme.labelLarge?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
   }
 }

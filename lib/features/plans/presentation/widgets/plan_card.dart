@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../dashboard/presentation/entity_total_display.dart';
+import '../../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../../domain/plan.dart';
-import '../providers/library_providers.dart';
 
 /// One card in the Library list (UI spec §5.10).
 ///
@@ -37,7 +37,7 @@ class PlanCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final total = ref.watch(planTotalProvider(plan.id));
+    final AsyncValue<int> total = ref.watch(planTotalMsProvider(plan.id));
     final isArchived = plan.isArchived;
 
     return Opacity(
@@ -70,7 +70,7 @@ class PlanCard extends ConsumerWidget {
                 style: theme.textTheme.bodyMedium,
               ),
               Text(
-                formatDurationShort(total),
+                formatTotalMs(total),
                 style: theme.textTheme.bodyMedium,
               ),
             ],

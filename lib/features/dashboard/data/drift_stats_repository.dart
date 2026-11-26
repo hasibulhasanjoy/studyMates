@@ -8,22 +8,44 @@ import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/timer/data/session_mappers.dart';
 import 'package:studymates/features/timer/domain/segment.dart';
 
-/// The single bounded query behind the dashboard.
+/// The single sessions query behind the dashboard and lifetime totals.
 ///
-/// COMPLETED sessions with `started_at` in `[startMs, endMs)`, joined to
-/// their plan (inner), optional subject (left) and segments (left), ordered so
-/// that grouping needs no second sort. The status/started_at predicates use
-/// the `idx_sessions_status` / `idx_sessions_started_at` indexes; the segment
-/// join uses `idx_session_segments_session_start` (asserted by the
+/// COMPLETED sessions joined to their plan (inner), optional subject (left)
+/// and segments (left), ordered so that grouping needs no second sort. The
+/// bounds, subject filter and status predicate narrow the read; the
+/// segment join uses `idx_session_segments_session_start` (asserted by the
 /// query-plan test).
 ///
-/// Exposed top level so the query-plan test can introspect the exact SQL the
-/// repository runs.
+/// Exposed top level so tests can introspect the exact SQL the repository
+/// runs.
 JoinedSelectStatement<HasResultSet, dynamic> buildCompletedSessionsQuery(
   AppDatabase db, {
-  required int startMs,
-  required int endMs,
+  int? startMs,
+  int? endMs,
+  String? subjectId,
+  bool newestFirst = false,
 }) {
+  Expression<bool> predicate = db.sessions.status.equals(
+    dbconv.SessionStatus.completed.storedValue,
+  );
+  if (startMs != null) {
+    predicate = predicate &
+        db.sessions.startedAt.isBiggerOrEqualValue(startMs);
+  }
+  if (endMs != null) {
+    predicate = predicate & db.sessions.startedAt.isSmallerThanValue(endMs);
+  }
+  if (subjectId != null) {
+    predicate = predicate & db.sessions.subjectId.equals(subjectId);
+  }
+
+  final OrderingTerm startedAt = newestFirst
+      ? OrderingTerm.desc(db.sessions.startedAt)
+      : OrderingTerm.asc(db.sessions.startedAt);
+  final OrderingTerm id = newestFirst
+      ? OrderingTerm.desc(db.sessions.id)
+      : OrderingTerm.asc(db.sessions.id);
+
   return db.select(db.sessions).join([
         innerJoin(db.plans, db.plans.id.equalsExp(db.sessions.planId)),
         leftOuterJoin(
@@ -35,14 +57,10 @@ JoinedSelectStatement<HasResultSet, dynamic> buildCompletedSessionsQuery(
           db.sessionSegments.sessionId.equalsExp(db.sessions.id),
         ),
       ])
-      ..where(
-        db.sessions.status.equals(dbconv.SessionStatus.completed.storedValue) &
-            db.sessions.startedAt.isBiggerOrEqualValue(startMs) &
-            db.sessions.startedAt.isSmallerThanValue(endMs),
-      )
+      ..where(predicate)
       ..orderBy([
-        OrderingTerm.asc(db.sessions.startedAt),
-        OrderingTerm.asc(db.sessions.id),
+        startedAt,
+        id,
         OrderingTerm.asc(db.sessionSegments.startAt),
         OrderingTerm.asc(db.sessionSegments.id),
       ]);
@@ -73,6 +91,43 @@ final class DriftStatsRepository implements StatsRepository {
       startMs: window.startMs,
       endMs: window.endMs,
     ).watch().map(_group);
+  }
+
+  @override
+  Stream<List<StatsSession>> watchAllCompleted() {
+    return buildCompletedSessionsQuery(_db).watch().map(_group);
+  }
+
+  @override
+  Stream<List<StatsSession>> watchRecentCompletedForSubject(
+    String subjectId, {
+    int limit = 10,
+  }) {
+    if (limit <= 0) {
+      return Stream<List<StatsSession>>.value(const <StatsSession>[]);
+    }
+    // Keep the LIMIT at session level: limiting the joined rows would cut a
+    // session's segments in half. The main query repeats the subject filter
+    // so the plan/subject joins stay indexed, and orders newest first.
+    final ids = _db.selectOnly(_db.sessions)
+          ..addColumns(<Expression<Object>>[_db.sessions.id])
+          ..where(
+            _db.sessions.subjectId.equals(subjectId) &
+                _db.sessions.status.equals(
+                  dbconv.SessionStatus.completed.storedValue,
+                ),
+          )
+          ..orderBy(<OrderingTerm>[
+            OrderingTerm.desc(_db.sessions.startedAt),
+            OrderingTerm.desc(_db.sessions.id),
+          ])
+          ..limit(limit);
+    final query = buildCompletedSessionsQuery(
+      _db,
+      subjectId: subjectId,
+      newestFirst: true,
+    )..where(_db.sessions.id.isInQuery(ids));
+    return query.watch().map(_group);
   }
 
   List<StatsSession> _group(List<TypedResult> rows) {

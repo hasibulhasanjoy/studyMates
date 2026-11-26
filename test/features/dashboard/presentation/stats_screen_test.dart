@@ -46,6 +46,19 @@ final class _FailingStatsRepository implements StatsRepository {
   Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
     return Stream<List<StatsSession>>.error(error);
   }
+
+  @override
+  Stream<List<StatsSession>> watchAllCompleted() {
+    return Stream<List<StatsSession>>.error(error);
+  }
+
+  @override
+  Stream<List<StatsSession>> watchRecentCompletedForSubject(
+    String subjectId, {
+    int limit = 10,
+  }) {
+    return Stream<List<StatsSession>>.error(error);
+  }
 }
 
 /// Never emits, so the screen stays in its first-load state.
@@ -55,6 +68,17 @@ final class _SilentStatsRepository implements StatsRepository {
 
   @override
   Stream<List<StatsSession>> watchCompletedSessions(StatsRangeWindow window) {
+    return _controller.stream;
+  }
+
+  @override
+  Stream<List<StatsSession>> watchAllCompleted() => _controller.stream;
+
+  @override
+  Stream<List<StatsSession>> watchRecentCompletedForSubject(
+    String subjectId, {
+    int limit = 10,
+  }) {
     return _controller.stream;
   }
 

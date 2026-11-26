@@ -84,21 +84,6 @@ void main() {
       );
     });
 
-    test('planTotalProvider returns Duration.zero for any plan id', () async {
-      final container = ProviderContainer(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
-      );
-      addTearDown(container.dispose);
-
-      final repo = container.read(planRepositoryProvider);
-      final general = await repo.createPlan(name: 'BCS');
-
-      expect(container.read(planTotalProvider(general.id)), Duration.zero);
-      expect(
-        container.read(planTotalProvider('does-not-exist')),
-        Duration.zero,
-      );
-    });
 
     test('the list updates reactively after a plan is created', () async {
       final container = ProviderContainer(

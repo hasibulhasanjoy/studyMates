@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
 import 'package:studymates/features/plans/presentation/widgets/plan_card.dart';
 
 void main() {
@@ -45,40 +45,31 @@ void main() {
       }
     });
 
-    testWidgets('shows 0m from planTotalProvider and 2h 30m when overridden', (
+    testWidgets('shows the plan total, 0m for zero and a dash while loading', (
       tester,
     ) async {
       await tester.pumpWidget(
-        ProviderScope(
-          key: const Key('total-zero'),
-          overrides: [
-            planTotalProvider.overrideWith((ref, id) => Duration.zero),
-          ],
-          child: MaterialApp(
-            theme: lightTheme,
-            home: Scaffold(body: PlanCard(plan: plan, subjectCount: 0)),
-          ),
-        ),
+        _wrapWithTotal(const AsyncData<int>(0), key: 'total-zero', plan: plan),
       );
       await tester.pumpAndSettle();
       expect(find.text('0m'), findsOneWidget);
 
       await tester.pumpWidget(
-        ProviderScope(
-          key: const Key('total-2h30m'),
-          overrides: [
-            planTotalProvider.overrideWith(
-              (ref, id) => const Duration(hours: 2, minutes: 30),
-            ),
-          ],
-          child: MaterialApp(
-            theme: lightTheme,
-            home: Scaffold(body: PlanCard(plan: plan, subjectCount: 0)),
-          ),
+        _wrapWithTotal(
+          const AsyncData<int>(9000000),
+          key: 'total-2h30m',
+          plan: plan,
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('2h 30m'), findsOneWidget);
+      expect(find.text('0m'), findsNothing);
+
+      await tester.pumpWidget(
+        _wrapWithTotal(const AsyncLoading<int>(), key: 'total-loading', plan: plan),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('–'), findsOneWidget);
       expect(find.text('0m'), findsNothing);
     });
 
@@ -189,6 +180,9 @@ void main() {
 /// Wraps a [PlanCard] in a [ProviderScope] and the app theme so the card
 /// renders with the design tokens (radius 20, surface color, text styles).
 Widget _wrap(Widget child) => ProviderScope(
+  overrides: [
+    planTotalMsProvider.overrideWith((ref, id) => const AsyncData<int>(0)),
+  ],
   child: MaterialApp(
     theme: lightTheme,
     home: Scaffold(
@@ -201,3 +195,21 @@ Widget _wrap(Widget child) => ProviderScope(
     ),
   ),
 );
+
+/// Pumps one [PlanCard] with [total] forced through the family provider.
+Widget _wrapWithTotal(
+  AsyncValue<int> total, {
+  required String key,
+  required Plan plan,
+}) {
+  return ProviderScope(
+    key: ValueKey<String>(key),
+    overrides: [
+      planTotalMsProvider.overrideWith((ref, id) => total),
+    ],
+    child: MaterialApp(
+      theme: lightTheme,
+      home: Scaffold(body: PlanCard(plan: plan, subjectCount: 0)),
+    ),
+  );
+}
