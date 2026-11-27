@@ -4,6 +4,7 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/main.dart';
 
 import 'core/db/db_test_utils.dart';
+import 'support/onboarding_test_support.dart';
 
 void main() {
   testWidgets('app boots to the Today screen', (
@@ -11,6 +12,7 @@ void main() {
   ) async {
     final db = openMemoryDb();
     await db.select(db.plans).get();
+    await markOnboardingDone(db);
 
     await tester.pumpWidget(
       ProviderScope(

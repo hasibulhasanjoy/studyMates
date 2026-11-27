@@ -69,6 +69,7 @@ void main() {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     final String planId = await defaultPlanId(db);
     final SettingsRepositoryImpl settings = SettingsRepositoryImpl(db);
+    await settings.setOnboardingDone(true);
     await settings.setAutoStopHours(4);
     await settings.setUnfinishedThresholdHours(8);
     await seedSession(

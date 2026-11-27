@@ -15,6 +15,7 @@ import 'package:studymates/features/timer/presentation/providers/notification_pe
 import 'package:studymates/main.dart';
 
 import 'helpers/fake_clock.dart';
+import 'support/onboarding_test_support.dart';
 import 'utils/fake_notification_gateway.dart';
 
 /// Fixed instant used to freeze the clock in this boot smoke test.
@@ -48,7 +49,9 @@ Future<void> pumpApp(
   AppDatabase db,
   Clock clock, {
   List<LaunchTrigger>? triggers,
+  bool seedOnboardingDone = true,
 }) async {
+  if (seedOnboardingDone) await markOnboardingDone(db);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -164,6 +167,53 @@ void main() {
       await db.close();
     },
   );
+
+  testWidgets('a fresh install opens onboarding, not Today', (
+    WidgetTester tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final clock = FakeClock(bootNowMs);
+
+    await pumpApp(
+      tester,
+      db,
+      clock.call,
+      seedOnboardingDone: false,
+    );
+
+    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expectNoDialogOrBanner();
+
+    await unmountApp(tester);
+    await db.close();
+  });
+
+  testWidgets('finishing onboarding elsewhere redirects onboarding to Today', (
+    WidgetTester tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final clock = FakeClock(bootNowMs);
+
+    await pumpApp(
+      tester,
+      db,
+      clock.call,
+      seedOnboardingDone: false,
+    );
+    expect(find.text('Get started'), findsOneWidget);
+
+    await SettingsRepositoryImpl(db).setOnboardingDone(true);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Today'), findsWidgets);
+    expect(find.text('Get started'), findsNothing);
+    expectNoDialogOrBanner();
+
+    await unmountApp(tester);
+    await db.close();
+  });
 
   testWidgets('keeps the Stats selection when switching tabs and back', (
     WidgetTester tester,

@@ -15,6 +15,7 @@ import 'package:studymates/features/plans/presentation/subject_detail_screen.dar
 import 'package:studymates/main.dart';
 
 import '../../../core/db/db_test_utils.dart';
+import '../../../support/onboarding_test_support.dart';
 import 'helpers/pump_plans_app.dart';
 
 void main() {
@@ -310,6 +311,7 @@ void main() {
         (tester) async {
           final db = openMemoryDb();
           await db.select(db.plans).get();
+          await markOnboardingDone(db);
           addTearDown(db.close);
 
           final loadingController = StreamController<Plan?>();
@@ -379,6 +381,7 @@ void main() {
         (tester) async {
           final db = openMemoryDb();
           await db.select(db.plans).get();
+          await markOnboardingDone(db);
           addTearDown(db.close);
 
           final loadingController = StreamController<Subject?>();

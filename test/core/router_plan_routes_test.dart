@@ -23,6 +23,7 @@ import 'package:studymates/features/timer/presentation/timer_providers.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/main.dart';
 
+import '../support/onboarding_test_support.dart';
 import 'db/db_test_utils.dart';
 
 class _FakeHaptics implements HapticsService {
@@ -86,6 +87,7 @@ void main() {
       db = openMemoryDb();
       // Let the seed migration create the default plan ("General").
       await db.select(db.plans).get();
+      await markOnboardingDone(db);
     });
 
     tearDown(() async {

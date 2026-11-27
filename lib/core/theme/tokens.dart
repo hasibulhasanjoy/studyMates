@@ -386,3 +386,34 @@ const double kExportProgressSize = 20;
 
 /// Stroke width of the inline CSV export progress indicator.
 const double kExportProgressStrokeWidth = 2;
+
+// ---------------------------------------------------------------------------
+// Onboarding (T-36)
+// ---------------------------------------------------------------------------
+
+/// Diameter of the primaryContainer circle on the Welcome step.
+const double kOnboardingIllustrationSize = 120;
+
+/// Icon size inside the Welcome illustration.
+const double kOnboardingIllustrationIconSize = 56;
+
+/// Diameter of an inactive step-indicator dot.
+const double kOnboardingStepDotSize = 8;
+
+/// Width of the highlighted step-indicator dot.
+const double kOnboardingStepDotActiveWidth = 24;
+
+/// Gap between step-indicator dots.
+const double kOnboardingStepDotGap = kSpace8;
+
+/// Gap between the Welcome illustration and its heading.
+const double kOnboardingIllustrationGap = kSpace24;
+
+/// Gap between stacked onboarding text blocks.
+const double kOnboardingTextGap = kSpace12;
+
+/// Leading icon size on the day-start tile.
+const double kOnboardingTileIconSize = 24;
+
+/// Vertical gap above the onboarding bottom action bar.
+const double kOnboardingBottomBarGap = kSpace16;

@@ -140,6 +140,19 @@ final notificationHintDismissedProvider = StreamProvider<bool>((ref) {
   return repo.watchGenericBool(SettingKeys.notificationHintDismissed);
 });
 
+/// Whether onboarding is done, or null while the first read is in flight.
+///
+/// The router needs to tell "not done yet" apart from "not loaded yet", so it
+/// cannot use [onboardingDoneProvider] (which maps loading to the default).
+final onboardingDoneOrNullProvider = Provider<bool?>((ref) {
+  final s = ref.watch(appSettingsProvider);
+  return s.when(
+    data: (data) => data.onboardingDone,
+    loading: () => null,
+    error: (_, __) => null,
+  );
+});
+
 /// Whether onboarding is done (completed or skipped).
 final onboardingDoneProvider = Provider<bool>((ref) {
   final s = ref.watch(appSettingsProvider);

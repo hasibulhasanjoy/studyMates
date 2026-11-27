@@ -8,6 +8,7 @@ import 'package:studymates/features/plans/presentation/library_screen.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/main.dart';
 
+import '../../support/onboarding_test_support.dart';
 import '../db/db_test_utils.dart';
 
 void main() {
@@ -18,6 +19,7 @@ void main() {
       db = openMemoryDb();
       // Let the seed migration create the default plan ("General").
       await db.select(db.plans).get();
+      await markOnboardingDone(db);
     });
 
     tearDown(() async {

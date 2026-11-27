@@ -70,6 +70,34 @@ void main() {
       },
     );
 
+    test('onboardingDoneOrNullProvider tracks the stored flag', () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.doWhenOpened((_) async {});
+
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(container.dispose);
+
+      // ignore: unused_local_variable
+      final _ = container.read(appSettingsProvider);
+
+      bool? value;
+      container.listen(
+        onboardingDoneOrNullProvider,
+        (_, next) => value = next,
+        fireImmediately: true,
+      );
+
+      await container.read(settingsRepositoryProvider).setOnboardingDone(true);
+      for (int i = 0; i < 100; i++) {
+        if (value == true) break;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(value, isTrue);
+    });
+
     test('keepScreenOnProvider DOES notify when its own key changes', () async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);

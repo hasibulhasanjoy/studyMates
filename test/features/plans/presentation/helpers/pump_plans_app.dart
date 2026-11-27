@@ -12,6 +12,7 @@ import 'package:studymates/features/plans/presentation/providers/library_provide
 import 'package:studymates/main.dart';
 
 import '../../../../core/db/db_test_utils.dart';
+import '../../../../support/onboarding_test_support.dart';
 
 /// T-10 step 3: the shared widget-test harness for the plan and subject
 /// screens.
@@ -80,6 +81,7 @@ Future<PlansAppHarness> pumpPlansApp(
   final db = openMemoryDb();
   // Force the lazy open so the seed migration creates the default plan.
   await db.select(db.plans).get();
+  await markOnboardingDone(db);
   addTearDown(db.close);
 
   await tester.pumpWidget(

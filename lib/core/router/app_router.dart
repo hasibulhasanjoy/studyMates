@@ -11,22 +11,60 @@ import '../../features/plans/presentation/subject_detail_screen.dart';
 import '../../features/recovery/presentation/set_end_time_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/timer/presentation/screens/focus_screen.dart';
+import '../../features/settings/presentation/settings_providers.dart';
 import '../widgets/app_shell.dart';
 import 'app_routes.dart';
 import 'app_destinations.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Pure onboarding gate, kept separate so its whole matrix is unit-testable.
+///
+/// [onboardingDone] is null while the first settings read is in flight. The
+/// app holds on [AppRoutes.launch] until that read resolves, so a fresh
+/// install never flashes Today. Once done, onboarding is never shown again.
+String? onboardingRedirect({
+  required bool? onboardingDone,
+  required String location,
+}) {
+  if (onboardingDone == null) {
+    return location == AppRoutes.launch ? null : AppRoutes.launch;
+  }
+  if (onboardingDone) {
+    if (location == AppRoutes.onboarding || location == AppRoutes.launch) {
+      return AppRoutes.today;
+    }
+    return null;
+  }
+  return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final router = _buildRouter();
-  ref.onDispose(router.dispose);
+  // One router for the app's lifetime: only the listenable changes, so
+  // navigation state (branches, stacks) survives every settings update.
+  final ValueNotifier<bool?> onboardingDone = ValueNotifier<bool?>(null);
+  final GoRouter router = _buildRouter(onboardingDone);
+
+  ref.listen(onboardingDoneOrNullProvider, (previous, next) {
+    if (onboardingDone.value != next) onboardingDone.value = next;
+  }, fireImmediately: true);
+
+  ref.onDispose(() {
+    router.dispose();
+    onboardingDone.dispose();
+  });
   return router;
 });
 
-GoRouter _buildRouter() {
+GoRouter _buildRouter(ValueNotifier<bool?> onboardingDone) {
   return GoRouter(
     initialLocation: AppRoutes.today,
     navigatorKey: rootNavigatorKey,
+    refreshListenable: onboardingDone,
+    redirect: (context, state) => onboardingRedirect(
+      onboardingDone: onboardingDone.value,
+      location: state.matchedLocation,
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) => AppShell(navigationShell),
@@ -45,6 +83,12 @@ GoRouter _buildRouter() {
               ),
             )
             .toList(),
+      ),
+      GoRoute(
+        path: AppRoutes.launch,
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) =>
+            const Scaffold(body: SizedBox.shrink()),
       ),
       GoRoute(
         path: AppRoutes.onboarding,

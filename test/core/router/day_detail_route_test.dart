@@ -19,6 +19,7 @@ import 'package:studymates/main.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../support/onboarding_test_support.dart';
 import '../../support/session_seed.dart';
 import '../../support/tz_zone_rules.dart';
 import '../db/db_test_utils.dart';
@@ -72,6 +73,7 @@ void main() {
   setUp(() async {
     db = openMemoryDb();
     await db.select(db.plans).get();
+    await markOnboardingDone(db);
     await seedPlan(db, id: 'plan-a', name: 'Plan Alpha');
     await seedSubject(
       db,

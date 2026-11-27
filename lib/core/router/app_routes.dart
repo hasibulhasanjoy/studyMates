@@ -4,6 +4,9 @@ abstract final class AppRoutes {
   static const String log = '/log';
   static const String stats = '/stats';
   static const String onboarding = '/onboarding';
+
+  /// Neutral holding route while the first settings read is in flight.
+  static const String launch = '/launch';
   static const String focus = '/focus';
   static const String setEndTime = '/end-time';
   static const String library = '/library';
