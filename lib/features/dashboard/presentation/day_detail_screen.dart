@@ -10,21 +10,16 @@ import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/text_styles.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
+import '../../../core/widgets/empty_state_copy.dart';
 import '../../timer/presentation/providers/today_providers.dart';
 import '../domain/day_detail.dart';
 import '../domain/stats_result.dart';
 import 'providers/day_detail_providers.dart';
 import 'widgets/day_session_tile.dart';
 import 'widgets/day_subject_bar.dart';
-
-/// Error copy when the Day Detail stream fails.
-const String kDayDetailErrorText = "Couldn't load this day.";
-
-/// Empty-state title on a day with no session.
-const String kDayDetailEmptyTitle = 'No sessions on this day.';
-
-/// Empty-state subtitle, so a rest day still feels intentional (D13).
-const String kDayDetailEmptySubtitle = 'Rest days count too.';
 
 String _countLabel(int count) => count == 1 ? '1 session' : '$count sessions';
 
@@ -59,8 +54,13 @@ class DayDetailScreen extends ConsumerWidget {
       body: async.when(
         data: (DayDetail detail) =>
             _DayDetailBody(detail: detail, zone: zone, scopeLabel: scopeLabel),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (Object error, StackTrace stack) => const _DayDetailError(),
+        loading: () => const AppLoading(key: Key('day_detail_loading')),
+        error: (Object error, StackTrace stack) => AppErrorState(
+          key: const Key('day_detail_error'),
+          error: error,
+          stackTrace: stack,
+          onRetry: () => ref.invalidate(dayDetailProvider(date)),
+        ),
       ),
     );
   }
@@ -99,7 +99,15 @@ class _DayDetailBody extends StatelessWidget {
                 ],
                 const SizedBox(height: kSpace16),
                 if (detail.isEmpty)
-                  const _DayDetailEmptyState()
+                  AppEmptyState(
+                    key: const Key('day_detail_empty'),
+                    icon: Icons.event_busy_outlined,
+                    message: EmptyStateCopy.dayDetailEmpty,
+                    actionLabel: EmptyStateCopy.addSession,
+                    onAction: () => context.push(AppRoutes.sessionNew),
+                    compact: true,
+                    bottomInset: kSpace32,
+                  )
                 else
                   DaySubjectBar(
                     segments: detail.barSegments,
@@ -129,9 +137,8 @@ class _DayDetailBody extends StatelessWidget {
                     key: ValueKey<String>('day-session-${item.id}'),
                     item: item,
                     zone: zone,
-                    onTap: () => context.push(
-                      AppRoutes.sessionDetailPath(item.id),
-                    ),
+                    onTap: () =>
+                        context.push(AppRoutes.sessionDetailPath(item.id)),
                   ),
                 );
               }, childCount: detail.sessions.length),
@@ -194,80 +201,10 @@ class _DayFilterLabel extends StatelessWidget {
             'Filtered: $label',
             key: const Key('day_detail_filter_label'),
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.label.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+            style: AppTextStyles.label.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DayDetailEmptyState extends StatelessWidget {
-  const _DayDetailEmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: kSpace32),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.event_available_outlined,
-              size: kDayEmptyIconSize,
-              color: scheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: kSpace16),
-            Text(
-              kDayDetailEmptyTitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: scheme.onSurface),
-            ),
-            const SizedBox(height: kSpace4),
-            Text(
-              kDayDetailEmptySubtitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.label.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DayDetailError extends StatelessWidget {
-  const _DayDetailError();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(kScreenPaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.error_outline,
-              size: kDayEmptyIconSize,
-              color: scheme.error,
-            ),
-            const SizedBox(height: kSpace12),
-            Text(
-              kDayDetailErrorText,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(color: scheme.onSurface),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

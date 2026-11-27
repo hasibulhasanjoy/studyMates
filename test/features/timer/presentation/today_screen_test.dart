@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/timer/data/timer_providers.dart';
@@ -71,7 +72,6 @@ Future<void> unmountScreen(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 1));
 }
 
-
 /// A session used by the T-24 banner cases.
 Session sessionWith({
   required SessionStatus status,
@@ -80,9 +80,7 @@ Session sessionWith({
   int? endedAt,
 }) {
   final List<Segment> segments = status == SessionStatus.paused
-      ? <Segment>[
-          Segment(id: 'seg1', startAt: startedAt, endAt: pausedAt),
-        ]
+      ? <Segment>[Segment(id: 'seg1', startAt: startedAt, endAt: pausedAt)]
       : <Segment>[
           Segment(
             id: 'seg1',
@@ -105,6 +103,7 @@ Session sessionWith({
     segments: segments,
   );
 }
+
 void main() {
   setUpAll(() {
     tzdata.initializeTimeZones();
@@ -123,10 +122,7 @@ void main() {
 
         expect(find.textContaining('Good morning'), findsOneWidget);
         expect(find.text('0m'), findsOneWidget);
-        expect(
-          find.text('No sessions yet today. Ready when you are.'),
-          findsOneWidget,
-        );
+        expect(find.text(EmptyStateCopy.todayIdle), findsOneWidget);
         expect(find.byType(ElevatedButton), findsOneWidget);
 
         await unmountScreen(tester);

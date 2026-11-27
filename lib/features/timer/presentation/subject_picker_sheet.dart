@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../dashboard/presentation/entity_total_display.dart';
 import '../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
+import '../../../core/widgets/empty_state_copy.dart';
 import '../../plans/domain/plan.dart';
 import '../../plans/domain/subject.dart';
 import '../../plans/domain/subject_color.dart';
@@ -111,26 +115,18 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
   }
 
   Widget _buildLoading(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(kSpace32),
-      child: Center(child: CircularProgressIndicator()),
-    );
+    return const AppLoading();
   }
 
   Widget _buildError(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(kSpace32),
-      child: Center(
-        child: Text(
-          "We couldn't load your plans and subjects. Please try again.",
-          key: const Key('picker_error'),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
+    return AppErrorState(
+      key: const Key('picker_error'),
+      compact: true,
+      onRetry: () {
+        ref.invalidate(pickerPlansProvider);
+        ref.invalidate(pickerSubjectsProvider);
+        ref.invalidate(pickerRecentPairsProvider);
+      },
     );
   }
 
@@ -144,6 +140,10 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
       query: _searchController.text,
     );
     final searching = _query.isNotEmpty;
+    final showNoMatches = searching && groups.isEmpty;
+    final showGlobalEmpty = data.subjects.isEmpty;
+    final showEmptyState = showNoMatches || showGlobalEmpty;
+    final defaultPlanId = _defaultPlanId(data, effectiveSelection);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -164,8 +164,8 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
         ],
         const SizedBox(height: kSpace16),
         Flexible(
-          child: searching && groups.isEmpty
-              ? _buildNoMatches(context)
+          child: showNoMatches
+              ? _buildNoMatches(context, defaultPlanId)
               : ListView(
                   key: const Key('picker_list'),
                   shrinkWrap: true,
@@ -173,6 +173,8 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
                     horizontal: kScreenPaddingH,
                   ),
                   children: [
+                    if (showGlobalEmpty)
+                      _buildGlobalEmpty(context, defaultPlanId),
                     for (final group in groups)
                       ..._buildGroup(
                         context,
@@ -184,16 +186,18 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
                   ],
                 ),
         ),
-        const SizedBox(height: kSpace12),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            kScreenPaddingH,
-            0,
-            kScreenPaddingH,
-            kSpace12,
+        if (!showEmptyState) ...[
+          const SizedBox(height: kSpace12),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              kScreenPaddingH,
+              0,
+              kScreenPaddingH,
+              kSpace12,
+            ),
+            child: _buildNewSubjectButton(context, data, effectiveSelection),
           ),
-          child: _buildNewSubjectButton(context, data, effectiveSelection),
-        ),
+        ],
       ],
     );
   }
@@ -261,22 +265,41 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
     );
   }
 
-  Widget _buildNoMatches(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: kScreenPaddingH,
-        vertical: kSpace24,
-      ),
-      child: Text(
-        'No matches. Try another word or add a new subject.',
-        key: const Key('picker_no_matches'),
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
-      ),
+  Widget _buildNoMatches(BuildContext context, String? planId) {
+    return AppEmptyState(
+      key: const Key('picker_no_matches'),
+      icon: Icons.search_off,
+      message: EmptyStateCopy.pickerNoMatch(_query),
+      actionLabel: planId == null ? null : EmptyStateCopy.newSubject,
+      onAction: planId == null ? null : () => _createSubject(planId),
+      compact: true,
+      bottomInset: 0,
     );
+  }
+
+  Widget _buildGlobalEmpty(BuildContext context, String? planId) {
+    return AppEmptyState(
+      key: const Key('picker_no_subjects'),
+      icon: Icons.label_outline,
+      message: EmptyStateCopy.pickerNoSubjects,
+      actionLabel: planId == null ? null : EmptyStateCopy.newSubject,
+      onAction: planId == null ? null : () => _createSubject(planId),
+      compact: true,
+      bottomInset: 0,
+    );
+  }
+
+  /// The plan that a `New subject` action should open, preferring the current
+  /// or resolved pair and otherwise the first visible plan.
+  String? _defaultPlanId(
+    SubjectPickerData data,
+    SubjectSelection? effectiveSelection,
+  ) {
+    final preferred = widget.current?.planId ?? effectiveSelection?.planId;
+    if (preferred != null && data.plans.any((plan) => plan.id == preferred)) {
+      return preferred;
+    }
+    return data.plans.isEmpty ? null : data.plans.first.id;
   }
 
   /// The header plus its (animated) rows. The header is always shown; the rows
@@ -300,6 +323,22 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (group.subjects.isEmpty && data.subjects.isNotEmpty)
+                    Padding(
+                      key: Key('picker_plan_no_subjects_${group.plan.id}'),
+                      padding: const EdgeInsets.fromLTRB(
+                        kSpace12,
+                        0,
+                        kSpace12,
+                        kSpace8,
+                      ),
+                      child: Text(
+                        EmptyStateCopy.pickerPlanNoSubjects,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                   if (group.showNoSubjectRow)
                     _buildSelectionRow(
                       context,

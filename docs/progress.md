@@ -63,7 +63,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-34 Settings screen
 - [x] T-35 CSV export (S)
 - [x] T-36 Onboarding
-- [ ] T-37 Empty states and SHOULD-item sweep
+- [x] T-37 Empty states and SHOULD-item sweep
 - [ ] T-38 Visual polish (optional, do last)
 - [ ] T-39 Verification pass
 - [ ] T-40 Release build
@@ -250,7 +250,7 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 ### T-35 notes (CSV export)
 
 - Files: new `lib/features/settings/domain/csv_encoder.dart`, `log_export_item.dart`, `log_export_builder.dart`, `log_export_repository.dart`; `lib/features/settings/data/drift_log_export_repository.dart`, `csv_file_writer.dart`, `csv_sharer.dart`, `csv_export_service.dart`; `lib/features/settings/presentation/csv_export_controller.dart`, `csv_export_providers.dart`, `widgets/export_csv_tile.dart`. Modified `lib/features/settings/presentation/settings_screen.dart` (row inserted after Manage Plans and Subjects, before About) and `lib/core/theme/tokens.dart` (two progress-indicator sizes). New tests: `test/features/settings/domain/csv_encoder_test.dart` (16), `log_export_builder_test.dart` (13); `test/features/settings/data/drift_log_export_repository_test.dart` (4), `csv_file_writer_test.dart` (4), `csv_export_service_test.dart` (8); `test/features/settings/presentation/csv_export_controller_test.dart` (5), `widgets/export_csv_tile_test.dart` (5); plus one new Settings-screen test. No pubspec, Drift schema/version, build_runner, route, manifest or permission change.
-- Behaviour: the row builds a document with the exact header `session_id,plan,subject,started_at,ended_at,duration_minutes,paused_minutes,note,source`; only COMPLETED sessions are exported (RUNNING/PAUSED are dropped defensively); rows are oldest first with `session_id` as the tie-break; `started_at`/`ended_at` are device-local `yyyy-MM-ddTHH:mm:ss`; minutes are decimal with two places; `paused_minutes` is `(ended_at - started_at) - active duration`, clamped at zero; the active duration reuses `sessionDuration`; missing subject/note is an empty field; current plan/subject names are used. Fields are RFC 4180 quoted only when needed, every row ends with CRLF, and the file is UTF-8 with a BOM. The filename is `studymates_export_yyyyMMdd_HHmmss.csv` in local time, written to the temporary directory after best-effort deletion of older exports, then shared as `text/csv` through the Android share sheet. While exporting, the row is disabled and shows a small progress indicator; success is silent, an empty export shows `Nothing to export yet. Finish a study session first.`, and a failure shows `Couldn't export your logs. Please try again.` (a dismissed share sheet is not a failure).
+- Behaviour: the row builds a document with the exact header `session_id,plan,subject,started_at,ended_at,duration_minutes,paused_minutes,note,source`; only COMPLETED sessions are exported (RUNNING/PAUSED are dropped defensively); rows are oldest first with `session_id` as the tie-break; `started_at`/`ended_at` are device-local `yyyy-MM-ddTHH:mm:ss`; minutes are decimal with two places; `paused_minutes` is `(ended_at - started_at) - active duration`, clamped at zero; the active duration reuses `sessionDuration`; missing subject/note is an empty field; current plan/subject names are used. Fields are RFC 4180 quoted only when needed, every row ends with CRLF, and the file is UTF-8 with a BOM. The filename is `studymates_export_yyyyMMdd_HHmmss.csv` in local time, written to the temporary directory after best-effort deletion of older exports, then shared as `text/csv` through the Android share sheet. While exporting, the row is disabled and shows a small progress indicator; success is silent, an empty export shows `No sessions to export yet.`, and a failure shows `Couldn't export your logs. Please try again.` (a dismissed share sheet is not a failure).
 - Decisions: (1) free-text columns (`plan`, `subject`, `note`) get a leading apostrophe when the first character is `=`, `+`, `-` or `@`, before CSV quoting, so a spreadsheet cannot execute a note as a formula; numeric columns, timestamps, ids and `source` are untouched. (2) Local wall time is formatted by manual zero-padding, never by `intl`, so a Bangla locale cannot replace digits with Bengali numerals. (3) The repository uses two one-shot queries (completed sessions joined to plan/subject, then all segments filtered by an `isInQuery` subquery ordered by session id and start) and groups in Dart; no query per session and no `IN (...)` id list. (4) Platform seams are interfaces: `LogExportRepository`, `CsvFileWriter`, `CsvSharer`, `CsvExporter`; tests use fakes/mocks and never call `path_provider` or `share_plus`. (5) The controller ignores a second tap while busy and bumps a result token so `ref.listen` reacts even to two equal consecutive results.
 - Deviations: the UI spec names only the row, so the leading download icon and the subtitle `Share your study logs as a spreadsheet file.` are presentational additions; the apostrophe protecting a formula-like cell is visible when the file is opened in a spreadsheet (the accepted trade-off, because the CSV must stay importable); timestamps intentionally carry no timezone offset and the export is not a restorable backup (JSON import/restore remains post-MVP); success shows no snackbar, and `intl` is deliberately not used for export formatting.
 - Manual device checks were not run (no emulator/device was used). The owner checklist covers: the Android share sheet opening with exactly one CSV and dismissing cleanly; the previous temp export being removed on the next export; Bangla plan/subject/note rendering correctly in Excel and Google Sheets; a note containing a comma, quotes and a line break surviving a round-trip; a formula-leading note appearing with the apostrophe; local timestamps including a session that crosses midnight; an edited session with a gap reporting the pause; the empty, failure and double-tap states; and dark theme, 1.3 text scale, 360 dp and TalkBack.
@@ -265,3 +265,92 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - **Verification (T-36)**: every new file was analyzed and its test run before the next file; `flutter analyze` clean on the full project (0 issues, 8.5 s); full host suite 2,209 tests passing across 235 test files in one `flutter test --fail-fast --reporter expanded --timeout 30s` run (1 min 44 s; 81 net new tests: draft 13, repository 10, controller 13, step indicator 1, welcome 1, plan step 6, day-start step 4, screen 12, redirect matrix 18, nullable provider 1, first-run/external-redirect app tests 2). The repository tests run against real in-memory Drift: no plan leaves `General` and writes no last-used ids, plan-only and plan+subject set both ids and the day start, a failure halfway rolls back, Skip writes only the flag, and the full flow is visible to the existing settings/plan/subject repositories. The screen tests cover the exact copy, every skip path, inline duplicate/empty-name errors, 48 dp targets, system back, the double-tap guard, the save-failure snackbar, and light/dark at 1.3 text scale. The router matrix covers loading/onboarding/done at every relevant location and proves deep links are untouched once done; `test/app_test.dart` proves a fresh database opens onboarding (no `NavigationBar`) and that writing `onboarding_done` externally moves the current onboarding route to Today. Existing full-app tests now seed `onboarding_done = true` except the fresh-install acceptance test. Only `lib/core/theme/tokens.dart` contains `Color(0x...)`; the onboarding domain has no Flutter imports; no INTERNET permission was added (only the pre-existing debug/profile manifests contain it); `schemaVersion` remains 1; no skipped test.
 
 - [ ] Manual T-36 checks: fresh install shows Welcome; each Skip path ends on Today and a relaunch stays on Today; Finish with plan+subject creates both and selects them; Finish with plan only leaves the subject empty; a duplicate/41-character name shows the inline error and writes nothing; day start 04:00 makes a post-midnight session count to the previous day after the change; back from step 2/3 returns one step; double-tapping Finish creates one plan; killing the app mid-flow leaves no partial plan; dark/light, 1.3 text scale, 360 dp, keyboard and TalkBack are usable.
+
+---
+
+## T-37 notes (empty states and SHOULD-item sweep, 27 Nov 2026)
+
+**Created**
+
+- `lib/core/widgets/empty_state_copy.dart` — one source of friendly, non-ranking copy and action labels.
+- `lib/core/widgets/app_empty_state.dart` — icon illustration, one message and one optional action, with compact and bounded/unbounded layouts.
+- `lib/core/widgets/app_error_state.dart` — shared error state with `Something went wrong. Please try again.` and a retry.
+- `lib/core/widgets/app_loading.dart` — shared centred progress indicator.
+- `test/core/widgets/empty_state_copy_test.dart` (5), `app_empty_state_test.dart` (7), `app_error_state_test.dart` (6), `app_loading_test.dart` (3).
+- `test/smoke/fresh_install_screens_test.dart` (1) — boots an empty install and visits Today, Log, Stats, Settings and Library.
+
+**Modified**
+
+- `lib/core/theme/tokens.dart` — empty-illustration, loading-indicator and inset tokens only.
+- `lib/features/plans/presentation/library_screen.dart`, `widgets/subjects_empty_state.dart`, `plan_detail_screen.dart`, `subject_detail_screen.dart`, `widgets/recent_sessions_section.dart`.
+- `lib/features/timer/presentation/subject_picker_sheet.dart`, `today_screen.dart`, `widgets/today_sessions_list.dart`.
+- `lib/features/logs/presentation/log_screen.dart`, `widgets/log_empty_state.dart`.
+- `lib/features/dashboard/presentation/day_detail_screen.dart`, `stats_screen.dart`, `widgets/stats_empty_state.dart`, `domain/stats_range_selection.dart`, `presentation/providers/stats_selection_provider.dart`.
+- `lib/features/settings/presentation/widgets/export_csv_tile.dart` — the empty export snackbar now uses `No sessions to export yet.`.
+- Matching tests were updated for the shared copy/widgets, plus `containsDate` and `goToToday` coverage and new Stats empty-range tests. `test/app_test.dart`, `test/core/router/library_navigation_test.dart` and the Settings tests now assert the shared copy.
+
+**Deleted**
+
+- `lib/core/filters/presentation/filtered_empty_state.dart` and its test — replaced by `AppEmptyState`; no remaining references.
+- `lib/core/widgets/placeholder_screen.dart` — unused; its `Placeholder · built in T-xx` text must never be user-visible.
+
+**Decisions and assumptions**
+
+1. One reusable widget covers every empty state. `StatsEmptyState`, `LogEmptyState` and `SubjectsEmptyState` remain thin wrappers because their action wiring or range-dependent copy belongs to the screen.
+2. Every async read now uses `AppLoading` while waiting and `AppErrorState` on failure, retrying by invalidating the specific provider. Debug stack traces are trimmed to six frames.
+3. Empty Stats ranges hide the cards, Week chart, Month heatmap, breakdown and Day list, while keeping the filter bar, mode selector, range navigator, date label and pending banner. This deliberately replaces the old Month-only empty heatmap.
+4. A filter that matches nothing always shows the filtered state, including Month, with one `Clear filter` action; the old Month exception is gone.
+5. Stats actions: a range containing today says `Start studying` and opens Today; a past range says `Go to today` and moves the selection to the current study day, keeping its mode. `StatsSelection.containsDate` and `StatsSelectionNotifier.goToToday` keep this logic out of the widget and are unit-tested.
+6. Today's empty card offers `Add a past session` because the Start card above it is the primary action; it opens the plain manual-add form.
+7. Log's unfiltered empty state offers `Add a session`; its filtered state offers `Clear filters`. Day Detail's empty state offers `Add a session` and opens plain manual add with no date prefill.
+8. Library shows no-plans only when no plan exists (the seeded General plan normally prevents it). The archived hint appears only while showing archived items and none are archived.
+9. The Subject Picker keeps the General header and the no-subject row when there are no subjects. The inline `No subjects yet` hint appears only for a plan with none while other subjects exist; the bottom `New subject` button is hidden whenever a large empty state is visible.
+10. A zero-session CSV export shows the snackbar instead of sharing a header-only file, matching D14; no share sheet opens.
+11. FR-PLN-2's icon choice is consciously skipped: the UI spec defines colour swatches but no icon picker, and the plan icon stays the fixed `book` glyph. The colour part is implemented.
+12. No schema, route, pubspec, manifest or permission change. The `/today` route used by Stats tests is test-only.
+
+**Verification (27 Nov 2026)**
+
+- `flutter analyze` (whole project): 0 issues.
+- Per-directory `flutter test --timeout 30s`, all green: `test/core` 313, `test/features/dashboard` 362, `test/features/logs` 483, `test/features/onboarding` 60, `test/features/plans` 234, `test/features/recovery` 174, `test/features/settings` 178, `test/features/timer` 422, `test/smoke` 1; root `app_test`, `widget_test` and `android_manifest_test` 10. Total 2,237 tests.
+- `grep "Color(0x" lib/` occurs only in `lib/core/theme/tokens.dart`. Domain folders have no Flutter imports. No `TODO`, `FIXME` or user-visible ticket/placeholder string remains in `lib/` except the database provider's intentional `UnimplementedError` for an un-injected database.
+
+### §9 traceability — MUST rows
+
+Every MUST row is covered by its owning ticket and the green suite. Grouping keeps the table readable; the IDs are exhaustive.
+
+| Section | MUST requirement rows | Status |
+| --- | --- | --- |
+| Plans | FR-PLN-1, FR-PLN-3, FR-PLN-4, FR-PLN-5, FR-PLN-6 | DONE (T-08–T-10) |
+| Subjects | FR-SUB-1, FR-SUB-2, FR-SUB-3, FR-SUB-4, FR-SUB-5 | DONE (T-08–T-10) |
+| Timer | FR-TMR-1, FR-TMR-2, FR-TMR-3, FR-TMR-4, FR-TMR-5, FR-TMR-6, FR-TMR-9, FR-TMR-10 | DONE (T-11–T-18) |
+| Logs | FR-LOG-1, FR-LOG-2, FR-LOG-3, FR-LOG-5, FR-LOG-6 | DONE (T-19–T-23) |
+| Editing and recovery | FR-EDT-1, FR-EDT-2, FR-EDT-3, FR-EDT-4, FR-EDT-5, FR-EDT-6, FR-EDT-7, FR-EDT-8 | DONE (T-20–T-26) |
+| Dashboard | FR-DSH-1, FR-DSH-2, FR-DSH-3, FR-DSH-4, FR-DSH-5, FR-DSH-6, FR-DSH-8, FR-DSH-9, FR-DSH-10, FR-DSH-11, FR-DSH-12, FR-DSH-13 | DONE (T-27–T-32, T-37 for empty states) |
+| Settings | FR-SET-1, FR-SET-5 | DONE (T-34) |
+| Onboarding | FR-ONB-1 | DONE (T-36) |
+
+### §9 traceability — SHOULD rows
+
+| ID | Requirement | Status | Evidence / note |
+| --- | --- | --- | --- |
+| FR-PLN-2 | Choose a colour and icon, with defaults | DONE colour; icon SKIPPED | `color_swatch_picker_test.dart`, plan editor tests. No icon picker exists in the UI spec; the stored icon stays `book`. |
+| FR-SUB-6 | Move a subject to another plan, updating its sessions; reject a name conflict | DONE (T-10) | `move_subject_test.dart`, `drift_subject_repository_test.dart`. |
+| FR-TMR-7 | Prompt Save or Discard below the minimum session length | DONE (T-15) | `stop_summary_test.dart`, `stop_summary_sheet_test.dart`. |
+| FR-TMR-8 | Pre-select the last used plan and subject | DONE (T-13/T-14) | `recent_selections_test.dart`, `subject_picker_sheet_test.dart`, Today start-card tests. |
+| FR-LOG-4 | Filter logs by plan, subject and date range | DONE (T-33) | `test/core/filters/**`, Log screen filter tests. |
+| FR-LOG-7 | MANUAL and NEEDS REVIEW badges | DONE (T-19/T-26) | `log_badge_test.dart`, Log row/screen tests. |
+| FR-EDT-9 | Undo an edit or delete for about five seconds | DONE (T-23) | `undo_flow_test.dart`, `undo_controller_test.dart`, `undo_snackbar_host_test.dart`. |
+| FR-EDT-10 | Optional auto-stop on launch/resume with `needs_review` | DONE (T-26) | `auto_stop_test.dart`, `auto_stop_repository_test.dart`, `launch_auto_stop_flow_test.dart`. |
+| FR-EDT-11 | Remove a pause by merging adjacent segments | DONE (T-21) | `edit_rules_test.dart`, `session_actions_test.dart`. |
+| FR-DSH-7 | Filter the dashboard by plan or subject | DONE (T-33) | `stats_screen_test.dart` filter group. |
+| FR-DSH-14 | Day-view segment timeline | PENDING-T-38 | Deliberately excluded from T-37; T-38 task 2 owns it. |
+| FR-SET-2 | Unfinished threshold in hours | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
+| FR-SET-3 | Auto-stop hours (default off) | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
+| FR-SET-4 | Minimum session length in seconds | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
+| FR-SET-6 | Export all logs to CSV through the share sheet | DONE (T-35) | `csv_encoder_test.dart`, `csv_export_service_test.dart`, `export_csv_tile_test.dart`. Empty export uses `No sessions to export yet.` |
+| FR-SET-7 | Theme mode System/Light/Dark | DONE (T-34) | `app_theme_test.dart`, `settings_screen_test.dart`. |
+| FR-SET-8 | Keep screen on while Focus is open | DONE (T-34/T-15) | `focus_screen_test.dart` wakelock group. |
+| FR-SET-9 | Show timer notification switch | DONE (T-34/T-17/T-18) | `notification_switch_tile_test.dart`, notification coordinator tests. |
+
+**Skipped:** the icon half of FR-PLN-2 only. **Pending:** FR-DSH-14 (T-38). **Missing:** none.

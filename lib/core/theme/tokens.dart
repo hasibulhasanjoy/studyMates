@@ -417,3 +417,46 @@ const double kOnboardingTileIconSize = 24;
 
 /// Vertical gap above the onboarding bottom action bar.
 const double kOnboardingBottomBarGap = kSpace16;
+
+// ---------------------------------------------------------------------------
+// Empty, error and loading states (T-37)
+// ---------------------------------------------------------------------------
+
+/// Maximum width of the empty-state text column, so long lines stay readable.
+const double kEmptyStateMaxWidth = 320;
+
+/// Diameter of the decorative circle in a normal empty state.
+const double kEmptyIllustrationSize = 96;
+
+/// Diameter of the decorative circle in a compact empty state.
+const double kEmptyIllustrationCompactSize = 72;
+
+/// Icon size inside the normal illustration circle.
+const double kEmptyIllustrationIconSize = 44;
+
+/// Icon size inside the compact illustration circle.
+const double kEmptyIllustrationCompactIconSize = 32;
+
+/// Diameter of the small amber accent dot on the illustration.
+const double kEmptyIllustrationDotSize = 12;
+
+/// Inset of the amber dot from the top-right of the circle.
+const double kEmptyIllustrationDotInset = 8;
+
+/// Default bottom padding under an empty state, clearing a FAB or mini bar.
+const double kEmptyStateBottomInset = kSpace24;
+
+/// Diameter of the amber accent dot in a compact illustration.
+const double kEmptyIllustrationCompactDotSize = kSpace8;
+
+/// Diameter of the full-size loading indicator.
+const double kLoadingIndicatorSize = kSpace32;
+
+/// Diameter of the compact loading indicator.
+const double kLoadingIndicatorCompactSize = kSpace24;
+
+/// Stroke width of the full-size loading indicator.
+const double kLoadingStrokeWidth = 3;
+
+/// Stroke width of the compact loading indicator.
+const double kLoadingCompactStrokeWidth = 2;

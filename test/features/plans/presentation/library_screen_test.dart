@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -5,6 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/db/converters.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/app_empty_state.dart';
+import 'package:studymates/core/widgets/app_error_state.dart';
+import 'package:studymates/core/widgets/app_loading.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/plans/domain/plan_with_subject_count.dart';
 import 'package:studymates/features/plans/presentation/library_screen.dart';
 import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
@@ -157,10 +163,10 @@ void main() {
       );
 
       expect(find.byKey(const Key('library_error')), findsOneWidget);
-      expect(
-        find.text('Something went wrong while loading your plans.'),
-        findsOneWidget,
-      );
+      expect(find.byType(AppErrorState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
+      expect(find.text(EmptyStateCopy.tryAgain), findsOneWidget);
+      expect(find.textContaining('stream failure'), findsNothing);
       expect(tester.takeException(), isNull);
 
       await _unmount(tester);
@@ -179,13 +185,56 @@ void main() {
       );
 
       expect(find.byKey(const Key('library_empty')), findsOneWidget);
-      expect(find.text('No plans yet. Add your first one.'), findsOneWidget);
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.libraryNoPlans), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('empty_add_plan_button')));
+      await tester.tap(find.text(EmptyStateCopy.addPlan));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('edit_sheet_scroll')), findsOneWidget);
       expect(find.byKey(const Key('name_field')), findsOneWidget);
+
+      await _unmount(tester);
+    });
+
+    testWidgets('loading shows the shared AppLoading', (tester) async {
+      final completer = Completer<List<PlanWithSubjectCount>>();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            libraryPlansProvider.overrideWith(
+              (ref) => Stream.fromFuture(completer.future),
+            ),
+          ],
+          child: MaterialApp(theme: lightTheme, home: const LibraryScreen()),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(AppLoading), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      await _unmount(tester);
+    });
+
+    testWidgets('show archived with nothing archived appends the hint', (
+      tester,
+    ) async {
+      await _pumpLibrary(tester, db);
+
+      expect(find.byKey(const Key('library_no_archived')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('show_archived_toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library_no_archived')), findsOneWidget);
+      expect(find.text(EmptyStateCopy.libraryNoArchived), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('show_archived_toggle')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('library_no_archived')), findsNothing);
 
       await _unmount(tester);
     });
@@ -264,7 +313,6 @@ String _totalInCard(WidgetTester tester, String planName) {
       .where((String value) => RegExp(r'^(\d+h )?\d+m$').hasMatch(value));
   return durations.first;
 }
-
 
 /// Pumps the Library screen on its own with the in-memory database override.
 Future<void> _pumpLibrary(

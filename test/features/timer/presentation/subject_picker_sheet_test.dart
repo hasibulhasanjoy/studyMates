@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/core/widgets/app_error_state.dart';
+import 'package:studymates/core/widgets/app_loading.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
 import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/subject.dart';
@@ -80,9 +83,11 @@ class PickerHarness {
   Future<void> pump(
     WidgetTester tester, {
     required SubjectPickerData data,
+    AsyncValue<SubjectPickerData>? asyncValue,
     SubjectSelection? current,
     ThemeData? theme,
     double textScale = 1,
+    bool settle = true,
     AsyncValue<int> Function(String planId)? total,
   }) async {
     await tester.pumpWidget(
@@ -90,7 +95,7 @@ class PickerHarness {
         key: UniqueKey(),
         overrides: [
           subjectPickerDataProvider.overrideWith(
-            (ref) => AsyncValue.data(data),
+            (ref) => asyncValue ?? AsyncValue.data(data),
           ),
           planTotalMsProvider.overrideWith(
             (ref, id) => total?.call(id) ?? const AsyncData<int>(0),
@@ -127,7 +132,12 @@ class PickerHarness {
       ),
     );
     await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+    }
   }
 }
 
@@ -288,10 +298,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('picker_no_matches')), findsOneWidget);
-      expect(
-        find.byKey(const Key('picker_new_subject_button')),
-        findsOneWidget,
-      );
+      expect(find.text(EmptyStateCopy.pickerNoMatch('zzz')), findsOneWidget);
+      expect(find.byKey(const Key('picker_new_subject_button')), findsNothing);
+
+      await tester.tap(find.text(EmptyStateCopy.newSubject));
+      await tester.pump();
+      expect(harness.createSubjectCalls, 1);
+      expect(harness.lastInitialPlanId, 'gen');
 
       await tester.tap(find.byKey(const Key('picker_search_clear')));
       await tester.pumpAndSettle();
@@ -301,6 +314,66 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('picker_no_matches')), findsNothing);
+    });
+
+    testWidgets('a picker with no subjects shows the shared empty state and '
+        'keeps the plan choice', (tester) async {
+      await harness.pump(tester, data: buildData(subjects: const []));
+
+      expect(find.byKey(const Key('picker_no_subjects')), findsOneWidget);
+      expect(find.text(EmptyStateCopy.pickerNoSubjects), findsOneWidget);
+      expect(
+        find.byKey(const Key('picker_no_subject_row_gen')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('picker_new_subject_button')), findsNothing);
+
+      await tester.tap(find.text(EmptyStateCopy.newSubject));
+      await tester.pump();
+
+      expect(harness.createSubjectCalls, 1);
+      expect(harness.lastInitialPlanId, 'gen');
+    });
+
+    testWidgets('a plan with no subjects gets an inline hint', (tester) async {
+      await harness.pump(
+        tester,
+        data: buildData(subjects: [makeSubject('bcs-eng', 'bcs', 'English')]),
+      );
+
+      expect(
+        find.byKey(const Key('picker_plan_no_subjects_gen')),
+        findsOneWidget,
+      );
+      expect(find.text(EmptyStateCopy.pickerPlanNoSubjects), findsOneWidget);
+      expect(
+        find.byKey(const Key('picker_plan_no_subjects_bcs')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('loading shows AppLoading and an error shows AppErrorState', (
+      tester,
+    ) async {
+      await harness.pump(
+        tester,
+        data: buildData(),
+        asyncValue: const AsyncLoading<SubjectPickerData>(),
+        settle: false,
+      );
+      expect(find.byType(AppLoading), findsOneWidget);
+
+      await harness.pump(
+        tester,
+        data: buildData(),
+        asyncValue: AsyncError<SubjectPickerData>(
+          StateError('picker exploded'),
+          StackTrace.empty,
+        ),
+      );
+      expect(find.byType(AppErrorState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
+      expect(find.text('picker exploded'), findsNothing);
     });
 
     testWidgets('tapping a plan header collapses its rows and expands again; a '

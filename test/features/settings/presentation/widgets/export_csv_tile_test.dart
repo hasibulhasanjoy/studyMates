@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/settings/data/csv_export_service.dart';
 import 'package:studymates/features/settings/presentation/csv_export_providers.dart';
 import 'package:studymates/features/settings/presentation/widgets/export_csv_tile.dart';
@@ -24,9 +25,7 @@ void main() {
   Future<void> pumpTile(WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          csvExportServiceProvider.overrideWithValue(exporter),
-        ],
+        overrides: [csvExportServiceProvider.overrideWithValue(exporter)],
         child: const MaterialApp(home: Scaffold(body: ExportCsvTile())),
       ),
     );
@@ -48,9 +47,8 @@ void main() {
   });
 
   testWidgets('a successful export is silent', (WidgetTester tester) async {
-    when(() => exporter.export()).thenAnswer(
-      (_) async => const CsvExportSuccess(2),
-    );
+    when(() => exporter.export())
+        .thenAnswer((_) async => const CsvExportSuccess(2));
 
     await pumpTile(tester);
     await tester.tap(find.text('Export all logs (CSV)'));
@@ -65,19 +63,15 @@ void main() {
   testWidgets('an empty export shows the exact message', (
     WidgetTester tester,
   ) async {
-    when(() => exporter.export()).thenAnswer(
-      (_) async => const CsvExportNothingToExport(),
-    );
+    when(() => exporter.export())
+        .thenAnswer((_) async => const CsvExportNothingToExport());
 
     await pumpTile(tester);
     await tester.tap(find.text('Export all logs (CSV)'));
     await tester.pump();
     await tester.pump();
 
-    expect(
-      find.text('Nothing to export yet. Finish a study session first.'),
-      findsOneWidget,
-    );
+    expect(find.text(EmptyStateCopy.exportNoLogs), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 400));
   });
@@ -103,8 +97,7 @@ void main() {
   testWidgets('while busy the row is disabled and a second tap is ignored', (
     WidgetTester tester,
   ) async {
-    final Completer<CsvExportResult> completer =
-        Completer<CsvExportResult>();
+    final Completer<CsvExportResult> completer = Completer<CsvExportResult>();
     when(() => exporter.export()).thenAnswer((_) => completer.future);
 
     await pumpTile(tester);

@@ -4,6 +4,8 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/app_empty_state.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/features/timer/domain/today_summary.dart';
 import 'package:studymates/features/timer/presentation/widgets/today_sessions_list.dart';
@@ -118,24 +120,10 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('shows empty state text', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: lightTheme,
-          home: Scaffold(
-            body: TodaySessionsList(rows: const [], zone: zone),
-          ),
-        ),
-      );
-
-      expect(
-        find.text('No sessions yet today. Ready when you are.'),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('shows error line', (tester) async {
+    testWidgets('shows the shared idle empty state with an add action', (
+      tester,
+    ) async {
+      int taps = 0;
       await tester.pumpWidget(
         MaterialApp(
           theme: lightTheme,
@@ -143,13 +131,40 @@ void main() {
             body: TodaySessionsList(
               rows: const [],
               zone: zone,
-              error: 'Couldn\'t load your sessions.',
+              onAddPastSession: () => taps++,
             ),
           ),
         ),
       );
 
-      expect(find.text('Couldn\'t load your sessions.'), findsOneWidget);
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.todayIdle), findsOneWidget);
+      expect(find.text(EmptyStateCopy.addPastSession), findsOneWidget);
+
+      await tester.tap(find.text(EmptyStateCopy.addPastSession));
+      expect(taps, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('while active, explains that the session appears after stop', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          home: Scaffold(
+            body: TodaySessionsList(
+              rows: const [],
+              zone: zone,
+              isActive: true,
+              onAddPastSession: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(EmptyStateCopy.todayRunning), findsOneWidget);
+      expect(find.text(EmptyStateCopy.addPastSession), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

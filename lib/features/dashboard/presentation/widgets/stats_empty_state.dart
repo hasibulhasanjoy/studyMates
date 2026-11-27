@@ -1,74 +1,53 @@
 import 'package:flutter/material.dart';
-import 'package:material_symbols_icons/symbols.dart';
 
-import '../../../../core/theme/text_styles.dart';
-import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/empty_state_copy.dart';
 import '../../domain/stats_range.dart';
 
 /// Friendly empty state for a range with no sessions (functional spec A13).
 ///
-/// Stats-specific on purpose: T-37 will add the shared empty-state widget and
-/// this screen can then adopt it without changing its copy or action.
+/// A thin wrapper over [AppEmptyState]: the copy depends on the range and on
+/// whether today is inside it, while the action itself is decided by the
+/// screen (start a session today, or jump back to today).
 class StatsEmptyState extends StatelessWidget {
   /// Creates the empty state for [mode].
   const StatsEmptyState({
     super.key,
     required this.mode,
-    required this.onAddSession,
+    required this.containsToday,
+    required this.onAction,
   });
 
-  /// Selects the range-specific title.
+  /// Selects the range-specific copy.
   final StatsRangeKind mode;
 
-  /// Opens the manual Add session form.
-  final VoidCallback onAddSession;
+  /// Whether the visible range includes the current study day.
+  final bool containsToday;
 
-  String get _title => switch (mode) {
-    StatsRangeKind.day => 'No sessions on this day',
-    StatsRangeKind.week => 'No sessions this week',
-    StatsRangeKind.month => 'No sessions this month',
+  /// Starts a session (today in range) or returns to today.
+  final VoidCallback onAction;
+
+  String get _message => switch (mode) {
+    StatsRangeKind.day =>
+      containsToday
+          ? EmptyStateCopy.statsDayToday
+          : EmptyStateCopy.statsDayOther,
+    StatsRangeKind.week => EmptyStateCopy.statsWeek,
+    StatsRangeKind.month => EmptyStateCopy.statsMonth,
   };
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: kScreenPaddingH,
-          vertical: kSpace32,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Symbols.bar_chart,
-              size: kStatsEmptyIconSize,
-              color: scheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: kSpace16),
-            Text(
-              _title,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.title,
-            ),
-            const SizedBox(height: kSpace8),
-            Text(
-              'Sessions you finish will show up here.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: kSpace24),
-            FilledButton.tonalIcon(
-              onPressed: onAddSession,
-              icon: const Icon(Symbols.add),
-              label: const Text('Add session'),
-            ),
-          ],
-        ),
-      ),
+    return AppEmptyState(
+      key: const Key('stats_empty'),
+      icon: mode == StatsRangeKind.month
+          ? Icons.calendar_month
+          : Icons.bar_chart,
+      message: _message,
+      actionLabel: containsToday
+          ? EmptyStateCopy.startStudying
+          : EmptyStateCopy.goToToday,
+      onAction: onAction,
     );
   }
 }

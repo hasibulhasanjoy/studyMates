@@ -7,6 +7,7 @@ import 'package:studymates/features/dashboard/presentation/widgets/study_sparkli
 import 'package:studymates/features/timer/data/timer_providers.dart';
 import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
 import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
 import 'package:studymates/features/plans/presentation/widgets/plan_total_header.dart';
@@ -57,8 +58,8 @@ void main() {
 
       await harness.pumpAt(tester, AppRoutes.planDetailPath(bcs.id));
 
-      expect(find.text('No subjects yet. Add the first one.'), findsOneWidget);
-      expect(find.text('Add subject'), findsOneWidget);
+      expect(find.text(EmptyStateCopy.planNoSubjects), findsOneWidget);
+      expect(find.text(EmptyStateCopy.addSubject), findsOneWidget);
       expect(find.byType(SubjectListTile), findsNothing);
 
       await unmountPlansApp(tester);

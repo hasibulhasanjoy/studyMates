@@ -70,6 +70,22 @@ void main() {
     );
   });
 
+  test('goToToday keeps the mode and selects the current study day', () {
+    final ProviderContainer container = buildContainer();
+    final StatsSelectionNotifier notifier = container.read(
+      statsSelectionProvider.notifier,
+    );
+
+    notifier.previous();
+    notifier.previous();
+    notifier.setMode(StatsRangeKind.week);
+    notifier.goToToday();
+
+    final StatsSelection selection = container.read(statsSelectionProvider);
+    expect(selection.kind, StatsRangeKind.week);
+    expect(selection.selectedDate, const DateOnly(2026, 11, 10));
+  });
+
   test('switching mode keeps the selected date (A6)', () {
     final ProviderContainer container = buildContainer();
     final StatsSelectionNotifier notifier = container.read(

@@ -43,6 +43,10 @@ final class StatsSelection {
     StatsRangeKind.month => CalendarMonth.lastOfMonth(selectedDate),
   };
 
+  /// Whether [date] falls inside the visible range, both bounds included.
+  bool containsDate(DateOnly date) =>
+      date >= rangeStartDate && date <= rangeEndDate;
+
   /// The same selection with another mode, keeping the selected date (A6).
   StatsSelection withMode(StatsRangeKind mode) =>
       StatsSelection(kind: mode, selectedDate: selectedDate);

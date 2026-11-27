@@ -238,7 +238,7 @@ void main() {
       await harness.pumpAt(tester, AppRoutes.planDetailPath(bcs.id));
 
       expect(find.byKey(const Key('add_subject_fab')), findsNothing);
-      expect(find.byKey(const Key('empty_add_subject_button')), findsNothing);
+      expect(find.text('Add subject'), findsNothing);
 
       await unmountPlansApp(tester);
     });

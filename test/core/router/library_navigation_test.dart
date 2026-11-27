@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/router/app_router.dart';
 import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/plans/presentation/library_screen.dart';
 import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
 import 'package:studymates/main.dart';
@@ -47,7 +48,7 @@ void main() {
 
       expect(find.byType(PlanDetailScreen), findsOneWidget);
       expect(find.text('Subjects'), findsOneWidget);
-      expect(find.text('No subjects yet. Add the first one.'), findsOneWidget);
+      expect(find.text(EmptyStateCopy.planNoSubjects), findsOneWidget);
 
       await _unmount(tester);
     });

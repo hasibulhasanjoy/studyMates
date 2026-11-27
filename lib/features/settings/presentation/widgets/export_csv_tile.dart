@@ -3,12 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/empty_state_copy.dart';
 import '../../data/csv_export_service.dart';
 import '../csv_export_controller.dart';
-
-/// Message shown when there is no completed session to export (D14).
-const String kCsvExportEmptyMessage =
-    'Nothing to export yet. Finish a study session first.';
 
 /// Message shown when reading, writing or sharing failed (D14).
 const String kCsvExportFailureMessage =
@@ -31,19 +28,17 @@ class ExportCsvTile extends ConsumerWidget {
       CsvExportState? previous,
       CsvExportState next,
     ) {
-      if (next.resultToken == 0 ||
-          next.resultToken == previous?.resultToken) {
+      if (next.resultToken == 0 || next.resultToken == previous?.resultToken) {
         return;
       }
       final String? message = switch (next.result) {
-        CsvExportNothingToExport() => kCsvExportEmptyMessage,
+        CsvExportNothingToExport() => EmptyStateCopy.exportNoLogs,
         CsvExportFailure() => kCsvExportFailureMessage,
         _ => null,
       };
       if (message == null) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     });
 
     return ListTile(

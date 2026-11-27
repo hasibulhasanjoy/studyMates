@@ -27,6 +27,21 @@ void main() {
       expect(s.rangeEndDate, const DateOnly(2026, 11, 11));
     });
 
+    test('containsDate includes both range bounds', () {
+      final StatsSelection weekRange = week(2026, 11, 11);
+      expect(weekRange.containsDate(const DateOnly(2026, 11, 5)), isTrue);
+      expect(weekRange.containsDate(const DateOnly(2026, 11, 8)), isTrue);
+      expect(weekRange.containsDate(const DateOnly(2026, 11, 11)), isTrue);
+      expect(weekRange.containsDate(const DateOnly(2026, 11, 4)), isFalse);
+      expect(weekRange.containsDate(const DateOnly(2026, 11, 12)), isFalse);
+
+      final StatsSelection monthRange = month(2026, 11, 20);
+      expect(monthRange.containsDate(const DateOnly(2026, 11, 1)), isTrue);
+      expect(monthRange.containsDate(const DateOnly(2026, 11, 30)), isTrue);
+      expect(monthRange.containsDate(const DateOnly(2026, 10, 31)), isFalse);
+      expect(monthRange.containsDate(const DateOnly(2026, 12, 1)), isFalse);
+    });
+
     test('Month spans the whole calendar month of the selection', () {
       expect(month(2026, 11, 5).rangeStartDate, const DateOnly(2026, 11, 1));
       expect(month(2026, 11, 5).rangeEndDate, const DateOnly(2026, 11, 30));

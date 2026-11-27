@@ -10,6 +10,8 @@ import '../../../../core/domain/time/date_only.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/settings_action.dart';
 import '../../recovery/presentation/widgets/pending_session_banner.dart';
 import './timer_providers.dart';
@@ -160,15 +162,20 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       data: (TodaySummary summary) => TodaySessionsList(
                         rows: summary.rows,
                         zone: ref.watch(zoneRulesProvider),
+                        isActive: activeAsync.asData?.value != null,
+                        onAddPastSession: () =>
+                            context.push(AppRoutes.sessionNew),
                       ),
-                      loading: () => TodaySessionsList(
-                        rows: const [],
-                        zone: ref.watch(zoneRulesProvider),
+                      loading: () => const AppLoading(
+                        key: Key('today_sessions_loading'),
+                        compact: true,
                       ),
-                      error: (_, __) => TodaySessionsList(
-                        rows: const [],
-                        zone: ref.watch(zoneRulesProvider),
-                        error: 'Couldn\'t load your sessions.',
+                      error: (error, stackTrace) => AppErrorState(
+                        key: const Key('today_sessions_error'),
+                        error: error,
+                        stackTrace: stackTrace,
+                        compact: true,
+                        onRetry: () => ref.invalidate(todaySummaryProvider),
                       ),
                     ),
                     const SizedBox(height: kSpace32), // clear bottom nav

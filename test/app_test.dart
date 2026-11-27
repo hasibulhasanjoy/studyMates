@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/time/clock.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/recovery/presentation/providers/launch_sequence_controller.dart';
 import 'package:studymates/features/settings/data/settings_repository_impl.dart';
 import 'package:studymates/features/timer/data/drift_timer_repository.dart';
@@ -174,12 +175,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     final clock = FakeClock(bootNowMs);
 
-    await pumpApp(
-      tester,
-      db,
-      clock.call,
-      seedOnboardingDone: false,
-    );
+    await pumpApp(tester, db, clock.call, seedOnboardingDone: false);
 
     expect(find.text('StudyMates'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
@@ -196,12 +192,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     final clock = FakeClock(bootNowMs);
 
-    await pumpApp(
-      tester,
-      db,
-      clock.call,
-      seedOnboardingDone: false,
-    );
+    await pumpApp(tester, db, clock.call, seedOnboardingDone: false);
     expect(find.text('Get started'), findsOneWidget);
 
     await SettingsRepositoryImpl(db).setOnboardingDone(true);
@@ -230,19 +221,19 @@ void main() {
 
     await tester.tap(navTab('Stats'));
     await tester.pumpAndSettle();
-    expect(find.text('No sessions on this day'), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsDayToday), findsOneWidget);
 
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
-    expect(find.text('No sessions this week'), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsWeek), findsOneWidget);
 
     await tester.tap(navTab('Today'));
     await tester.pumpAndSettle();
     await tester.tap(navTab('Stats'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No sessions this week'), findsOneWidget);
-    expect(find.text('No sessions on this day'), findsNothing);
+    expect(find.text(EmptyStateCopy.statsWeek), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsDayToday), findsNothing);
 
     await unmountApp(tester);
     await db.close();

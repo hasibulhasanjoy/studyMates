@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
+import '../../../core/widgets/empty_state_copy.dart';
 import '../domain/plan.dart';
 import '../domain/plan_with_subject_count.dart';
 import 'providers/library_providers.dart';
@@ -46,15 +50,27 @@ class LibraryScreen extends ConsumerWidget {
       ),
       body: plans.when(
         data: (entries) => entries.isEmpty
-            ? _EmptyLibrary(onAdd: () => _openCreatePlan(context))
+            ? AppEmptyState(
+                key: const Key('library_empty'),
+                icon: Icons.folder_open_outlined,
+                message: EmptyStateCopy.libraryNoPlans,
+                actionLabel: EmptyStateCopy.addPlan,
+                onAction: () => _openCreatePlan(context),
+              )
             : _PlanList(
                 entries: entries,
+                showArchived: showArchived,
                 onOpen: (plan) =>
                     context.push(AppRoutes.planDetailPath(plan.id)),
                 onEdit: (plan) => _openEditPlan(context, plan),
               ),
-        loading: () => const _LibraryLoading(),
-        error: (error, stackTrace) => const _LibraryError(),
+        loading: () => const AppLoading(key: Key('library_loading')),
+        error: (error, stackTrace) => AppErrorState(
+          key: const Key('library_error'),
+          error: error,
+          stackTrace: stackTrace,
+          onRetry: () => ref.invalidate(libraryPlansProvider),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         key: const Key('add_plan_fab'),
@@ -78,16 +94,21 @@ class LibraryScreen extends ConsumerWidget {
 class _PlanList extends StatelessWidget {
   const _PlanList({
     required this.entries,
+    required this.showArchived,
     required this.onOpen,
     required this.onEdit,
   });
 
   final List<PlanWithSubjectCount> entries;
+  final bool showArchived;
   final ValueChanged<Plan> onOpen;
   final ValueChanged<Plan> onEdit;
 
   @override
   Widget build(BuildContext context) {
+    final bool hasArchived = entries.any((entry) => entry.plan.isArchived);
+    final bool showNothingArchived = showArchived && !hasArchived;
+
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(
         kScreenPaddingH,
@@ -95,9 +116,19 @@ class _PlanList extends StatelessWidget {
         kScreenPaddingH,
         kSpace32,
       ),
-      itemCount: entries.length,
+      itemCount: entries.length + (showNothingArchived ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: kSpace12),
       itemBuilder: (context, index) {
+        if (index == entries.length) {
+          return const AppEmptyState(
+            key: Key('library_no_archived'),
+            icon: Icons.archive_outlined,
+            message: EmptyStateCopy.libraryNoArchived,
+            compact: true,
+            bottomInset: 0,
+          );
+        }
+
         final entry = entries[index];
         return PlanCard(
           key: ValueKey('plan_card_${entry.plan.id}'),
@@ -107,92 +138,6 @@ class _PlanList extends StatelessWidget {
           onEdit: () => onEdit(entry.plan),
         );
       },
-    );
-  }
-}
-
-/// Shown while the plan stream has not emitted yet.
-class _LibraryLoading extends StatelessWidget {
-  const _LibraryLoading();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      key: Key('library_loading'),
-      child: SizedBox(
-        width: kSpace32,
-        height: kSpace32,
-        child: CircularProgressIndicator(),
-      ),
-    );
-  }
-}
-
-/// Shown when the plan stream fails. The raw error is never displayed.
-class _LibraryError extends StatelessWidget {
-  const _LibraryError();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      key: const Key('library_error'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, color: theme.colorScheme.error),
-            const SizedBox(height: kSpace16),
-            Text(
-              'Something went wrong while loading your plans.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown when there are no plans at all (edge case: General normally exists).
-class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary({required this.onAdd});
-
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      key: const Key('library_empty'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.folder_outlined,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(height: kSpace16),
-            Text(
-              'No plans yet. Add your first one.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: kSpace24),
-            FilledButton(
-              key: const Key('empty_add_plan_button'),
-              onPressed: onAdd,
-              child: const Text('Add plan'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

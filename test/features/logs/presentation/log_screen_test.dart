@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/filters/domain/session_filter.dart';
-import 'package:studymates/core/filters/presentation/filtered_empty_state.dart';
+
 import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
 import 'package:studymates/core/filters/presentation/session_filter_bar.dart';
 import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/app_empty_state.dart';
+import 'package:studymates/core/widgets/app_error_state.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/core/widgets/settings_action.dart';
 import 'package:studymates/features/logs/domain/log_repository.dart';
 import 'package:studymates/features/logs/domain/log_session_item.dart';
@@ -262,9 +265,9 @@ void main() {
       await deliver(tester);
 
       expect(find.byType(LogEmptyState), findsOneWidget);
-      expect(find.text(kLogEmptyTitle), findsOneWidget);
+      expect(find.text(EmptyStateCopy.logEmpty), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('log_empty_add_button')));
+      await tester.tap(find.text(EmptyStateCopy.addSession));
       await tester.pump();
       expect(visited, <String>[AppRoutes.sessionNew]);
 
@@ -376,10 +379,11 @@ void main() {
       fake.fail(StateError('boom'));
       await deliver(tester);
 
-      expect(find.text(kLogErrorText), findsOneWidget);
-      expect(find.text(kLogRetryLabel), findsOneWidget);
+      expect(find.byType(AppErrorState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
+      expect(find.text('boom'), findsNothing);
 
-      await tester.tap(find.text(kLogRetryLabel));
+      await tester.tap(find.text(EmptyStateCopy.tryAgain));
       await deliver(tester);
 
       expect(fake.limits, <int>[kLogPageSize, kLogPageSize]);
@@ -396,7 +400,7 @@ void main() {
       await deliver(tester);
 
       expect(find.byType(LogSessionRow), findsOneWidget);
-      expect(find.text(kLogErrorText), findsNothing);
+      expect(find.text(EmptyStateCopy.errorGeneric), findsNothing);
 
       await unmount(tester);
     });
@@ -688,7 +692,9 @@ void main() {
       await deliver(tester);
       expect(fake.limits, <int>[kLogPageSize, kLogPageSize * 2]);
 
-      containerOf(tester).read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
+      containerOf(tester)
+          .read(logFilterProvider.notifier)
+          .selectPlan(kBcsPlanId);
       await deliver(tester);
 
       expect(fake.limits.last, kLogPageSize);
@@ -704,40 +710,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a filtered empty page shows Clear filters, not the Log empty', (
-      tester,
-    ) async {
-      final List<String> visited = <String>[];
-      final FakeLogRepository fake = await pumpLog(tester, visited: visited);
-      final ProviderContainer container = containerOf(tester);
-      container.read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
-      await deliver(tester);
-      fake.emit(LogPage(items: const <LogSessionItem>[], hasMore: false));
-      await deliver(tester);
+    testWidgets(
+      'a filtered empty page shows Clear filters, not the Log empty',
+      (tester) async {
+        final List<String> visited = <String>[];
+        final FakeLogRepository fake = await pumpLog(tester, visited: visited);
+        final ProviderContainer container = containerOf(tester);
+        container.read(logFilterProvider.notifier).selectPlan(kBcsPlanId);
+        await deliver(tester);
+        fake.emit(LogPage(items: const <LogSessionItem>[], hasMore: false));
+        await deliver(tester);
 
-      expect(find.byType(FilteredEmptyState), findsOneWidget);
-      expect(find.text(kFilteredEmptyTitle), findsOneWidget);
-      expect(find.byType(LogEmptyState), findsNothing);
+        expect(find.byType(AppEmptyState), findsOneWidget);
+        expect(find.text(EmptyStateCopy.logFiltered), findsOneWidget);
+        expect(find.byType(LogEmptyState), findsNothing);
 
-      await tester.tap(find.byKey(const Key('filtered_empty_clear_button')));
-      await deliver(tester);
-      expect(container.read(logFilterProvider).isEmpty, isTrue);
+        await tester.tap(find.text(EmptyStateCopy.clearFilters));
+        await deliver(tester);
+        expect(container.read(logFilterProvider).isEmpty, isTrue);
 
-      fake.emit(
-        LogPage(
-          items: <LogSessionItem>[
-            completed('s1', DateTime.utc(2026, 11, 11, 8), 30),
-          ],
-          hasMore: false,
-        ),
-      );
-      await deliver(tester);
-      expect(find.byType(FilteredEmptyState), findsNothing);
-      expect(find.byType(LogSessionRow), findsOneWidget);
+        fake.emit(
+          LogPage(
+            items: <LogSessionItem>[
+              completed('s1', DateTime.utc(2026, 11, 11, 8), 30),
+            ],
+            hasMore: false,
+          ),
+        );
+        await deliver(tester);
+        expect(find.byType(AppEmptyState), findsNothing);
+        expect(find.byType(LogSessionRow), findsOneWidget);
 
-      await unmount(tester);
-      expect(tester.takeException(), isNull);
-    });
+        await unmount(tester);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('the All chip clears a plan filter and re-queries', (
       tester,
@@ -760,4 +767,3 @@ void main() {
     });
   });
 }
-

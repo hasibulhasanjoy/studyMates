@@ -14,7 +14,10 @@ import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/router/app_routes.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/core/filters/presentation/filtered_empty_state.dart';
+import 'package:studymates/core/widgets/app_empty_state.dart';
+import 'package:studymates/core/widgets/app_error_state.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
+
 import 'package:studymates/core/filters/presentation/session_filter_bar.dart';
 import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
 import 'package:studymates/features/dashboard/domain/stats_range.dart';
@@ -124,6 +127,7 @@ void main() {
     required List<String> visited,
     StatsRepository? repository,
     PendingSessionInfo? pending,
+    bool seedSessions = true,
   }) async {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     await db.select(db.plans).get(); // opens and seeds the default plan
@@ -138,35 +142,37 @@ void main() {
       name: 'English',
     );
 
-    // Today (Thu 12 Nov): 09:00-10:30, Math.
-    await seedSession(
-      db,
-      id: 'today',
-      planId: 'plan-a',
-      subjectId: 'subject-math',
-      startedAt: at(11, 12, 9, 0),
-      endedAt: at(11, 12, 10, 30),
-      segments: <(int, int?)>[(at(11, 12, 9, 0), at(11, 12, 10, 30))],
-    );
-    // This week (Tue 10 Nov): 08:00-09:00, English.
-    await seedSession(
-      db,
-      id: 'week',
-      planId: 'plan-b',
-      subjectId: 'subject-english',
-      startedAt: at(11, 10, 8, 0),
-      endedAt: at(11, 10, 9, 0),
-      segments: <(int, int?)>[(at(11, 10, 8, 0), at(11, 10, 9, 0))],
-    );
-    // Earlier this month (Mon 2 Nov): 07:00-08:00, no subject.
-    await seedSession(
-      db,
-      id: 'month',
-      planId: 'plan-a',
-      startedAt: at(11, 2, 7, 0),
-      endedAt: at(11, 2, 8, 0),
-      segments: <(int, int?)>[(at(11, 2, 7, 0), at(11, 2, 8, 0))],
-    );
+    if (seedSessions) {
+      // Today (Thu 12 Nov): 09:00-10:30, Math.
+      await seedSession(
+        db,
+        id: 'today',
+        planId: 'plan-a',
+        subjectId: 'subject-math',
+        startedAt: at(11, 12, 9, 0),
+        endedAt: at(11, 12, 10, 30),
+        segments: <(int, int?)>[(at(11, 12, 9, 0), at(11, 12, 10, 30))],
+      );
+      // This week (Tue 10 Nov): 08:00-09:00, English.
+      await seedSession(
+        db,
+        id: 'week',
+        planId: 'plan-b',
+        subjectId: 'subject-english',
+        startedAt: at(11, 10, 8, 0),
+        endedAt: at(11, 10, 9, 0),
+        segments: <(int, int?)>[(at(11, 10, 8, 0), at(11, 10, 9, 0))],
+      );
+      // Earlier this month (Mon 2 Nov): 07:00-08:00, no subject.
+      await seedSession(
+        db,
+        id: 'month',
+        planId: 'plan-a',
+        startedAt: at(11, 2, 7, 0),
+        endedAt: at(11, 2, 8, 0),
+        segments: <(int, int?)>[(at(11, 2, 7, 0), at(11, 2, 8, 0))],
+      );
+    }
 
     final FakeClock clock = FakeClock(at(11, 12, 12, 0));
     final GoRouter router = GoRouter(
@@ -176,6 +182,13 @@ void main() {
           path: AppRoutes.stats,
           builder: (BuildContext context, GoRouterState state) =>
               const StatsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.today,
+          builder: (BuildContext context, GoRouterState state) {
+            visited.add(AppRoutes.today);
+            return const Scaffold(body: Center(child: Text('today page')));
+          },
         ),
         GoRoute(
           path: AppRoutes.sessionNew,
@@ -274,10 +287,7 @@ void main() {
     }
     expect(find.text('Sessions'), findsOneWidget);
     expect(find.text('Plan Alpha \u203A Math'), findsOneWidget);
-    expect(
-      find.text('9:00 AM \u2013 10:30 AM \u00B7 1h 30m'),
-      findsOneWidget,
-    );
+    expect(find.text('9:00 AM \u2013 10:30 AM \u00B7 1h 30m'), findsOneWidget);
 
     await tester.ensureVisible(session);
     await tester.pump();
@@ -362,7 +372,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('empty month keeps the calendar and its one-line message', (
+  testWidgets('an empty month shows the empty state instead of the calendar', (
     WidgetTester tester,
   ) async {
     await pumpStats(tester, visited: <String>[]);
@@ -378,15 +388,16 @@ void main() {
     await tester.pump();
     for (int i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 10));
-      if (find.text(kMonthHeatmapEmptyText).evaluate().isNotEmpty) break;
+      if (find.byType(StatsEmptyState).evaluate().isNotEmpty) break;
     }
 
     expect(find.text('October 2026'), findsOneWidget);
-    expect(find.byType(MonthHeatmap), findsOneWidget);
-    expect(find.text(kMonthHeatmapEmptyText), findsOneWidget);
-    expect(find.byType(StatsEmptyState), findsNothing);
+    expect(find.byType(MonthHeatmap), findsNothing);
+    expect(find.byType(StatsEmptyState), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsMonth), findsOneWidget);
+    expect(find.text(EmptyStateCopy.goToToday), findsOneWidget);
     expect(find.text('Breakdown'), findsNothing);
-    expect(find.text('Add session'), findsNothing);
+    expect(find.text(EmptyStateCopy.startStudying), findsNothing);
 
     await unmount(tester);
   });
@@ -414,8 +425,7 @@ void main() {
     expect(chart.barGroups, hasLength(7));
     final double totalMinutes = chart.barGroups.fold(
       0,
-      (double sum, BarChartGroupData group) =>
-          sum + group.barRods.single.toY,
+      (double sum, BarChartGroupData group) => sum + group.barRods.single.toY,
     );
     expect(totalMinutes, 150);
     expect(chart.barGroups[4].barRods.single.toY, 60);
@@ -465,7 +475,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('empty range shows its copy and Add session opens the form', (
+  testWidgets('an empty past day offers Go to today and returns to today', (
     WidgetTester tester,
   ) async {
     final List<String> visited = <String>[];
@@ -475,17 +485,37 @@ void main() {
     await tester.pump();
     for (int i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 10));
-      if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
+      if (find.byType(StatsEmptyState).evaluate().isNotEmpty) break;
     }
 
     expect(find.byType(StatsEmptyState), findsOneWidget);
-    expect(find.text('No sessions on this day'), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsDayOther), findsOneWidget);
+    expect(find.text(EmptyStateCopy.goToToday), findsOneWidget);
     expect(find.text('Day'), findsOneWidget);
 
-    await tester.tap(find.text('Add session'));
+    await tester.tap(find.text(EmptyStateCopy.goToToday));
+    await tester.pump();
+    expect(find.text('Today'), findsOneWidget);
+    expect(visited, isEmpty);
+
+    await unmount(tester);
+  });
+
+  testWidgets('an empty today offers Start studying and opens Today', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited, seedSessions: false);
+
+    expect(find.byType(StatsEmptyState), findsOneWidget);
+    expect(find.text(EmptyStateCopy.statsDayToday), findsOneWidget);
+
+    await tester.tap(find.text(EmptyStateCopy.startStudying));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(visited, contains(AppRoutes.sessionNew));
+
+    expect(visited, contains(AppRoutes.today));
+    expect(find.text('today page'), findsOneWidget);
 
     await unmount(tester);
   });
@@ -511,14 +541,15 @@ void main() {
       repository: _FailingStatsRepository(StateError('stats unavailable')),
     );
 
-    expect(find.text(kStatsErrorText), findsOneWidget);
-    expect(find.text(kStatsRetryLabel), findsOneWidget);
+    expect(find.byType(AppErrorState), findsOneWidget);
+    expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
+    expect(find.text(EmptyStateCopy.tryAgain), findsOneWidget);
     expect(find.text('Day'), findsOneWidget);
 
-    await tester.tap(find.text(kStatsRetryLabel));
+    await tester.tap(find.text(EmptyStateCopy.tryAgain));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text(kStatsErrorText), findsOneWidget);
+    expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
 
     await unmount(tester);
   });
@@ -579,33 +610,34 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('a plan with no matches shows FilteredEmptyState and clears', (
-      WidgetTester tester,
-    ) async {
-      await pumpStats(tester, visited: <String>[]);
-      await tester.tap(find.byKey(const Key('filter_chip_plan')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('filter_plan_plan-b')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await settle(tester);
+    testWidgets(
+      'a plan with no matches shows the filtered empty state and clears',
+      (WidgetTester tester) async {
+        await pumpStats(tester, visited: <String>[]);
+        await tester.tap(find.byKey(const Key('filter_chip_plan')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('filter_plan_plan-b')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await settle(tester);
 
-      expect(find.byType(FilteredEmptyState), findsOneWidget);
-      expect(find.byType(StatsEmptyState), findsNothing);
-      expect(find.text(kFilteredEmptyTitle), findsOneWidget);
-      expect(containerOf(tester).read(statsFilterProvider).planId, 'plan-b');
+        expect(find.byType(AppEmptyState), findsOneWidget);
+        expect(find.byType(StatsEmptyState), findsNothing);
+        expect(find.text(EmptyStateCopy.statsFiltered), findsOneWidget);
+        expect(containerOf(tester).read(statsFilterProvider).planId, 'plan-b');
 
-      await tester.tap(find.byKey(const Key('filtered_empty_clear_button')));
-      await settle(tester);
+        await tester.tap(find.text(EmptyStateCopy.clearFilter));
+        await settle(tester);
 
-      expect(containerOf(tester).read(statsFilterProvider).isEmpty, isTrue);
-      expect(find.byType(FilteredEmptyState), findsNothing);
-      expect(find.text('1h 30m'), findsNWidgets(2));
+        expect(containerOf(tester).read(statsFilterProvider).isEmpty, isTrue);
+        expect(find.byType(AppEmptyState), findsNothing);
+        expect(find.text('1h 30m'), findsNWidgets(2));
 
-      await unmount(tester);
-    });
+        await unmount(tester);
+      },
+    );
 
     testWidgets('a Week plan filter narrows the cards and breakdown', (
       WidgetTester tester,
@@ -616,7 +648,9 @@ void main() {
       expect(find.text('Plan Alpha'), findsOneWidget);
       expect(find.text('Plan Beta'), findsOneWidget);
 
-      containerOf(tester).read(statsFilterProvider.notifier).selectPlan('plan-b');
+      containerOf(tester)
+          .read(statsFilterProvider.notifier)
+          .selectPlan('plan-b');
       await settle(tester);
 
       expect(find.text('Plan Alpha'), findsNothing);
@@ -632,15 +666,20 @@ void main() {
     ) async {
       await pumpStats(tester, visited: <String>[]);
       final ProviderContainer container = containerOf(tester);
-      container.read(statsFilterProvider.notifier).selectSubject('subject-math');
+      container
+          .read(statsFilterProvider.notifier)
+          .selectSubject('subject-math');
       await settle(tester);
 
       expect(container.read(statsFilterProvider).subjectId, 'subject-math');
       expect(find.text('1h 30m'), findsNWidgets(2));
 
-      container.read(statsFilterProvider.notifier).selectSubject('subject-english');
+      container
+          .read(statsFilterProvider.notifier)
+          .selectSubject('subject-english');
       await settle(tester);
-      expect(find.byType(FilteredEmptyState), findsOneWidget);
+      expect(find.byType(AppEmptyState), findsOneWidget);
+      expect(find.text(EmptyStateCopy.statsFiltered), findsOneWidget);
 
       await unmount(tester);
     });
@@ -653,11 +692,13 @@ void main() {
       await settle(tester);
       expect(find.byType(MonthHeatmap), findsOneWidget);
 
-      containerOf(tester).read(statsFilterProvider.notifier).selectPlan('plan-b');
+      containerOf(tester)
+          .read(statsFilterProvider.notifier)
+          .selectPlan('plan-b');
       await settle(tester);
 
       expect(find.byType(MonthHeatmap), findsOneWidget);
-      expect(find.byType(FilteredEmptyState), findsNothing);
+      expect(find.byType(AppEmptyState), findsNothing);
       expect(find.text('Plan Alpha'), findsNothing);
       expect(find.text('Plan Beta'), findsWidgets);
 

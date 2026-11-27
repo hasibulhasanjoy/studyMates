@@ -5,12 +5,16 @@ import 'package:go_router/go_router.dart';
 import '../../../core/domain/time/date_only.dart';
 import '../../../core/domain/time/zone_rules.dart';
 import '../../../core/filters/domain/session_filter.dart';
-import '../../../core/filters/presentation/filtered_empty_state.dart';
+
 import '../../../core/filters/presentation/resolved_filter_provider.dart';
 import '../../../core/filters/presentation/session_filter_bar.dart';
 import '../../../core/filters/presentation/session_filter_notifier.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_empty_state.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
+import '../../../core/widgets/empty_state_copy.dart';
 import '../../../core/widgets/settings_action.dart';
 import '../../timer/presentation/providers/today_providers.dart';
 import '../domain/log_grouper.dart';
@@ -20,12 +24,6 @@ import 'log_providers.dart';
 import 'widgets/log_day_header.dart';
 import 'widgets/log_empty_state.dart';
 import 'widgets/log_session_row.dart';
-
-/// Friendly message when the log cannot be read.
-const String kLogErrorText = 'Couldn\'t load your log.';
-
-/// Retry button label of the log error state.
-const String kLogRetryLabel = 'Try again';
 
 /// Confirmation shown after a manual session is saved (ticket T-22).
 const String kSessionAddedMessage = 'Session added';
@@ -121,9 +119,8 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     );
 
     ref.listen<SessionCriteria>(
-      resolvedFilterProvider(
-        FilterTarget.log,
-      ).select((ResolvedFilter resolved) => resolved.criteria),
+      resolvedFilterProvider(FilterTarget.log)
+          .select((ResolvedFilter resolved) => resolved.criteria),
       (SessionCriteria? previous, SessionCriteria next) {
         if (previous == next) return;
         ref.read(logLimitProvider.notifier).reset();
@@ -144,10 +141,7 @@ class _LogScreenState extends ConsumerState<LogScreen> {
       ),
       body: Column(
         children: <Widget>[
-          const SessionFilterBar(
-            target: FilterTarget.log,
-            showDateRange: true,
-          ),
+          const SessionFilterBar(target: FilterTarget.log, showDateRange: true),
           Expanded(child: _body(asyncView, zone, today, filter)),
         ],
       ),
@@ -171,19 +165,28 @@ class _LogScreenState extends ConsumerState<LogScreen> {
     // the fill-in-between-days case show progress.
     if (view == null) {
       if (asyncView.hasError) {
-        return _LogError(onRetry: () => ref.invalidate(logPageProvider));
+        return AppErrorState(
+          key: const Key('log_error'),
+          error: asyncView.error,
+          stackTrace: asyncView.stackTrace,
+          onRetry: () => ref.invalidate(logPageProvider),
+        );
       }
-      return const Center(child: CircularProgressIndicator());
+      return const AppLoading(key: Key('log_loading'));
     }
 
     if (view.needsMoreToFill) {
-      return const Center(child: CircularProgressIndicator());
+      return const AppLoading(compact: true);
     }
 
     if (view.groups.isEmpty) {
       if (filter.isFiltered) {
-        return FilteredEmptyState(
-          onClear: () => ref.read(logFilterProvider.notifier).clearAll(),
+        return AppEmptyState(
+          key: const Key('log_filtered_empty'),
+          icon: Icons.filter_alt_off_outlined,
+          message: EmptyStateCopy.logFiltered,
+          actionLabel: EmptyStateCopy.clearFilters,
+          onAction: () => ref.read(logFilterProvider.notifier).clearAll(),
         );
       }
       return LogEmptyState(onAdd: _openNewSession);
@@ -224,40 +227,6 @@ class _LogScreenState extends ConsumerState<LogScreen> {
           ),
         };
       },
-    );
-  }
-}
-
-class _LogError extends StatelessWidget {
-  const _LogError({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.error_outline,
-              size: kSpace32,
-              color: theme.colorScheme.error,
-            ),
-            const SizedBox(height: kSpace16),
-            Text(
-              kLogErrorText,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: kSpace24),
-            FilledButton(onPressed: onRetry, child: const Text(kLogRetryLabel)),
-          ],
-        ),
-      ),
     );
   }
 }

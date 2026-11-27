@@ -40,6 +40,18 @@ final class StatsSelectionNotifier extends Notifier<StatsSelection> {
     if (next != state) state = next;
   }
 
+  /// Jumps to the current study day while keeping the selected mode.
+  ///
+  /// Used by the empty range's "Go to today" action so a past range never
+  /// leaves the user with no way back except arrow taps.
+  void goToToday() {
+    final StatsSelection next = StatsSelection(
+      kind: state.kind,
+      selectedDate: _today,
+    );
+    if (next != state) state = next;
+  }
+
   /// Moves one range back; previous is unlimited (A3, A4).
   void previous() {
     final StatsSelection next = _clamped().shifted(-1);

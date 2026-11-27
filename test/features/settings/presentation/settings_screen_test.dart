@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/settings/data/csv_export_service.dart';
 import 'package:studymates/features/settings/domain/app_settings.dart';
 import 'package:studymates/features/settings/domain/app_theme_mode.dart';
@@ -471,25 +472,23 @@ void main() {
     expect(find.text('Library destination'), findsOneWidget);
   });
 
-  testWidgets('Export all logs (CSV) runs the export and reports an empty one', (
-    WidgetTester tester,
-  ) async {
-    useSurface(tester);
-    final SettingsHarness harness = SettingsHarness();
-    await harness.pump(tester);
+  testWidgets(
+    'Export all logs (CSV) runs the export and reports an empty one',
+    (WidgetTester tester) async {
+      useSurface(tester);
+      final SettingsHarness harness = SettingsHarness();
+      await harness.pump(tester);
 
-    await tester.tap(find.text('Export all logs (CSV)'));
-    await tester.pump();
-    await tester.pump();
+      await tester.tap(find.text('Export all logs (CSV)'));
+      await tester.pump();
+      await tester.pump();
 
-    expect(harness.exporter.calls, 1);
-    expect(
-      find.text('Nothing to export yet. Finish a study session first.'),
-      findsOneWidget,
-    );
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(milliseconds: 400));
-  });
+      expect(harness.exporter.calls, 1);
+      expect(find.text(EmptyStateCopy.exportNoLogs), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 400));
+    },
+  );
 
   testWidgets('About shows no version while package info is loading', (
     WidgetTester tester,

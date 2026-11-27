@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/app_error_state.dart';
+import '../../../core/widgets/app_loading.dart';
 import '../../dashboard/presentation/entity_total_display.dart';
 import '../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../domain/plan.dart';
@@ -46,12 +48,14 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 
     return subjectAsync.when(
       loading: () => _DetailScaffold(
-        body: const _DetailLoading(key: Key('subject_detail_loading')),
+        body: const AppLoading(key: Key('subject_detail_loading')),
       ),
       error: (error, stackTrace) => _DetailScaffold(
-        body: const _DetailError(
-          key: Key('subject_detail_error'),
-          message: 'Something went wrong while loading this subject.',
+        body: AppErrorState(
+          key: const Key('subject_detail_error'),
+          error: error,
+          stackTrace: stackTrace,
+          onRetry: () => ref.invalidate(subjectByIdProvider(widget.subjectId)),
         ),
       ),
       data: (subject) {
@@ -77,12 +81,14 @@ class _SubjectDetailScreenState extends ConsumerState<SubjectDetailScreen> {
 
         return planAsync.when(
           loading: () => _DetailScaffold(
-            body: const _DetailLoading(key: Key('subject_detail_plan_loading')),
+            body: const AppLoading(key: Key('subject_detail_plan_loading')),
           ),
           error: (error, stackTrace) => _DetailScaffold(
-            body: const _DetailError(
-              key: Key('subject_detail_plan_error'),
-              message: 'Something went wrong while loading the plan.',
+            body: AppErrorState(
+              key: const Key('subject_detail_plan_error'),
+              error: error,
+              stackTrace: stackTrace,
+              onRetry: () => ref.invalidate(planByIdProvider(subject.planId)),
             ),
           ),
           data: (plan) {
@@ -346,52 +352,6 @@ class _DetailScaffold extends StatelessWidget {
         ),
       ),
       body: body,
-    );
-  }
-}
-
-/// Centered progress indicator for the subject and plan streams.
-class _DetailLoading extends StatelessWidget {
-  const _DetailLoading({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: SizedBox(
-        width: kSpace32,
-        height: kSpace32,
-        child: CircularProgressIndicator(),
-      ),
-    );
-  }
-}
-
-/// Friendly error state; the raw error is never displayed.
-class _DetailError extends StatelessWidget {
-  const _DetailError({super.key, required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: kScreenPaddingH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline, color: theme.colorScheme.error),
-            const SizedBox(height: kSpace16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

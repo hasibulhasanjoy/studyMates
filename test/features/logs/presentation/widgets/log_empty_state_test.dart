@@ -4,6 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/logs/presentation/widgets/log_empty_state.dart';
 
 Widget host(
@@ -34,10 +35,9 @@ void main() {
     ) async {
       await tester.pumpWidget(host(LogEmptyState(onAdd: () {})));
 
-      expect(find.text(kLogEmptyTitle), findsOneWidget);
-      expect(find.text(kLogEmptyBody), findsOneWidget);
-      expect(find.text(kLogEmptyAddLabel), findsOneWidget);
-      expect(find.byIcon(Icons.article_outlined), findsOneWidget);
+      expect(find.text(EmptyStateCopy.logEmpty), findsOneWidget);
+      expect(find.text(EmptyStateCopy.addSession), findsOneWidget);
+      expect(find.byIcon(Icons.history_edu_outlined), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -45,7 +45,7 @@ void main() {
       int taps = 0;
       await tester.pumpWidget(host(LogEmptyState(onAdd: () => taps += 1)));
 
-      await tester.tap(find.byKey(const Key('log_empty_add_button')));
+      await tester.tap(find.text(EmptyStateCopy.addSession));
       await tester.pump();
 
       expect(taps, 1);
@@ -57,7 +57,7 @@ void main() {
           host(LogEmptyState(onAdd: () {}), theme: theme),
         );
 
-        expect(find.text(kLogEmptyTitle), findsOneWidget);
+        expect(find.text(EmptyStateCopy.logEmpty), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
     });
@@ -67,7 +67,7 @@ void main() {
         host(LogEmptyState(onAdd: () {}), width: 280, textScale: 1.3),
       );
 
-      expect(find.text(kLogEmptyAddLabel), findsOneWidget);
+      expect(find.text(EmptyStateCopy.addSession), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

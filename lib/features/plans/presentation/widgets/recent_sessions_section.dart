@@ -7,8 +7,11 @@ import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/domain/time/zone_rules.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/app_error_state.dart';
+import '../../../../core/widgets/app_loading.dart';
+import '../../../../core/widgets/empty_state_copy.dart';
 import '../../../dashboard/domain/stats_session.dart';
-import '../../../dashboard/presentation/entity_total_display.dart';
 import '../../../dashboard/presentation/providers/entity_totals_providers.dart';
 import '../../../logs/presentation/log_formatters.dart';
 import '../../../timer/presentation/providers/today_providers.dart';
@@ -65,11 +68,21 @@ class RecentSessionsSection extends ConsumerWidget {
             Text('Recent sessions', style: theme.textTheme.titleMedium),
             const SizedBox(height: kSpace8),
             sessions.when(
-              loading: () => const _MutedText(kUnknownTotal),
-              error: (error, stackTrace) =>
-                  const _MutedText('Could not load recent sessions.'),
+              loading: () => const AppLoading(compact: true),
+              error: (error, stackTrace) => AppErrorState(
+                error: error,
+                stackTrace: stackTrace,
+                compact: true,
+                onRetry: () =>
+                    ref.invalidate(subjectRecentSessionsProvider(subjectId)),
+              ),
               data: (list) => list.isEmpty
-                  ? const _MutedText('No sessions yet. Ready when you are.')
+                  ? const AppEmptyState(
+                      icon: Icons.hourglass_empty,
+                      message: EmptyStateCopy.subjectNoSessions,
+                      compact: true,
+                      bottomInset: 0,
+                    )
                   : Column(
                       children: [
                         for (int i = 0; i < list.length; i++) ...[
@@ -110,23 +123,6 @@ class _RecentSessionRow extends StatelessWidget {
             style: theme.textTheme.bodyMedium,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _MutedText extends StatelessWidget {
-  const _MutedText(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Text(
-      text,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
       ),
     );
   }

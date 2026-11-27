@@ -5,6 +5,8 @@ import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/domain/time/zone_rules.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/app_empty_state.dart';
+import '../../../../core/widgets/empty_state_copy.dart';
 import '../../domain/today_summary.dart';
 
 /// A single row in "Today's sessions": subject, time range, duration.
@@ -56,29 +58,44 @@ class TodaySessionRowWidget extends StatelessWidget {
   }
 }
 
-/// The "Today's sessions" section: header, rows, empty state, or error line.
+/// The "Today's sessions" section: header, rows or a shared empty state.
 class TodaySessionsList extends StatelessWidget {
   const TodaySessionsList({
     super.key,
     required this.rows,
     required this.zone,
-    this.error,
+    this.isActive = false,
+    this.onAddPastSession,
   });
 
   final List<TodaySessionRow> rows;
   final ZoneRules zone;
-  final String? error;
+
+  /// Whether a session is currently running or paused. While active, the
+  /// empty state explains that the session appears once it is stopped.
+  final bool isActive;
+
+  /// Opens the manual add flow for a session that already happened.
+  final VoidCallback? onAddPastSession;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if (error != null) {
-      return _ErrorLine(message: error!);
-    }
-
     if (rows.isEmpty) {
-      return const _EmptyState();
+      return AppEmptyState(
+        key: const Key('today_sessions_empty'),
+        icon: isActive ? Icons.timer_outlined : Icons.menu_book_outlined,
+        message: isActive
+            ? EmptyStateCopy.todayRunning
+            : EmptyStateCopy.todayIdle,
+        actionLabel: !isActive && onAddPastSession != null
+            ? EmptyStateCopy.addPastSession
+            : null,
+        onAction: isActive ? null : onAddPastSession,
+        compact: true,
+        bottomInset: 0,
+      );
     }
 
     return Column(
@@ -106,48 +123,6 @@ class TodaySessionsList extends StatelessWidget {
               TodaySessionRowWidget(row: rows[i], zone: zone),
         ),
       ],
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(kSpace24),
-      child: Center(
-        child: Text(
-          'No sessions yet today. Ready when you are.',
-          style: AppTextStyles.body.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorLine extends StatelessWidget {
-  const _ErrorLine({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(kSpace16),
-      child: Center(
-        child: Text(
-          message,
-          style: AppTextStyles.body.copyWith(color: theme.colorScheme.error),
-          textAlign: TextAlign.center,
-        ),
-      ),
     );
   }
 }

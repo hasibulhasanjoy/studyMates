@@ -9,6 +9,9 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/core/widgets/app_error_state.dart';
+import 'package:studymates/core/widgets/app_loading.dart';
+import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
 import 'package:studymates/features/plans/presentation/widgets/recent_sessions_section.dart';
@@ -75,17 +78,17 @@ void main() {
     dhaka = TzZoneRules(tz.getLocation('Asia/Dhaka'));
   });
 
-  testWidgets('an empty subject keeps the friendly empty line', (tester) async {
+  testWidgets('an empty subject shows the shared empty state', (tester) async {
     await tester.pumpWidget(
       _wrap(const RecentSessionsSection(subjectId: 's1')),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Recent sessions'), findsOneWidget);
-    expect(find.text('No sessions yet. Ready when you are.'), findsOneWidget);
+    expect(find.text(EmptyStateCopy.subjectNoSessions), findsOneWidget);
   });
 
-  testWidgets('shows a dash while loading and a friendly line on error', (
+  testWidgets('shows AppLoading while the stream has not emitted', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -94,13 +97,13 @@ void main() {
         stream: const Stream<List<StatsSession>>.empty(),
       ),
     );
-    expect(find.text('–'), findsOneWidget);
-    expect(find.text('No sessions yet. Ready when you are.'), findsNothing);
+    await tester.pump();
+
+    expect(find.byType(AppLoading), findsOneWidget);
+    expect(find.text(EmptyStateCopy.subjectNoSessions), findsNothing);
   });
 
-  testWidgets('an error stream shows a friendly message, never the raw error', (
-    tester,
-  ) async {
+  testWidgets('an error stream shows the shared calm error', (tester) async {
     await tester.pumpWidget(
       _wrap(
         const RecentSessionsSection(subjectId: 's1'),
@@ -109,7 +112,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Could not load recent sessions.'), findsOneWidget);
+    expect(find.byType(AppErrorState), findsOneWidget);
+    expect(find.text(EmptyStateCopy.errorGeneric), findsOneWidget);
     expect(find.text('db exploded'), findsNothing);
   });
 
@@ -152,6 +156,6 @@ void main() {
       ),
       reason: 'the newest session is listed first',
     );
-    expect(find.text('No sessions yet. Ready when you are.'), findsNothing);
+    expect(find.text(EmptyStateCopy.subjectNoSessions), findsNothing);
   });
 }
