@@ -376,3 +376,13 @@ const double kDayBarToLegendGap = kSpace12;
 
 /// Icon size of the Day Detail empty state.
 const double kDayEmptyIconSize = 48;
+
+// ---------------------------------------------------------------------------
+// Settings CSV export (T-35)
+// ---------------------------------------------------------------------------
+
+/// Diameter of the inline progress indicator while a CSV export runs.
+const double kExportProgressSize = 20;
+
+/// Stroke width of the inline CSV export progress indicator.
+const double kExportProgressStrokeWidth = 2;

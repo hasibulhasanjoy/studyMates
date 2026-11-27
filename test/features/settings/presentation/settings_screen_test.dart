@@ -10,9 +10,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/features/settings/data/csv_export_service.dart';
 import 'package:studymates/features/settings/domain/app_settings.dart';
 import 'package:studymates/features/settings/domain/app_theme_mode.dart';
 import 'package:studymates/features/settings/domain/settings_repository.dart';
+import 'package:studymates/features/settings/presentation/csv_export_providers.dart';
 import 'package:studymates/features/settings/presentation/providers/package_info_provider.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 import 'package:studymates/features/settings/presentation/settings_screen.dart';
@@ -22,6 +24,17 @@ import 'package:studymates/features/timer/domain/notification_gateway.dart';
 import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
 
 class MockSettingsRepository extends Mock implements SettingsRepository {}
+
+final class FakeCsvExporter implements CsvExporter {
+  int calls = 0;
+  CsvExportResult next = const CsvExportNothingToExport();
+
+  @override
+  Future<CsvExportResult> export() async {
+    calls += 1;
+    return next;
+  }
+}
 
 const NotificationPermissionStatus android12 = NotificationPermissionStatus(
   granted: true,
@@ -52,6 +65,7 @@ void useSurface(WidgetTester tester, {Size size = const Size(800, 2000)}) {
 
 final class SettingsHarness {
   final MockSettingsRepository repo = MockSettingsRepository();
+  final FakeCsvExporter exporter = FakeCsvExporter();
   late StreamController<AppSettings> controller;
   AppSettings current = AppSettings.defaults();
 
@@ -66,6 +80,8 @@ final class SettingsHarness {
     bool emitInitial = true,
   }) async {
     current = initial ?? AppSettings.defaults();
+    exporter.calls = 0;
+    exporter.next = const CsvExportNothingToExport();
     controller = StreamController<AppSettings>.broadcast();
     addTearDown(controller.close);
     _stubWrites();
@@ -87,6 +103,7 @@ final class SettingsHarness {
           packageInfoProvider.overrideWithValue(
             packageInfo ?? AsyncData<PackageInfo>(testPackageInfo),
           ),
+          csvExportServiceProvider.overrideWithValue(exporter),
         ],
         child: app,
       ),
@@ -174,10 +191,14 @@ void main() {
     );
     expect(find.text('1 minute'), findsOneWidget);
     expect(find.text('Manage Plans and Subjects'), findsOneWidget);
+    expect(find.text('Export all logs (CSV)'), findsOneWidget);
+    expect(
+      find.text('Share your study logs as a spreadsheet file.'),
+      findsOneWidget,
+    );
     expect(find.text('About'), findsOneWidget);
     expect(find.text('StudyMates'), findsOneWidget);
     expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
-    expect(find.textContaining('CSV'), findsNothing);
 
     const List<String> order = <String>[
       'Day starts at',
@@ -188,6 +209,7 @@ void main() {
       'Auto-stop',
       'Minimum session length',
       'Manage Plans and Subjects',
+      'Export all logs (CSV)',
       'About',
     ];
     double previous = -1;
@@ -447,6 +469,26 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Library destination'), findsOneWidget);
+  });
+
+  testWidgets('Export all logs (CSV) runs the export and reports an empty one', (
+    WidgetTester tester,
+  ) async {
+    useSurface(tester);
+    final SettingsHarness harness = SettingsHarness();
+    await harness.pump(tester);
+
+    await tester.tap(find.text('Export all logs (CSV)'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(harness.exporter.calls, 1);
+    expect(
+      find.text('Nothing to export yet. Finish a study session first.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(milliseconds: 400));
   });
 
   testWidgets('About shows no version while package info is loading', (
