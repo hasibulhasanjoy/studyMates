@@ -712,3 +712,40 @@ No emulator or physical device has been used. Run these on the first Android dev
 ## 15. Bottom line
 
 StudyMates currently has a working, well-tested foundation and a complete timer/log/edit/recovery loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits and recovery are transactional, and the notification background path was designed for a killed app. The dashboard, settings, CSV export, first-run onboarding and shared empty/error/loading states now have real UIs; the remaining gaps are visual polish, final verification and release. Confidence is currently limited to the host: 2,286 automated tests and a clean analyzer, with no emulator, device or release-build run yet. Phase 5 is complete: T-26 (launch/resume sequence and auto-stop) is done. Phase 6 is complete: T-27 (dashboard data layer), T-28 (Stats screen shell), T-29 (Week chart), T-30 (Month heatmap), T-31 (Day view and Day Detail) and T-32 (totals in Library, details and pickers) are done. Phase 7 has T-33 (filters), T-34 (Settings), T-35 (CSV export), T-36 (onboarding) and T-37 (empty states and SHOULD-item sweep) done; T-38 (visual polish and timeline) is done; T-39 (verification) and T-40 (release) remain.
+
+---
+
+## 16. App icon (early part of T-40, added before T-39)
+
+The launcher icon half of T-40 is done ahead of T-39. No signing, release build, emulator or device run was involved, and no app logic or UI code changed.
+
+**Assets and render tool**
+
+- `assets/icon/src/ic_foreground.svg`, `ic_monochrome.svg`, `ic_full.svg` — fixed artwork (geometry untouched): an open white ring with an amber dot on `#5B5BD6`; the foreground already carries its own safe-zone padding.
+- `tool/generate_icons.mjs` + root `package.json` (dev dependency `@resvg/resvg-js` 2.6.2) render the SVG sources to PNG. `node_modules/` is git-ignored and no app package or permission was added.
+- Rendered outputs: `assets/icon/ic_foreground.png` (432x432), `assets/icon/ic_monochrome.png` (432x432), `assets/icon/icon_full_1024.png` (1024x1024) and `assets/icon/play_store_512.png` (512x512, for the store listing).
+
+**flutter_launcher_icons**
+
+- `flutter_launcher_icons: 0.14.4` added to `dev_dependencies` (exact pin like the other packages) and configured in `pubspec.yaml` with `android: true`, `ios: false`, `image_path: assets/icon/icon_full_1024.png`, `min_sdk_android: 26`, `adaptive_icon_background: "#5B5BD6"`, `adaptive_icon_foreground: assets/icon/ic_foreground.png`, `adaptive_icon_monochrome: assets/icon/ic_monochrome.png` and `adaptive_icon_foreground_inset: 0`. The installed 0.14.4 does support the inset key (its default is 16); 0 keeps the artwork's own padding, so nothing is shrunk twice.
+- Generated Android resources:
+  - `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` — `<background android:drawable="@color/ic_launcher_background"/>`, a `<foreground>` and a `<monochrome>`, both inset `0%`.
+  - `android/app/src/main/res/values/colors.xml` — `ic_launcher_background = #5B5BD6` (new file).
+  - `ic_launcher_foreground.png` and `ic_launcher_monochrome.png` in `drawable-mdpi/hdpi/xhdpi/xxhdpi/xxxhdpi`.
+  - `ic_launcher.png` replaced in all five `mipmap-*` buckets (legacy icon).
+
+**Unchanged:** `AndroidManifest.xml` still says `android:label="StudyMates"` and `android:icon="@mipmap/ic_launcher"`; the main manifest still declares only `POST_NOTIFICATIONS` and no INTERNET permission (only the pre-existing debug/profile manifests keep Flutter's development INTERNET permission). No graded/resource-shrinking change, no `raw/keep.xml` change, and no runtime asset registration was needed.
+
+**Commands and results (all with an external timeout)**
+
+| Command | Result |
+| --- | --- |
+| `npm install` | 2 packages added, 0 vulnerabilities (8 s) |
+| `node tool/generate_icons.mjs` | wrote all four PNGs; dimensions verified 432/432/1024/512 |
+| `flutter pub get` | resolved `flutter_launcher_icons 0.14.4` (+ `image`, `archive`, `posix`); `cli_util` moved to 0.4.2 for the tool |
+| `dart run flutter_launcher_icons` | `Successfully generated launcher icons` |
+| `flutter analyze` | `No issues found!` (114 s, cold cache) |
+| `flutter test --fail-fast --reporter compact --timeout 30s` | **2,286 tests passing** across the whole host suite in 2 min 04 s; no test hung or timed out |
+
+The legacy icon and a host-side composite of the adaptive layers (background colour plus foreground at inset 0) were inspected as images: the ring and amber dot are centred inside the safe zone with no clipping or extra shrink. The icon still needs the owner's on-device check (launcher, themed icons on Android 13+, round/squircle masks) as part of T-39/T-40.
+

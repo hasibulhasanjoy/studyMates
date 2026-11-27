@@ -56,6 +56,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   drift_dev: 2.35.3
+  flutter_launcher_icons: 0.14.4
   build_runner: 2.17.1
   mocktail: 1.0.5
   timezone: 0.11.2
@@ -91,3 +92,17 @@ flutter:
           weight: 400
         - asset: assets/fonts/NotoSansBengali-Medium.ttf
           weight: 500
+
+# Android launcher icon generation (T-40, icon part done early).
+# The foreground SVG already includes its own safe-zone padding, so the inset
+# must stay 0; the package cannot shrink it a second time any other way.
+# Run: dart run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon_full_1024.png"
+  min_sdk_android: 26
+  adaptive_icon_background: "#5B5BD6"
+  adaptive_icon_foreground: "assets/icon/ic_foreground.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/ic_monochrome.png"

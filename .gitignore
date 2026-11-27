@@ -53,3 +53,6 @@ claude.ps1
 
 # DevTools options (auto-created)
 devtools_options.yaml
+
+# Icon render tool dependencies (tool/generate_icons.mjs)
+node_modules/
