@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/domain/time/date_only.dart';
+import '../../../../core/domain/time/study_day.dart';
 import '../../../../core/domain/time/zone_rules.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../plans/domain/subject_color.dart';
+import '../../../timer/domain/segment.dart';
+import '../../domain/day_timeline_layout.dart';
 import '../../domain/stats_breakdown.dart';
 import '../../domain/stats_result.dart';
 import '../../domain/stats_summary.dart';
 import 'day_session_tile.dart';
+import 'day_timeline.dart';
 import 'stats_breakdown_list.dart';
 import 'stats_summary_cards.dart';
 
@@ -23,6 +29,8 @@ class StatsDayView extends StatelessWidget {
     required this.plans,
     this.sessions = const <DaySessionEntry>[],
     this.zone,
+    this.studyDate,
+    this.dayStartMinutes,
     this.onSessionTap,
   });
 
@@ -38,6 +46,12 @@ class StatsDayView extends StatelessWidget {
   /// Zone for the rows' time ranges; sessions are hidden while this is null.
   final ZoneRules? zone;
 
+  /// Study day shown by the timeline; null hides the timeline.
+  final DateOnly? studyDate;
+
+  /// Day-start minutes for the timeline axis; null hides the timeline.
+  final int? dayStartMinutes;
+
   /// Called when a session row is tapped; opens Session Detail.
   final ValueChanged<DaySessionEntry>? onSessionTap;
 
@@ -45,11 +59,20 @@ class StatsDayView extends StatelessWidget {
   Widget build(BuildContext context) {
     final ZoneRules? zone = this.zone;
     final bool showSessions = zone != null && sessions.isNotEmpty;
+    final DayTimeline? timeline = _timeline(zone);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StatsSummaryCards(summary: summary),
+        if (timeline != null) ...<Widget>[
+          const SizedBox(height: kSpace24),
+          DayTimelineView(
+            timeline: timeline,
+            blockColors: _blockColors(),
+            zone: zone!,
+          ),
+        ],
         const SizedBox(height: kSpace24),
         Semantics(
           header: true,
@@ -79,5 +102,37 @@ class StatsDayView extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  DayTimeline? _timeline(ZoneRules? zone) {
+    final DateOnly? studyDate = this.studyDate;
+    final int? dayStartMinutes = this.dayStartMinutes;
+    if (zone == null || studyDate == null || dayStartMinutes == null) {
+      return null;
+    }
+    if (sessions.isEmpty) return null;
+    final ({int start, int end}) range = StudyDay.studyDayRange(
+      studyDate,
+      dayStartMinutes,
+      zone,
+    );
+    final DayTimeline timeline = DayTimelineLayout.build(
+      sessions: <String, List<Segment>>{
+        for (final DaySessionEntry item in sessions) item.id: item.segments,
+      },
+      rangeStartMs: range.start,
+      rangeEndMs: range.end,
+    );
+    return timeline.isEmpty ? null : timeline;
+  }
+
+  Map<String, Color> _blockColors() {
+    return <String, Color>{
+      for (final DaySessionEntry item in sessions)
+        for (final Segment segment in item.segments)
+          segment.id: Color(
+            subjectDisplayColor(item.planColor, item.subjectColor),
+          ),
+    };
   }
 }

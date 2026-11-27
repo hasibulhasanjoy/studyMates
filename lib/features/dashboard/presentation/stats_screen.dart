@@ -16,6 +16,7 @@ import '../../../core/widgets/app_loading.dart';
 import '../../../core/widgets/empty_state_copy.dart';
 import '../../../core/widgets/settings_action.dart';
 import '../../recovery/presentation/widgets/pending_session_banner.dart';
+import '../../settings/presentation/settings_providers.dart';
 import '../../timer/presentation/providers/today_providers.dart';
 import '../domain/day_detail.dart';
 import '../domain/month_heatmap_data.dart';
@@ -70,6 +71,7 @@ class StatsScreen extends ConsumerWidget {
     final ResolvedFilter filter = ref.watch(
       resolvedFilterProvider(FilterTarget.stats),
     );
+    final int dayStartMinutes = ref.watch(dayStartMinutesProvider);
     final StatsViewModel? viewModel = async.value;
 
     final String label = viewModel?.label ?? statsDateLabel(selection, today);
@@ -130,6 +132,8 @@ class StatsScreen extends ConsumerWidget {
               dayDetail,
               zone,
               filter,
+              selection,
+              dayStartMinutes,
             ),
           ),
         ],
@@ -146,6 +150,8 @@ class StatsScreen extends ConsumerWidget {
     DayDetail? dayDetail,
     ZoneRules zone,
     ResolvedFilter filter,
+    StatsSelection selection,
+    int dayStartMinutes,
   ) {
     final StatsViewModel? viewModel = async.value;
     if (viewModel == null) {
@@ -188,6 +194,8 @@ class StatsScreen extends ConsumerWidget {
         plans: viewModel.breakdown,
         sessions: dayDetail?.sessions ?? const <DaySessionEntry>[],
         zone: zone,
+        studyDate: selection.selectedDate,
+        dayStartMinutes: dayStartMinutes,
         onSessionTap: (DaySessionEntry item) =>
             context.push(AppRoutes.sessionDetailPath(item.id)),
       ),

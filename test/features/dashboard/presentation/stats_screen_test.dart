@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/domain/time/zone_rules.dart';
 import 'package:studymates/core/router/app_routes.dart';
@@ -26,6 +27,7 @@ import 'package:studymates/features/dashboard/domain/stats_repository.dart';
 import 'package:studymates/features/dashboard/domain/stats_session.dart';
 import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
 import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
+import 'package:studymates/features/dashboard/presentation/widgets/day_timeline.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/month_heatmap.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_empty_state.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_mode_selector.dart';
@@ -128,6 +130,7 @@ void main() {
     StatsRepository? repository,
     PendingSessionInfo? pending,
     bool seedSessions = true,
+    int dayStartMinutes = 0,
   }) async {
     final AppDatabase db = AppDatabase(NativeDatabase.memory());
     await db.select(db.plans).get(); // opens and seeds the default plan
@@ -238,7 +241,7 @@ void main() {
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(clock.call),
           zoneRulesProvider.overrideWithValue(utc),
-          dayStartMinutesProvider.overrideWithValue(0),
+          dayStartMinutesProvider.overrideWithValue(dayStartMinutes),
           if (repository != null)
             statsRepositoryProvider.overrideWithValue(repository),
           if (pending != null)
@@ -253,6 +256,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
+
+    // Let the summary count-up finish so totals are final (A-5).
+    await tester.pump(const Duration(milliseconds: 700));
 
     addTearDown(() async {
       router.dispose();
@@ -299,6 +305,41 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('Day timeline honours the configured day start', (
+    WidgetTester tester,
+  ) async {
+    final List<String> visited = <String>[];
+    await pumpStats(tester, visited: visited, dayStartMinutes: 240);
+
+    final Finder timelineFinder = find.byType(DayTimelineView);
+    for (int i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+      if (timelineFinder.evaluate().isNotEmpty) break;
+    }
+    for (int i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+
+    expect(timelineFinder, findsOneWidget);
+    expect(
+      find.text(DateFormat.j().format(DateTime.utc(2026, 11, 12, 4))),
+      findsOneWidget,
+    );
+
+    final Rect timelineRect = tester.getRect(timelineFinder);
+    final Rect block = tester.getRect(
+      find.byKey(const ValueKey<String>('timeline-block-today-seg-0')),
+    );
+    expect(
+      (block.left - timelineRect.left) / timelineRect.width,
+      closeTo(5 / 24, 0.01),
+    );
+    expect(block.width / timelineRect.width, closeTo(1.5 / 24, 0.01));
+    expect(find.text('continues past day end'), findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('switching Week and Month reloads the matching range', (
     WidgetTester tester,
   ) async {
@@ -310,6 +351,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('6 Nov – 12 Nov'), findsOneWidget);
     expect(find.text('Daily average'), findsOneWidget);
@@ -325,6 +367,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) break;
     }
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('November 2026'), findsOneWidget);
     expect(find.text('3h 30m'), findsOneWidget);
@@ -346,6 +389,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       if (find.byType(MonthHeatmap).evaluate().isNotEmpty) break;
     }
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('November 2026'), findsOneWidget);
     expect(find.byType(MonthHeatmap), findsOneWidget);
@@ -584,6 +628,7 @@ void main() {
       for (int i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 10));
       }
+      await tester.pump(const Duration(milliseconds: 700));
     }
 
     testWidgets('renders the filter bar above the mode selector', (

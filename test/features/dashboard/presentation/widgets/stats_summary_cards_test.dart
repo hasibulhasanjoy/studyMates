@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:studymates/core/domain/time/date_only.dart';
 import 'package:studymates/core/theme/app_theme.dart';
 import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymates/core/widgets/animated_duration_text.dart';
 import 'package:studymates/features/dashboard/domain/stats_summary.dart';
 import 'package:studymates/features/dashboard/presentation/widgets/stats_summary_cards.dart';
 
@@ -32,6 +34,9 @@ void main() {
       ),
     );
 
+    expect(find.text('0m'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700));
+
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('1h 30m'), findsOneWidget);
     expect(find.text('2 sessions'), findsOneWidget);
@@ -44,6 +49,7 @@ void main() {
       harness(const DaySummary(total: Duration(minutes: 40), sessionCount: 1)),
     );
 
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('40m'), findsOneWidget);
     expect(find.text('1 session'), findsOneWidget);
   });
@@ -70,6 +76,8 @@ void main() {
         ),
       ),
     );
+
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Daily average'), findsOneWidget);
@@ -103,8 +111,31 @@ void main() {
       harness(const MonthSummary(total: Duration(minutes: 125))),
     );
 
+    await tester.pump(const Duration(milliseconds: 700));
+
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('2h 5m'), findsOneWidget);
+  });
+
+  testWidgets('the count-up announces the final value', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      harness(
+        const DaySummary(
+          total: Duration(hours: 1, minutes: 30),
+          sessionCount: 1,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+
+    final SemanticsNode node = tester.getSemantics(
+      find.byType(AnimatedDurationText),
+    );
+    expect(node.label, contains('1h 30m'));
+    handle.dispose();
   });
 
   testWidgets('the week cards share one height', (WidgetTester tester) async {

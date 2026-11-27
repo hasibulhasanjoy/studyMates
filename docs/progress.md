@@ -64,7 +64,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-35 CSV export (S)
 - [x] T-36 Onboarding
 - [x] T-37 Empty states and SHOULD-item sweep
-- [ ] T-38 Visual polish (optional, do last)
+- [x] T-38 Visual polish (optional, do last)
 - [ ] T-39 Verification pass
 - [ ] T-40 Release build
 
@@ -315,6 +315,47 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - Per-directory `flutter test --timeout 30s`, all green: `test/core` 313, `test/features/dashboard` 362, `test/features/logs` 483, `test/features/onboarding` 60, `test/features/plans` 234, `test/features/recovery` 174, `test/features/settings` 178, `test/features/timer` 422, `test/smoke` 1; root `app_test`, `widget_test` and `android_manifest_test` 10. Total 2,237 tests.
 - `grep "Color(0x" lib/` occurs only in `lib/core/theme/tokens.dart`. Domain folders have no Flutter imports. No `TODO`, `FIXME` or user-visible ticket/placeholder string remains in `lib/` except the database provider's intentional `UnimplementedError` for an un-injected database.
 
+## T-38 notes (visual polish, 27 Nov 2026)
+
+**Created**
+
+- `lib/core/motion/reduce_motion.dart` — `shouldReduceMotion(context)` and `motionDuration(context, duration)`; every new animation reads these.
+- `lib/core/widgets/animated_duration_text.dart` — count-up duration label: first build `0m` -> value, later builds current -> new, 600 ms ease-out, tabular figures, semantics always the final value, static under reduced motion.
+- `lib/features/dashboard/domain/day_timeline_layout.dart` — pure FR-DSH-14 layout: clips each segment to the study-day range, keeps real gaps, sorts blocks, flags a segment clipped at the day end, and computes the four label instants.
+- `lib/features/dashboard/presentation/widgets/day_timeline.dart` — Day timeline card: thin track, one coloured block per segment, hour labels at 0/25/50/75%, a chevron plus `continues past day end` for a clipped block, a container semantics label and a 300 ms grow-in.
+- `lib/features/timer/presentation/widgets/pulsing_ring.dart` — Focus ring: halo scales 1.00 -> 1.08 with opacity 0.22 -> 0.04 on a 1500 ms reverse cycle; pausing stops it, fades the halo in 250 ms and dims the stroke to 0.4; reduced motion is static.
+- Tests: `test/core/theme/motion_tokens_test.dart` (4), `test/core/motion/reduce_motion_test.dart` (1), `test/core/widgets/animated_duration_text_test.dart` (6), `test/features/dashboard/domain/day_timeline_layout_test.dart` (8), `test/features/dashboard/presentation/widgets/day_timeline_test.dart` (11), `test/features/timer/presentation/widgets/pulsing_ring_test.dart` (7).
+
+**Modified**
+
+- `lib/core/theme/tokens.dart` — T-38 motion, pulse and timeline tokens only; no existing token changed.
+- `lib/features/timer/presentation/screens/focus_screen.dart` — ring wrapper with a 300 dp cap; the `Paused` label grows/collapses with a 250 ms `AnimatedSize`.
+- `lib/features/timer/presentation/today_screen.dart` — the Start/active card swap uses a 250 ms `AnimatedSize`.
+- `lib/features/timer/presentation/widgets/today_total_card.dart` — the total counts up; the loading dash is unchanged.
+- `lib/features/dashboard/presentation/widgets/stats_summary_cards.dart` — Day/Week/Month totals count up, including the Week best-day detail; em dashes and dates stay static.
+- `lib/features/dashboard/presentation/widgets/stats_day_view.dart` — optional `studyDate`/`dayStartMinutes`; builds the timeline from completed sessions and places it between the total and the breakdown.
+- `lib/features/dashboard/presentation/stats_screen.dart` — reads `dayStartMinutesProvider` and passes the selected date and day start to the Day view.
+- `lib/features/dashboard/presentation/widgets/week_bar_chart.dart` — default bar animation is `kMotionLong`/`kMotionCurveTransition`; tests may still pass `Duration.zero`.
+- `lib/features/dashboard/presentation/widgets/month_heatmap.dart` — cell colour and today border cross-fade with a 250 ms `AnimatedContainer` over a transparent Material so ink still works.
+- Matching tests were updated for the 700 ms count-up and fixed-pump Focus route, and gained timeline, ring, motion, semantics, reduced-motion and text-scale coverage.
+
+**Decisions and assumptions beyond A-1 to A-13**
+
+1. The Today Start/active card swap and the Month heatmap colour change are transitions the ticket implies but does not name; both use `kMotionMedium` (250 ms) and the shared ease-out curve.
+2. The Week bar chart keeps its override parameter but now defaults to 300 ms; the chart is animated on first load and whenever the range changes.
+3. The Day timeline grows its blocks horizontally over 300 ms on first appearance only; it never animates while a session runs, and reduced motion renders it at full width immediately.
+4. Focus route tests and the Focus screen tests use fixed `pump(Duration)` steps instead of `pumpAndSettle`, because the running ring legitimately never settles.
+
+**Verification (T-38)**
+
+- `flutter analyze` (whole project): 0 issues.
+- Folder-by-folder `flutter test --no-pub --timeout 30s`: all green. Counts: `test/core` 324, `test/features/dashboard` 387, `test/features/timer` 434, `test/features/logs` 483, `test/features/plans` 234, `test/features/settings` 178, `test/features/recovery` 174, `test/features/onboarding` 60, `test/architecture` 1, `test/smoke` 1, root files 10. Total 2,286. No test-level timeout was hit; individual files ran under a 180 s wall and folders under 400 s.
+- `grep "Color(0x" lib` still only matches `lib/core/theme/tokens.dart`; domain folders still have no Flutter imports; no package, schema, route, manifest or permission change.
+
+- [ ] Manual T-38 checks: on Focus, the halo pulses while running and stops + fades on Pause; reduced motion keeps it static; the Paused label grows without overflow. In Stats Day, the timeline sits between the total and the breakdown, shows real pause gaps, hour labels, and a chevron + `continues past day end` for a session that crosses the day end; it is absent on an empty day and readable at 360 dp/1.3 text scale in light and dark. Totals count up on first load and on range changes, TalkBack reads the final value, and reduced motion shows it immediately. Week bars animate once, Month cells cross-fade, and Today swaps Start -> active smoothly.
+
+---
+
 ### §9 traceability — MUST rows
 
 Every MUST row is covered by its owning ticket and the green suite. Grouping keeps the table readable; the IDs are exhaustive.
@@ -344,7 +385,7 @@ Every MUST row is covered by its owning ticket and the green suite. Grouping kee
 | FR-EDT-10 | Optional auto-stop on launch/resume with `needs_review` | DONE (T-26) | `auto_stop_test.dart`, `auto_stop_repository_test.dart`, `launch_auto_stop_flow_test.dart`. |
 | FR-EDT-11 | Remove a pause by merging adjacent segments | DONE (T-21) | `edit_rules_test.dart`, `session_actions_test.dart`. |
 | FR-DSH-7 | Filter the dashboard by plan or subject | DONE (T-33) | `stats_screen_test.dart` filter group. |
-| FR-DSH-14 | Day-view segment timeline | PENDING-T-38 | Deliberately excluded from T-37; T-38 task 2 owns it. |
+| FR-DSH-14 | Day-view segment timeline | DONE (T-38) | `day_timeline_layout_test.dart`, `day_timeline_test.dart`, `stats_day_view_test.dart`, `stats_screen_test.dart`. |
 | FR-SET-2 | Unfinished threshold in hours | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
 | FR-SET-3 | Auto-stop hours (default off) | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
 | FR-SET-4 | Minimum session length in seconds | DONE (T-34) | `settings_options_test.dart`, `settings_screen_test.dart`. |
@@ -353,4 +394,4 @@ Every MUST row is covered by its owning ticket and the green suite. Grouping kee
 | FR-SET-8 | Keep screen on while Focus is open | DONE (T-34/T-15) | `focus_screen_test.dart` wakelock group. |
 | FR-SET-9 | Show timer notification switch | DONE (T-34/T-17/T-18) | `notification_switch_tile_test.dart`, notification coordinator tests. |
 
-**Skipped:** the icon half of FR-PLN-2 only. **Pending:** FR-DSH-14 (T-38). **Missing:** none.
+**Skipped:** the icon half of FR-PLN-2 only. **Pending:** none. **Missing:** none.

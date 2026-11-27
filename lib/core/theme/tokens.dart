@@ -227,6 +227,86 @@ const Duration kDurationFast = Duration(milliseconds: 200);
 const Duration kDurationNormal = Duration(milliseconds: 300);
 const Curve kCurveDefault = Curves.easeOut;
 
+// Visual polish (T-38). Transitions stay in the 200-300 ms ease-out range;
+// the count-up and the pulse are separate, longer effects.
+
+/// Short state transition (chips, small fades).
+const Duration kMotionShort = Duration(milliseconds: 200);
+
+/// Medium state transition (paused label, halo fade, heatmap colours).
+const Duration kMotionMedium = Duration(milliseconds: 250);
+
+/// Long state transition (timeline growth, chart swap).
+const Duration kMotionLong = Duration(milliseconds: 300);
+
+/// Dashboard total count-up (A-5, A-6).
+const Duration kMotionCountUp = Duration(milliseconds: 600);
+
+/// One breath of the Focus Screen halo (half of a full pulse cycle).
+const Duration kMotionPulseHalfCycle = Duration(milliseconds: 1500);
+
+/// Calm ease-out for every transition (A-1).
+const Curve kMotionCurveTransition = Curves.easeOut;
+
+/// Symmetric ease for the breathing halo (A-2).
+const Curve kMotionCurvePulse = Curves.easeInOut;
+
+/// Largest scale the halo reaches at the end of a half cycle.
+const double kPulseHaloMaxScale = 1.08;
+
+/// Halo opacity at the start of a half cycle.
+const double kPulseHaloOpacityBegin = 0.22;
+
+/// Halo opacity at the end of a half cycle.
+const double kPulseHaloOpacityEnd = 0.04;
+
+/// Ring opacity while the session is paused (A-3).
+const double kPulsePausedRingOpacity = 0.4;
+
+/// Stroke width of the soft halo ring behind the timer ring.
+const double kPulseHaloWidth = 10;
+
+/// Maximum diameter of the Focus Screen ring (it shrinks on narrow screens).
+const double kFocusRingMaxSize = 300;
+
+// ---------------------------------------------------------------------------
+// Day timeline (T-38)
+// ---------------------------------------------------------------------------
+
+/// Height of the thin rail drawn behind the timeline blocks.
+const double kTimelineTrackHeight = 6;
+
+/// Height of one coloured study block.
+const double kTimelineBlockHeight = 28;
+
+/// Smallest drawn width of a block, so a very short segment stays visible.
+const double kTimelineMinBlockWidth = 3;
+
+/// Maximum corner radius of a block (halved for narrow blocks).
+const double kTimelineBlockRadius = 6;
+
+/// Outline width that separates adjacent blocks without moving them.
+const double kTimelineBlockOutlineWidth = 1;
+
+/// Number of hour labels under the track (0, 25, 50 and 75 percent).
+const int kTimelineLabelCount = 4;
+
+/// Size of the right-edge chevron shown when a block is clipped.
+const double kTimelineMarkerSize = 16;
+
+/// Height reserved for the hour label row.
+const double kTimelineLabelHeight = 18;
+
+/// Vertical offset of the thin track inside the block row.
+const double kTimelineTrackTop =
+    (kTimelineBlockHeight - kTimelineTrackHeight) / 2;
+
+/// Gap between the track and the hour labels.
+const double kTimelineLabelGap = kSpace4;
+
+/// Gap between the track and the "continues past day end" caption.
+const double kTimelineCaptionTopGap = kSpace4;
+
 // ---------------------------------------------------------------------------
 // Font families
 // ---------------------------------------------------------------------------

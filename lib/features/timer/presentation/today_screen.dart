@@ -139,21 +139,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                     const NotificationPermissionHint(),
                     const SizedBox(height: kSpace16),
 
-                    // Start card or active session card
-                    activeAsync.when(
-                      data: (Session? session) {
-                        if (session == null) {
-                          return const _StartCardWrapper();
-                        }
-                        final elapsed = ref.watch(elapsedProvider);
-                        return ActiveSessionCard(
-                          isRunning: session.status == SessionStatus.running,
-                          elapsed: elapsed,
-                          onOpen: () => context.push(AppRoutes.focus),
-                        );
-                      },
-                      loading: () => const _StartCardWrapper(),
-                      error: (_, __) => const _StartCardWrapper(),
+                    // Start card or active session card, animated height.
+                    AnimatedSize(
+                      key: const Key('today_status_card_animator'),
+                      duration: kMotionMedium,
+                      curve: kMotionCurveTransition,
+                      alignment: Alignment.topCenter,
+                      child: activeAsync.when(
+                        data: (Session? session) {
+                          if (session == null) {
+                            return const _StartCardWrapper();
+                          }
+                          final elapsed = ref.watch(elapsedProvider);
+                          return ActiveSessionCard(
+                            isRunning:
+                                session.status == SessionStatus.running,
+                            elapsed: elapsed,
+                            onOpen: () => context.push(AppRoutes.focus),
+                          );
+                        },
+                        loading: () => const _StartCardWrapper(),
+                        error: (_, __) => const _StartCardWrapper(),
+                      ),
                     ),
                     const SizedBox(height: kSpace16),
 

@@ -161,30 +161,35 @@ class _HeatmapDayCell extends StatelessWidget {
     final String label = heatmapDayLabel(cell);
     final String dateKey = _dateKey(date);
 
-    final Widget box = Material(
+    final Widget box = AnimatedContainer(
       key: ValueKey<String>('heatmap-day-$dateKey-box'),
-      color: heatmapCellColor(scheme, cell.level),
+      duration: kMotionMedium,
+      curve: kMotionCurveTransition,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
+      decoration: BoxDecoration(
+        color: heatmapCellColor(scheme, cell.level),
         borderRadius: radius,
-        side: cell.isToday
-            ? BorderSide(
+        border: cell.isToday
+            ? Border.all(
                 color: scheme.tertiary,
                 width: kHeatmapTodayBorderWidth,
               )
-            : BorderSide.none,
+            : null,
       ),
-      child: InkWell(
-        onTap: cell.isTappable ? () => onDayTap(date) : null,
-        borderRadius: radius,
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: ExcludeSemantics(
-              child: Text(
-                '${date.day}',
-                style: AppTextStyles.label.copyWith(
-                  color: heatmapTextColor(scheme, cell.level),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: cell.isTappable ? () => onDayTap(date) : null,
+          borderRadius: radius,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: ExcludeSemantics(
+                child: Text(
+                  '${date.day}',
+                  style: AppTextStyles.label.copyWith(
+                    color: heatmapTextColor(scheme, cell.level),
+                  ),
                 ),
               ),
             ),

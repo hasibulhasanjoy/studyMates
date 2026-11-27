@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/animated_duration_text.dart';
 import '../../domain/today_summary.dart';
 import 'stacked_study_bar.dart';
 
@@ -19,9 +19,9 @@ class TodayTotalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayText = totalMs == null
-        ? '\u2013'
-        : formatDurationShort(Duration(milliseconds: totalMs!));
+    final TextStyle displayStyle = AppTextStyles.display.copyWith(
+      color: theme.colorScheme.tertiary,
+    );
 
     return Container(
       padding: const EdgeInsets.all(kSpace16),
@@ -41,12 +41,13 @@ class TodayTotalCard extends StatelessWidget {
           const SizedBox(height: kSpace8),
           Row(
             children: [
-              Text(
-                displayText,
-                style: AppTextStyles.display.copyWith(
-                  color: theme.colorScheme.tertiary,
+              if (totalMs == null)
+                Text('\u2013', style: displayStyle)
+              else
+                AnimatedDurationText(
+                  durationMs: totalMs!,
+                  style: displayStyle,
                 ),
-              ),
               const SizedBox(width: kSpace8),
               Text(
                 totalMs == null ? '' : 'studied',

@@ -90,9 +90,7 @@ Future<void> _pumpChart(
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(kSpace16),
           child: MediaQuery(
-            data: MediaQueryData(
-              textScaler: TextScaler.linear(textScale),
-            ),
+            data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
             child: WeekBarChart(
               data: _data(),
               onDayTap: onDayTap,
@@ -110,7 +108,34 @@ Future<void> _pumpChart(
 BarChartData _chartData(WidgetTester tester) =>
     tester.widget<BarChart>(find.byType(BarChart)).data;
 
+Future<void> _pumpDefaultChart(WidgetTester tester) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: lightTheme,
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 380,
+            child: WeekBarChart(data: _data(), onDayTap: (_) {}),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
 void main() {
+  testWidgets('uses the shared motion tokens by default', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDefaultChart(tester);
+
+    final BarChart chart = tester.widget<BarChart>(find.byType(BarChart));
+    expect(chart.duration, kMotionLong);
+    expect(chart.curve, kMotionCurveTransition);
+  });
+
   testWidgets('draws seven stacked bars with rounded tops and a soft grid', (
     WidgetTester tester,
   ) async {
@@ -172,7 +197,10 @@ void main() {
 
     final Text monday = tester.widget<Text>(find.text('Mon'));
     expect(monday.style!.fontSize, AppTextStyles.label.fontSize);
-    expect(monday.style!.color, lightTheme.extension<AppColors>()!.textSecondary);
+    expect(
+      monday.style!.color,
+      lightTheme.extension<AppColors>()!.textSecondary,
+    );
     final Text thursday = tester.widget<Text>(find.text('Thu'));
     expect(thursday.style!.color, lightTheme.colorScheme.primary);
     expect(thursday.style!.fontWeight, FontWeight.w600);
@@ -236,7 +264,9 @@ void main() {
     final List<DateTime> tapped = <DateTime>[];
     await _pumpChart(tester, onDayTap: tapped.add);
 
-    final Rect chartRect = tester.getRect(find.byKey(const Key('weekBarChart')));
+    final Rect chartRect = tester.getRect(
+      find.byKey(const Key('weekBarChart')),
+    );
     final BarChartData data = _chartData(tester);
     final double rodWidth = data.barGroups.first.barRods.single.width;
     final double plotWidth = chartRect.width - kStatsChartYAxisWidth;
@@ -281,9 +311,7 @@ void main() {
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(kSpace16),
             child: MediaQuery(
-              data: const MediaQueryData(
-                textScaler: TextScaler.linear(1.3),
-              ),
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
               child: WeekBarChart(
                 data: _data(),
                 onDayTap: (DateTime date) {},

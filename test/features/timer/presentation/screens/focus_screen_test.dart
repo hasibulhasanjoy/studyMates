@@ -21,6 +21,7 @@ import 'package:studymates/features/timer/domain/stop_summary.dart';
 import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
 import 'package:studymates/features/timer/presentation/timer_providers.dart';
 import 'package:studymates/features/timer/presentation/screens/focus_screen.dart';
+import 'package:studymates/features/timer/presentation/widgets/pulsing_ring.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
 
 class _MockTimerRepository extends Mock implements TimerRepository {}
@@ -154,6 +155,14 @@ Widget _focusScreen({
   );
 }
 
+/// Pumps a few fixed frames instead of settling: the running ring animates
+/// forever, so `pumpAndSettle` would time out on purpose.
+Future<void> settle(WidgetTester tester) async {
+  for (int i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   group('FocusScreen', () {
     late _MockTimerRepository repo;
@@ -249,7 +258,7 @@ void main() {
       );
 
       await tester.tap(find.text('Pause'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       verify(() => repo.pause()).called(1);
       expect(haptics.lightCalls, 1);
       expect(tester.takeException(), isNull);
@@ -271,7 +280,7 @@ void main() {
       );
 
       await tester.tap(find.text('Resume'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       verify(() => repo.resume()).called(1);
       expect(tester.takeException(), isNull);
     });
@@ -293,8 +302,8 @@ void main() {
       );
 
       await tester.tap(find.text('Stop'));
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+      await settle(tester);
+      await settle(tester);
       expect(tester.takeException(), isNull);
       expect(haptics.mediumCalls, 1);
       expect(find.text('Studied'), findsOneWidget);
@@ -324,13 +333,13 @@ void main() {
       );
 
       await tester.tap(find.text('Stop'));
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+      await settle(tester);
+      await settle(tester);
       expect(find.text('Studied'), findsOneWidget);
 
       await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
-      await tester.pumpAndSettle();
+      await settle(tester);
+      await settle(tester);
       verify(
         () => repo.stop(
           stopAtMs: any(named: 'stopAtMs'),
@@ -357,7 +366,7 @@ void main() {
       );
 
       await tester.tap(find.byTooltip('Minimize'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       verifyNever(() => repo.stop());
       verifyNever(() => repo.discard());
       expect(tester.takeException(), isNull);
@@ -383,13 +392,13 @@ void main() {
             repo: repo,
           ),
         );
-        await tester.pumpAndSettle();
+        await settle(tester);
         expect(find.text('Pause'), findsOneWidget);
 
         // The background Stop completed the session in another isolate; the
         // listener refreshes Drift and this stream emits null.
         controller.add(null);
-        await tester.pumpAndSettle();
+        await settle(tester);
 
         expect(find.text('Today'), findsOneWidget);
         expect(find.text('Pause'), findsNothing);
@@ -413,7 +422,7 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.text('Today'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -433,7 +442,7 @@ void main() {
       );
 
       await tester.tap(find.text('Add a note (optional)'));
-      await tester.pumpAndSettle();
+      await settle(tester);
       expect(find.byKey(const Key('focus_note_field')), findsOneWidget);
       final field = tester.widget<TextField>(
         find.byKey(const Key('focus_note_field')),
@@ -514,7 +523,91 @@ void main() {
       await tester.pump();
       verify(() => repo.pause()).called(1);
       pauseCompleter.complete();
-      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('running screen shows the pulsing ring', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _focusScreen(
+          session: _session(),
+          elapsed: const Duration(minutes: 5),
+          paused: Duration.zero,
+          keepScreenOn: true,
+          summaryData: _summaryData,
+          haptics: haptics,
+          wakelock: wakelock,
+          repo: repo,
+        ),
+      );
+
+      expect(find.byType(PulsingRing), findsOneWidget);
+      expect(
+        tester.widget<PulsingRing>(find.byType(PulsingRing)).isRunning,
+        isTrue,
+      );
+      expect(tester.hasRunningAnimations, isTrue);
+      expect(find.text('Paused'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paused screen dims the ring and stops every animation', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _focusScreen(
+          session: _session(status: SessionStatus.paused),
+          elapsed: const Duration(minutes: 5),
+          paused: const Duration(minutes: 1),
+          keepScreenOn: true,
+          summaryData: _summaryData,
+          haptics: haptics,
+          wakelock: wakelock,
+          repo: repo,
+        ),
+      );
+      await settle(tester);
+
+      expect(
+        tester.widget<PulsingRing>(find.byType(PulsingRing)).isRunning,
+        isFalse,
+      );
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('Resume'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('paused label at text scale 1.3 does not overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: _focusScreen(
+            session: _session(status: SessionStatus.paused),
+            elapsed: const Duration(hours: 1, minutes: 24, seconds: 5),
+            paused: const Duration(minutes: 5),
+            keepScreenOn: true,
+            summaryData: _summaryData,
+            haptics: haptics,
+            wakelock: wakelock,
+            repo: repo,
+          ),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('01:24:05'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

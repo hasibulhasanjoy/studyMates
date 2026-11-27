@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/domain/time/date_only.dart';
-import '../../../../core/domain/time/duration_format.dart';
 import '../../../../core/theme/text_styles.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/widgets/animated_duration_text.dart';
 import '../../domain/stats_summary.dart';
 
 final DateFormat _bestDayFormat = DateFormat('EEE d MMM');
@@ -30,7 +30,7 @@ class StatsSummaryCards extends StatelessWidget {
       WeekSummary() => _WeekCards(summary: value),
       MonthSummary() => _MetricCard(
         label: 'Total',
-        value: formatDurationShort(value.total),
+        valueMs: value.total.inMilliseconds,
       ),
     };
   }
@@ -65,8 +65,8 @@ class _DayCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: kSpace8),
-            Text(
-              formatDurationShort(summary.total),
+            AnimatedDurationText(
+              durationMs: summary.total.inMilliseconds,
               style: AppTextStyles.headline,
             ),
             const SizedBox(height: kSpace4),
@@ -91,15 +91,9 @@ class _WeekCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool hasStudiedDay = summary.bestDay != null;
-    final String average = hasStudiedDay
-        ? formatDurationShort(summary.dailyAverage)
-        : '—';
     final String bestDay = hasStudiedDay
         ? _bestDayFormat.format(_toDateTime(summary.bestDay!))
         : '—';
-    final String? bestDayTotal = summary.bestDayTotal == null
-        ? null
-        : formatDurationShort(summary.bestDayTotal!);
 
     return IntrinsicHeight(
       child: Row(
@@ -108,19 +102,24 @@ class _WeekCards extends StatelessWidget {
           Expanded(
             child: _MetricCard(
               label: 'Total',
-              value: formatDurationShort(summary.total),
+              valueMs: summary.total.inMilliseconds,
             ),
           ),
           const SizedBox(width: kSpace12),
           Expanded(
-            child: _MetricCard(label: 'Daily average', value: average),
+            child: hasStudiedDay
+                ? _MetricCard(
+                    label: 'Daily average',
+                    valueMs: summary.dailyAverage.inMilliseconds,
+                  )
+                : const _MetricCard(label: 'Daily average', value: '—'),
           ),
           const SizedBox(width: kSpace12),
           Expanded(
             child: _MetricCard(
               label: 'Best day',
               value: bestDay,
-              detail: bestDayTotal,
+              detailMs: summary.bestDayTotal?.inMilliseconds,
             ),
           ),
         ],
@@ -130,11 +129,17 @@ class _WeekCards extends StatelessWidget {
 }
 
 class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label, required this.value, this.detail});
+  const _MetricCard({
+    required this.label,
+    this.value,
+    this.valueMs,
+    this.detailMs,
+  }) : assert(value != null || valueMs != null);
 
   final String label;
-  final String value;
-  final String? detail;
+  final String? value;
+  final int? valueMs;
+  final int? detailMs;
 
   @override
   Widget build(BuildContext context) {
@@ -155,12 +160,17 @@ class _MetricCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(value, style: AppTextStyles.title),
+              child: valueMs == null
+                  ? Text(value!, style: AppTextStyles.title)
+                  : AnimatedDurationText(
+                      durationMs: valueMs!,
+                      style: AppTextStyles.title,
+                    ),
             ),
-            if (detail != null) ...[
+            if (detailMs != null) ...[
               const SizedBox(height: kSpace4),
-              Text(
-                detail!,
+              AnimatedDurationText(
+                durationMs: detailMs!,
                 style: AppTextStyles.label.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),

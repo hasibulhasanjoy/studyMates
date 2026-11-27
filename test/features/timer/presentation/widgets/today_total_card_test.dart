@@ -33,6 +33,9 @@ void main() {
         ),
       );
 
+      expect(find.text('0m'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 700));
+
       expect(find.text('3h 20m'), findsOneWidget);
       expect(find.text('studied'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -63,6 +66,7 @@ void main() {
         ),
       );
 
+      await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('1h 10m'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -78,6 +82,7 @@ void main() {
           ),
         );
 
+        await tester.pump(const Duration(milliseconds: 700));
         expect(find.text('1h 0m'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
@@ -98,8 +103,48 @@ void main() {
         ),
       );
 
+      await tester.pump(const Duration(milliseconds: 700));
       expect(find.text('1h 0m'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('counts up from zero except when motion is reduced', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          home: Scaffold(
+            body: TodayTotalCard(
+              totalMs: const Duration(hours: 3, minutes: 20).inMilliseconds,
+              stack: const [],
+            ),
+          ),
+        ),
+      );
+      expect(find.text('0m'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('3h 20m'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('3h 20m'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          builder: (BuildContext context, Widget? child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: TodayTotalCard(
+              totalMs: const Duration(hours: 3, minutes: 20).inMilliseconds,
+              stack: const [],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('3h 20m'), findsOneWidget);
     });
   });
 }

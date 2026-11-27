@@ -23,7 +23,7 @@ class WeekBarChart extends StatelessWidget {
     super.key,
     required this.data,
     required this.onDayTap,
-    this.animationDuration = kDurationFast,
+    this.animationDuration = kMotionLong,
   });
 
   /// Seven days and their plan stacks.
@@ -125,7 +125,7 @@ class WeekBarChart extends StatelessWidget {
                         ),
                         key: const Key('weekBarChart'),
                         duration: animationDuration,
-                        curve: kCurveDefault,
+                        curve: kMotionCurveTransition,
                       );
                     },
                   ),

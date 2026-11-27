@@ -63,6 +63,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(harness());
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('Daily average'), findsOneWidget);

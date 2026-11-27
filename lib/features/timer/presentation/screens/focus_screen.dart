@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
 import '../../../../core/domain/time/duration_format.dart';
+import '../../../../core/motion/reduce_motion.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/services/haptics_service.dart';
 import '../../../../core/services/wakelock_service.dart';
@@ -20,7 +21,7 @@ import '../../../plans/domain/plan.dart';
 import '../../../plans/domain/subject.dart';
 import '../timer_providers.dart';
 import '../widgets/focus_controls.dart';
-import '../widgets/focus_ring.dart';
+import '../widgets/pulsing_ring.dart';
 import '../widgets/stop_summary_sheet.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
@@ -134,30 +135,53 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     children: [
                       const SizedBox(height: kSpace16),
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 300),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            FocusRing(isPaused: isPaused),
-                            Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isPaused) ...[
-                                  Text('Paused', style: theme.textTheme.titleMedium),
-                                  const SizedBox(height: kSpace8),
-                                ],
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    formatDurationClock(elapsed),
-                                    style: AppTextStyles.timer.copyWith(
-                                      color: theme.colorScheme.onSurface,
+                        constraints: const BoxConstraints(
+                          maxWidth: kFocusRingMaxSize,
+                        ),
+                        child: LayoutBuilder(
+                          builder: (
+                            BuildContext context,
+                            BoxConstraints constraints,
+                          ) {
+                            return PulsingRing(
+                              isRunning: !isPaused,
+                              size: constraints.maxWidth,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AnimatedSize(
+                                    duration: motionDuration(
+                                      context,
+                                      kMotionMedium,
+                                    ),
+                                    curve: kMotionCurveTransition,
+                                    child: isPaused
+                                        ? Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: kSpace8,
+                                            ),
+                                            child: Text(
+                                              'Paused',
+                                              style: theme
+                                                  .textTheme
+                                                  .titleMedium,
+                                            ),
+                                          )
+                                        : const SizedBox.shrink(),
+                                  ),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      formatDurationClock(elapsed),
+                                      style: AppTextStyles.timer.copyWith(
+                                        color: theme.colorScheme.onSurface,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(height: kSpace16),

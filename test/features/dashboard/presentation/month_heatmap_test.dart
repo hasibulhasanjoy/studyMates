@@ -96,10 +96,11 @@ Widget scaledHarness(MonthHeatmapData data, double scale) {
   );
 }
 
-Material cellBox(WidgetTester tester, String dateKey) {
-  return tester.widget<Material>(
+BoxDecoration cellBox(WidgetTester tester, String dateKey) {
+  final AnimatedContainer box = tester.widget<AnimatedContainer>(
     find.byKey(ValueKey<String>('heatmap-day-$dateKey-box')),
   );
+  return box.decoration! as BoxDecoration;
 }
 
 SemanticsNode cellSemantics(WidgetTester tester, String dateKey) {
@@ -235,17 +236,11 @@ void main() {
     );
     await tester.pumpWidget(harness(data));
 
-    final ShapeBorder? todayShape = cellBox(tester, '2026-11-15').shape;
-    final ShapeBorder? otherShape = cellBox(tester, '2026-11-14').shape;
-    expect(todayShape, isA<RoundedRectangleBorder>());
-    expect(otherShape, isA<RoundedRectangleBorder>());
-    final RoundedRectangleBorder todayBorder =
-        todayShape as RoundedRectangleBorder;
-    final RoundedRectangleBorder otherBorder =
-        otherShape as RoundedRectangleBorder;
-    expect(todayBorder.side.color, scheme.tertiary);
-    expect(todayBorder.side.width, kHeatmapTodayBorderWidth);
-    expect(otherBorder.side.style, BorderStyle.none);
+    final Border todayBorder =
+        cellBox(tester, '2026-11-15').border! as Border;
+    expect(todayBorder.top.color, scheme.tertiary);
+    expect(todayBorder.top.width, kHeatmapTodayBorderWidth);
+    expect(cellBox(tester, '2026-11-14').border, isNull);
   });
 
   testWidgets('renders in light and dark themes without exceptions', (

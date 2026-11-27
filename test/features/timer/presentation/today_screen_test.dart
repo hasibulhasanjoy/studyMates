@@ -8,6 +8,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/theme/app_theme.dart';
+import 'package:studymates/core/theme/tokens.dart';
 import 'package:studymates/core/widgets/empty_state_copy.dart';
 import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
 import 'package:studymates/features/settings/presentation/settings_providers.dart';
@@ -141,6 +142,32 @@ void main() {
       await pumpScreen(tester, repo: repo, dayStartMinutes: 0);
 
       expect(find.text('0m'), findsOneWidget);
+
+      await unmountScreen(tester);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('start and active cards swap with the motion tokens', (
+      WidgetTester tester,
+    ) async {
+      final repo = _MockTimerRepository();
+      final Session session = sessionWith(
+        status: SessionStatus.running,
+        startedAt: at(2026, 11, 12, 8, 0),
+      );
+      when(() => repo.watchActiveSession())
+          .thenAnswer((_) => Stream<Session?>.value(session));
+      when(() => repo.watchCompletedSessionsStartedBetween(any(), any()))
+          .thenAnswer((_) => Stream.value(const []));
+      await pumpScreen(tester, repo: repo, dayStartMinutes: 0);
+
+      final AnimatedSize animator = tester.widget<AnimatedSize>(
+        find.byKey(const Key('today_status_card_animator')),
+      );
+      expect(animator.duration, kMotionMedium);
+      expect(animator.curve, kMotionCurveTransition);
+      expect(find.text('Session running'), findsOneWidget);
+      expect(find.text('00:00:00'), findsOneWidget);
 
       await unmountScreen(tester);
       expect(tester.takeException(), isNull);

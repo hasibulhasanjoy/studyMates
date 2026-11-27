@@ -80,6 +80,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(harness());
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.text('Total'), findsOneWidget);
     expect(find.text('12h 30m'), findsNWidgets(2));
@@ -100,10 +101,7 @@ void main() {
       },
     );
     await tester.pumpWidget(
-      harness(
-        heatmap: heatmap,
-        onDayTap: (DateTime date) => tapped.add(date),
-      ),
+      harness(heatmap: heatmap, onDayTap: (DateTime date) => tapped.add(date)),
     );
 
     expect(find.byType(MonthHeatmap), findsOneWidget);
