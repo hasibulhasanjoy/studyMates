@@ -140,6 +140,26 @@ void main() {
     );
   });
 
+  test('turning the setting back on posts the notification again', () async {
+    await boot();
+    await repo().start(planId: planId);
+    await waitFor(() => gateway.showCount == 1);
+
+    final cancelsBefore = gateway.cancelCount;
+    await settings.setShowTimerNotification(false);
+    await waitFor(
+      () => gateway.cancelCount > cancelsBefore,
+      reason: 'turning the setting off did not cancel',
+    );
+
+    final showsBefore = gateway.showCount;
+    await settings.setShowTimerNotification(true);
+    await waitFor(
+      () => gateway.showCount > showsBefore,
+      reason: 'turning the setting on did not post',
+    );
+  });
+
   test('resume refreshes permission and syncs', () async {
     await boot();
     final queriesBefore = gateway.getPermissionStatusCount;

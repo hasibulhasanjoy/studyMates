@@ -100,6 +100,15 @@ Future<void> _openLibraryFromSettings(WidgetTester tester) async {
   await tester.tap(find.byTooltip(AppNavLabels.settings));
   await tester.pumpAndSettle();
 
+  // The Settings list is longer than the test viewport; the Library row sits
+  // below the fold, so scroll it into view first.
+  await tester.scrollUntilVisible(
+    find.byKey(const Key('manage_plans_subjects')),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
+
   expect(find.text('Manage Plans and Subjects'), findsOneWidget);
   await tester.tap(find.byKey(const Key('manage_plans_subjects')));
   await tester.pumpAndSettle();
