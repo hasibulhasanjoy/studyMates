@@ -5,6 +5,7 @@ import 'package:studymates/core/db/app_database.dart';
 import 'package:studymates/core/id/new_id.dart';
 import 'package:studymates/features/plans/data/drift_plan_repository.dart';
 import 'package:studymates/features/plans/data/drift_subject_repository.dart';
+import 'package:studymates/features/plans/domain/plan.dart';
 import 'package:studymates/features/plans/domain/plan_repository.dart';
 import 'package:studymates/features/plans/domain/subject_repository.dart';
 import 'package:studymates/features/plans/presentation/providers/plan_subject_edit_controller.dart';
@@ -238,6 +239,55 @@ void main() {
       final fetched = await planRepository.getPlan(general.id);
       expect(fetched?.name, 'Main Plan');
       expect(fetched?.isDefault, isTrue);
+    });
+
+    test('changing the color of an existing plan persists it', () async {
+      final plan = await planRepository.createPlan(
+        name: 'BCS',
+        color: 0xFF00897B,
+      );
+
+      final controller = PlanSubjectEditController(
+        mode: EditMode.planEdit,
+        planRepository: planRepository,
+        subjectRepository: subjectRepository,
+        existingPlan: plan,
+      );
+
+      controller.setColor(0xFFEA4335);
+      final result = await controller.save();
+
+      expect(result.success, isTrue);
+      expect((result.entity! as Plan).color, 0xFFEA4335);
+
+      final fetched = await planRepository.getPlan(plan.id);
+      expect(fetched?.color, 0xFFEA4335);
+      // Renaming was not required for the color to be saved.
+      expect(fetched?.name, 'BCS');
+    });
+
+    test('renaming and recoloring in one save persists both', () async {
+      final plan = await planRepository.createPlan(
+        name: 'BCS',
+        color: 0xFF00897B,
+      );
+
+      final controller = PlanSubjectEditController(
+        mode: EditMode.planEdit,
+        planRepository: planRepository,
+        subjectRepository: subjectRepository,
+        existingPlan: plan,
+      );
+
+      controller.setName('BCS 2');
+      controller.setColor(0xFF4285F4);
+      final result = await controller.save();
+
+      expect(result.success, isTrue);
+
+      final fetched = await planRepository.getPlan(plan.id);
+      expect(fetched?.name, 'BCS 2');
+      expect(fetched?.color, 0xFF4285F4);
     });
 
     test('archive/unarchive works for a normal plan', () async {

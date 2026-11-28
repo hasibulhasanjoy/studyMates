@@ -53,6 +53,10 @@ class _GatedPlanRepository implements PlanRepository {
   }
 
   @override
+  Future<Plan> setPlanColor(String id, int color) =>
+      _inner.setPlanColor(id, color);
+
+  @override
   Future<Plan> setPlanArchived(String id, {required bool archived}) =>
       _inner.setPlanArchived(id, archived: archived);
 
@@ -312,6 +316,33 @@ void main() {
       final renamed = harness.result! as Plan;
       expect(renamed.id, plan.id);
       expect(renamed.name, 'BCS 2');
+    });
+
+    testWidgets('edit plan mode can change the color and Save persists it', (
+      tester,
+    ) async {
+      final plan = await harness.createPlan(
+        'BCS',
+        color: kSubjectTeal.toARGB32(),
+      );
+
+      await harness.pump(
+        tester,
+        (context) => showPlanSubjectEditSheet(context, null, plan: plan),
+      );
+
+      await tester.tap(find.byKey(const Key('color_swatch_Coral')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('save_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('edit_sheet_scroll')), findsNothing);
+      final saved = harness.result! as Plan;
+      expect(saved.id, plan.id);
+      expect(saved.color, kSubjectCoral.toARGB32());
+
+      final stored = await buildPlanRepository(db).getPlan(plan.id);
+      expect(stored!.color, kSubjectCoral.toARGB32());
     });
 
     testWidgets('General (the default plan) shows neither Archive nor Delete, '

@@ -55,6 +55,11 @@ abstract class PlanRepository {
   /// Throws E_NOT_FOUND if missing; E_NAME_EMPTY or E_NAME_TAKEN on conflict.
   Future<Plan> renamePlan(String id, String name);
 
+  /// Set the color of the plan with [id].
+  ///
+  /// Throws E_NOT_FOUND if missing.
+  Future<Plan> setPlanColor(String id, int color);
+
   /// Archive or unarchive the plan with [id].
   ///
   /// Throws E_NOT_FOUND if missing; E_DEFAULT_PLAN when archiving the

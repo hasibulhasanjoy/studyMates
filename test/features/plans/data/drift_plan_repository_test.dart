@@ -148,6 +148,19 @@ void main() {
       expect(fetched?.name, 'Biology');
     });
 
+    test('setPlanColor updates the color and updated_at', () async {
+      final plan = await repository.createPlan(name: 'Art');
+      currentTime = 200000;
+
+      final recolored = await repository.setPlanColor(plan.id, 0xFFEA4335);
+      expect(recolored.color, 0xFFEA4335);
+      expect(recolored.updatedAt, 200000);
+      expect(recolored.createdAt, 100000);
+
+      final fetched = await repository.getPlan(plan.id);
+      expect(fetched?.color, 0xFFEA4335);
+    });
+
     test('rename to the same name with different case is allowed', () async {
       final plan = await repository.createPlan(name: 'Math');
       final renamed = await repository.renamePlan(plan.id, 'MATH');
@@ -341,6 +354,13 @@ void main() {
 
       try {
         await repository.setPlanArchived('unknown-id', archived: true);
+        fail('Should have thrown E_NOT_FOUND');
+      } on RepositoryException catch (e) {
+        expect(e.code, ValidationCode.eNotFound);
+      }
+
+      try {
+        await repository.setPlanColor('unknown-id', 0xFFEA4335);
         fail('Should have thrown E_NOT_FOUND');
       } on RepositoryException catch (e) {
         expect(e.code, ValidationCode.eNotFound);

@@ -191,12 +191,20 @@ class PlanSubjectEditController extends StateNotifier<PlanSubjectEditState> {
             'This item no longer exists.',
           );
         }
-        final plan = await _planRepository.renamePlan(
+        var savedPlan = await _planRepository.renamePlan(
           state.existingPlanId!,
           trimmedName,
         );
+        // Then persist a colour change (plans always have a concrete colour).
+        final newColor = state.color;
+        if (newColor != null && newColor != savedPlan.color) {
+          savedPlan = await _planRepository.setPlanColor(
+            state.existingPlanId!,
+            newColor,
+          );
+        }
         state = state.copyWith(isSaving: false);
-        return SaveResult.success(entity: plan);
+        return SaveResult.success(entity: savedPlan);
       } else if (mode == EditMode.subjectCreate) {
         if (state.parentPlanId == null) {
           state = state.copyWith(

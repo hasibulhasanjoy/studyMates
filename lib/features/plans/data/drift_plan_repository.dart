@@ -249,6 +249,37 @@ class DriftPlanRepository implements PlanRepository {
   }
 
   @override
+  Future<Plan> setPlanColor(String id, int color) async {
+    final now = _nowMs;
+
+    // Get the plan first
+    final planQuery = _database.select(_database.plans)
+      ..where((p) => p.id.equals(id));
+    final planRow = await planQuery.getSingleOrNull();
+
+    if (planRow == null) {
+      throw RepositoryException(
+        ValidationCode.eNotFound,
+        'This item no longer exists.',
+      );
+    }
+
+    await _database.transaction(() async {
+      await (_database.update(
+        _database.plans,
+      )..where((p) => p.id.equals(id))).write(
+        PlansCompanion(color: Value(color), updatedAt: Value(now)),
+      );
+    });
+
+    // Re-read the plan to return updated entity
+    final row = await (_database.select(
+      _database.plans,
+    )..where((p) => p.id.equals(id))).getSingle();
+    return _fromRow(row);
+  }
+
+  @override
   Future<Plan> setPlanArchived(String id, {required bool archived}) async {
     final now = _nowMs;
 
