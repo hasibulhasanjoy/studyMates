@@ -21,6 +21,7 @@ import 'package:studymates/features/settings/presentation/settings_providers.dar
 import 'package:studymates/features/settings/presentation/settings_screen.dart';
 import 'package:studymates/features/settings/presentation/widgets/day_start_tile.dart';
 import 'package:studymates/features/settings/presentation/widgets/notification_switch_tile.dart';
+import 'package:studymates/features/settings/presentation/widgets/restore_defaults_dialog.dart';
 import 'package:studymates/features/timer/domain/notification_gateway.dart';
 import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
 
@@ -135,6 +136,7 @@ final class SettingsHarness {
     when(() => repo.setThemeMode(any())).thenAnswer((_) async {});
     when(() => repo.setKeepScreenOn(any())).thenAnswer((_) async {});
     when(() => repo.setShowTimerNotification(any())).thenAnswer((_) async {});
+    when(() => repo.restoreDefaults()).thenAnswer((_) async {});
   }
 }
 
@@ -200,6 +202,12 @@ void main() {
     expect(find.text('About'), findsOneWidget);
     expect(find.text('StudyMates'), findsOneWidget);
     expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
+    expect(find.text('Defaults'), findsOneWidget);
+    expect(find.text('Restore default settings'), findsOneWidget);
+    expect(
+      find.text('Reset preferences. Your study data is not affected.'),
+      findsOneWidget,
+    );
 
     const List<String> order = <String>[
       'Day starts at',
@@ -212,6 +220,7 @@ void main() {
       'Manage Plans and Subjects',
       'Export all logs (CSV)',
       'About',
+      'Restore default settings',
     ];
     double previous = -1;
     for (final String label in order) {
@@ -225,6 +234,98 @@ void main() {
     }
   });
 
+  testWidgets(
+    'at defaults the restore tile shows the already-default snackbar',
+    (WidgetTester tester) async {
+      useSurface(tester);
+      final SettingsHarness harness = SettingsHarness();
+      await harness.pump(tester);
+
+      await tester.tap(find.byKey(const Key('restore_defaults_tile')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.text('Settings are already at their defaults'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('restore_defaults_dialog')), findsNothing);
+      verifyNever(() => harness.repo.restoreDefaults());
+    },
+  );
+
+  testWidgets('a changed day start confirms, cancels and then restores', (
+    WidgetTester tester,
+  ) async {
+    useSurface(tester);
+    final SettingsHarness harness = SettingsHarness();
+    await harness.pump(
+      tester,
+      initial: AppSettings.defaults().copyWith(dayStartMinutes: 240),
+    );
+
+    await tester.tap(find.byKey(const Key('restore_defaults_tile')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byKey(const Key('restore_defaults_dialog')), findsOneWidget);
+    expect(find.text(RestoreDefaultsDialog.regroupLine), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('restore_defaults_cancel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    verifyNever(() => harness.repo.restoreDefaults());
+    expect(find.text('Settings restored to defaults'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('restore_defaults_tile')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('restore_defaults_dialog')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('restore_defaults_confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    verify(() => harness.repo.restoreDefaults()).called(1);
+    expect(find.text('Settings restored to defaults'), findsOneWidget);
+    expect(find.text('Undo'), findsNothing);
+
+    // No other preference was written by the restore row.
+    verifyNever(() => harness.repo.setDayStartMinutes(any()));
+    verifyNever(() => harness.repo.setThemeMode(any()));
+    verifyNever(() => harness.repo.setKeepScreenOn(any()));
+    verifyNever(() => harness.repo.setShowTimerNotification(any()));
+    verifyNever(() => harness.repo.setUnfinishedThresholdHours(any()));
+    verifyNever(() => harness.repo.setAutoStopHours(any()));
+    verifyNever(() => harness.repo.setMinSessionSeconds(any()));
+
+    harness.emit(AppSettings.defaults());
+    await tester.pump();
+    expect(find.text('12:00 AM'), findsOneWidget);
+  });
+
+  testWidgets('a failing restore shows the failure snackbar', (
+    WidgetTester tester,
+  ) async {
+    useSurface(tester);
+    final SettingsHarness harness = SettingsHarness();
+    await harness.pump(
+      tester,
+      initial: AppSettings.defaults().copyWith(themeMode: AppThemeMode.dark),
+    );
+    when(() => harness.repo.restoreDefaults())
+        .thenThrow(StateError('database is locked'));
+
+    await tester.tap(find.byKey(const Key('restore_defaults_tile')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('restore_defaults_confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text("Couldn't restore settings. Try again."), findsOneWidget);
+    expect(find.text('Settings restored to defaults'), findsNothing);
+  });
   testWidgets('changing the day start confirms, saves and rebuilds', (
     WidgetTester tester,
   ) async {

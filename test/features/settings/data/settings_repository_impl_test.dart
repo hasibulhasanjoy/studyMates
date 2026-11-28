@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -8,6 +9,9 @@ import 'package:studymates/features/settings/domain/app_settings.dart';
 import 'package:studymates/features/settings/domain/app_theme_mode.dart';
 import 'package:studymates/features/settings/domain/invalid_setting_exception.dart';
 import 'package:studymates/features/settings/domain/setting_keys.dart';
+import 'package:studymates/features/settings/domain/settings_repository.dart';
+
+import '../../../support/session_seed.dart';
 
 AppDatabase _freshDb() {
   final db = AppDatabase(NativeDatabase.memory());
@@ -372,6 +376,235 @@ void main() {
     );
   });
 
+  group('G. Restore defaults', () {
+    test('returns all seven resettable accessors to their defaults', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+
+      await repo.setDayStartMinutes(240);
+      await repo.setThemeMode(AppThemeMode.dark);
+      await repo.setKeepScreenOn(false);
+      await repo.setShowTimerNotification(false);
+      await repo.setUnfinishedThresholdHours(16);
+      await repo.setAutoStopHours(4);
+      await repo.setMinSessionSeconds(120);
+      expect(appSettingsAtDefaults(await repo.read()), isFalse);
+
+      await repo.restoreDefaults();
+
+      expect(await repo.read(), AppSettings.defaults());
+      final List<SettingRow> rows = await db.select(db.settings).get();
+      expect(
+        rows.where((SettingRow r) => kResettableSettingKeys.contains(r.key)),
+        isEmpty,
+        reason:
+            'restore deletes the resettable rows instead of writing defaults',
+      );
+    });
+
+    test('excluded keys keep their values and timestamps', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+
+      await repo.setDayStartMinutes(240);
+      await repo.setLastUsed(planId: 'plan-1', subjectId: 'subject-1');
+      await repo.setOnboardingDone(true);
+      await repo.setNotificationPermissionAsked(true);
+      await repo.setNotificationHintDismissed(true);
+
+      final List<SettingRow> before = await db.select(db.settings).get();
+      final Map<String, SettingRow> excludedBefore = <String, SettingRow>{
+        for (final SettingRow row in before)
+          if (!kResettableSettingKeys.contains(row.key)) row.key: row,
+      };
+
+      await repo.restoreDefaults();
+
+      final List<SettingRow> after = await db.select(db.settings).get();
+      final Map<String, SettingRow> excludedAfter = <String, SettingRow>{
+        for (final SettingRow row in after)
+          if (!kResettableSettingKeys.contains(row.key)) row.key: row,
+      };
+      expect(excludedAfter, excludedBefore);
+      expect(excludedAfter[SettingKeys.lastPlanId]?.value, 'plan-1');
+      expect(excludedAfter[SettingKeys.lastSubjectId]?.value, 'subject-1');
+      expect(excludedAfter[SettingKeys.onboardingDone]?.value, 'true');
+      expect(appSettingsAtDefaults(await repo.read()), isTrue);
+    });
+
+    test('plans, subjects, sessions and segments are untouched', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+      final String planId = await defaultPlanId(db);
+      await seedPlan(db, id: 'extra-plan', name: 'Interview Prep');
+      await seedSubject(db, id: 'subject-1', planId: planId);
+      await seedSession(
+        db,
+        id: 'session-1',
+        planId: planId,
+        subjectId: 'subject-1',
+        startedAt: 1000,
+        endedAt: 2000,
+        segments: <(int, int?)>[(1000, 2000)],
+      );
+
+      final Map<String, List<String>> before = await snapshotDatabase(db);
+      before.remove('settings');
+      await repo.setDayStartMinutes(240);
+
+      await repo.restoreDefaults();
+
+      final Map<String, List<String>> after = await snapshotDatabase(db);
+      after.remove('settings');
+      expect(after, before);
+      expect((await db.select(db.plans).get()).length, 2);
+      expect((await db.select(db.subjects).get()).length, 1);
+      expect((await db.select(db.sessions).get()).length, 1);
+      expect((await db.select(db.sessionSegments).get()).length, 1);
+    });
+
+    test('the settings streams emit the defaults after the restore', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+
+      final List<AppSettings> settingsEmissions = <AppSettings>[];
+      final List<bool> showEmissions = <bool>[];
+      final StreamSubscription<AppSettings> settingsSub = repo.watch().listen(
+        settingsEmissions.add,
+      );
+      final StreamSubscription<bool> showSub = repo
+          .watchShowTimerNotification()
+          .listen(showEmissions.add);
+      addTearDown(settingsSub.cancel);
+      addTearDown(showSub.cancel);
+      await Future<void>.delayed(Duration.zero);
+
+      await repo.setDayStartMinutes(240);
+      await repo.setThemeMode(AppThemeMode.dark);
+      await repo.setKeepScreenOn(false);
+      await repo.setShowTimerNotification(false);
+      await repo.setUnfinishedThresholdHours(16);
+      await repo.setAutoStopHours(4);
+      await repo.setMinSessionSeconds(120);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      settingsEmissions.clear();
+
+      await repo.restoreDefaults();
+      final DateTime deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (settingsEmissions.isEmpty || showEmissions.last != true) {
+        if (DateTime.now().isAfter(deadline)) {
+          fail('streams did not emit the defaults after the restore');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      final AppSettings last = settingsEmissions.last;
+      expect(last.dayStartMinutes, SettingDefaults.dayStartMinutes);
+      expect(last.themeMode, SettingDefaults.themeMode);
+      expect(last.keepScreenOn, SettingDefaults.keepScreenOn);
+      expect(last.showTimerNotification, SettingDefaults.showTimerNotification);
+      expect(
+        last.unfinishedThresholdHours,
+        SettingDefaults.unfinishedThresholdHours,
+      );
+      expect(last.autoStopHours, SettingDefaults.autoStopHours);
+      expect(last.minSessionSeconds, SettingDefaults.minSessionSeconds);
+      expect(showEmissions.last, isTrue);
+    });
+
+    test('calling restoreDefaults twice is safe', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+
+      await repo.setDayStartMinutes(240);
+      await repo.setThemeMode(AppThemeMode.dark);
+      await repo.restoreDefaults();
+      await repo.restoreDefaults();
+
+      expect(await repo.read(), AppSettings.defaults());
+      expect(await db.select(db.settings).get(), isEmpty);
+    });
+
+    test('defaults remain after reopening the database', () async {
+      final Directory dir = await Directory.systemTemp.createTemp(
+        'studymates_t34b',
+      );
+      final File file = File('${dir.path}${Platform.pathSeparator}test.db');
+
+      try {
+        final AppDatabase db1 = AppDatabase(NativeDatabase(file));
+        await db1.doWhenOpened((_) async {});
+        final SettingsRepositoryImpl repo1 = SettingsRepositoryImpl(db1);
+        await repo1.setDayStartMinutes(240);
+        await repo1.setThemeMode(AppThemeMode.dark);
+        await repo1.setKeepScreenOn(false);
+        await repo1.setShowTimerNotification(false);
+        await repo1.setUnfinishedThresholdHours(16);
+        await repo1.setAutoStopHours(4);
+        await repo1.setMinSessionSeconds(120);
+        await repo1.restoreDefaults();
+        await db1.close();
+
+        final AppDatabase db2 = AppDatabase(NativeDatabase(file));
+        await db2.doWhenOpened((_) async {});
+        try {
+          final SettingsRepositoryImpl repo2 = SettingsRepositoryImpl(db2);
+          expect(await repo2.read(), AppSettings.defaults());
+        } finally {
+          await db2.close();
+        }
+      } finally {
+        try {
+          if (dir.existsSync()) dir.deleteSync(recursive: true);
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          if (dir.existsSync()) dir.deleteSync(recursive: true);
+        }
+      }
+    });
+
+    test('appSettingsAtDefaults tracks one change at a time', () async {
+      final db = _freshDb();
+      addTearDown(db.close);
+      final repo = SettingsRepositoryImpl(db);
+      await db.doWhenOpened((_) async {});
+
+      expect(appSettingsAtDefaults(await repo.read()), isTrue);
+
+      Future<void> changedThenRestored(Future<void> Function() change) async {
+        await change();
+        expect(appSettingsAtDefaults(await repo.read()), isFalse);
+        await repo.restoreDefaults();
+        expect(appSettingsAtDefaults(await repo.read()), isTrue);
+      }
+
+      await changedThenRestored(() => repo.setDayStartMinutes(1));
+      await changedThenRestored(() => repo.setThemeMode(AppThemeMode.light));
+      await changedThenRestored(() => repo.setKeepScreenOn(false));
+      await changedThenRestored(() => repo.setShowTimerNotification(false));
+      await changedThenRestored(() => repo.setUnfinishedThresholdHours(9));
+      await changedThenRestored(() => repo.setAutoStopHours(1));
+      await changedThenRestored(() => repo.setMinSessionSeconds(61));
+
+      await repo.setLastUsed(planId: 'plan-1', subjectId: 'subject-1');
+      await repo.setOnboardingDone(true);
+      expect(
+        appSettingsAtDefaults(await repo.read()),
+        isTrue,
+        reason: 'excluded keys do not make the settings non-default',
+      );
+    });
+  });
   group('H. Restart persistence', () {
     test('values survive a database restart (temp file)', () async {
       final dir = await Directory.systemTemp.createTemp('studymates_t06');

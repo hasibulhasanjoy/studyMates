@@ -1,5 +1,7 @@
 import 'app_settings.dart';
 import 'app_theme_mode.dart';
+import 'setting_keys.dart';
+
 import 'package:studymates/core/db/app_database.dart';
 
 /// Typed, validated access to the settings table.
@@ -86,4 +88,29 @@ abstract interface class SettingsRepository {
   /// Used by the timer start (T-11). A deleted plan or subject is not
   /// detected here; consumers handle a stale id.
   Future<void> setLastUsed({required String planId, String? subjectId});
+
+  /// Restores the seven resettable preferences to their defaults (FR-SET-10).
+  ///
+  /// Implementations delete the rows of [kResettableSettingKeys] in one
+  /// transaction, so every typed accessor falls back to its default and the
+  /// settings stream emits. No default value is written into a row, and no
+  /// other key, plan, subject, session or segment is touched.
+  Future<void> restoreDefaults();
+}
+
+/// Whether every resettable preference already equals its default.
+///
+/// [AppSettings] is the effective snapshot (a missing row already maps to its
+/// default), so this is true on a fresh database and false after a single
+/// change of any of the seven keys. The excluded keys are ignored on purpose;
+/// see [kResettableSettingKeys].
+bool appSettingsAtDefaults(AppSettings settings) {
+  return settings.dayStartMinutes == SettingDefaults.dayStartMinutes &&
+      settings.themeMode == SettingDefaults.themeMode &&
+      settings.keepScreenOn == SettingDefaults.keepScreenOn &&
+      settings.showTimerNotification == SettingDefaults.showTimerNotification &&
+      settings.unfinishedThresholdHours ==
+          SettingDefaults.unfinishedThresholdHours &&
+      settings.autoStopHours == SettingDefaults.autoStopHours &&
+      settings.minSessionSeconds == SettingDefaults.minSessionSeconds;
 }

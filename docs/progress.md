@@ -61,6 +61,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 
 - [x] T-33 Filters (S)
 - [x] T-34 Settings screen
+- [x] T-34b Restore default settings
 - [x] T-35 CSV export (S)
 - [x] T-36 Onboarding
 - [x] T-37 Empty states and SHOULD-item sweep

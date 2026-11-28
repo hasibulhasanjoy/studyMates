@@ -6,6 +6,8 @@
 /// value visible" rule.
 library;
 
+import 'app_theme_mode.dart';
+
 /// Preset values for the unfinished-session threshold, in hours.
 const List<int> kUnfinishedThresholdHourPresets = <int>[
   1,
@@ -57,6 +59,27 @@ String formatSeconds(int seconds) {
   if (seconds % 60 != 0) return '$seconds seconds';
   final int minutes = seconds ~/ 60;
   return minutes == 1 ? '1 minute' : '$minutes minutes';
+}
+
+/// Formats a boolean preference the way the Settings rows label it.
+String formatOnOff(bool value) => value ? 'On' : 'Off';
+
+/// Formats a theme mode the way the Settings theme picker labels it.
+String formatThemeMode(AppThemeMode mode) {
+  return switch (mode) {
+    AppThemeMode.system => 'System',
+    AppThemeMode.light => 'Light',
+    AppThemeMode.dark => 'Dark',
+  };
+}
+
+/// Formats a count of seconds without folding whole minutes into minutes.
+///
+/// The restore-defaults list must read `60 seconds`, while the Settings row
+/// itself uses [formatSeconds] and reads `1 minute`.
+String formatSecondsExact(int seconds) {
+  if (seconds <= 0) return 'Off';
+  return seconds == 1 ? '1 second' : '$seconds seconds';
 }
 
 /// The values a choice dialog shows: every preset plus [current] when it is

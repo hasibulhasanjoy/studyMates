@@ -2,7 +2,7 @@
 
 Personal Study Tracking MVP · Flutter · Android · UI/UX section of the master specification
 
-Revision 1.3 (23 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
+Revision 1.4 (28 Nov 2026): aligned with `01-functional-spec.md`. See the revision log at the end. For layout, navigation, copy and visuals this document wins; for data and rules the functional spec wins.
 
 ## 1. Scope and Principles
 
@@ -267,6 +267,7 @@ Date header and day total, stacked bar by subject, chronological session list (t
 | Manage Plans and Subjects | Opens Library |
 | Export all logs (CSV) | n/a |
 | About / version | n/a |
+| Restore default settings | n/a. Last item, below About in its own “Defaults” section; the row is a normal, non-destructive row with no red color and no Undo. Subtitle: “Reset preferences. Your study data is not affected.” When every resettable value is already default, tapping shows the snackbar “Settings are already at their defaults” and no dialog. Otherwise the dialog is titled “Restore default settings?” with the intro “This will reset these settings to their original values:”, the list “Day starts at 12:00 AM”, “Theme: System”, “Keep screen on: On”, “Show timer notification: On”, “Unfinished session limit: 8 hours”, “Auto-stop: Off”, “Minimum session length: 60 seconds”, the footer “Your plans, subjects and study logs will not change.”, and — only when the current day start is not 12:00 AM — the extra line “Your history will be regrouped to match the 12:00 AM day start.” Buttons: Cancel (text) and Restore (filled). Success snackbar “Settings restored to defaults”; failure snackbar “Couldn't restore settings. Try again.” |
 
 ## 6. Time and Data Rules That Drive the UI
 
@@ -347,3 +348,7 @@ No social features, no daily or weekly goals, no streaks, no edit history for se
 **1.3 (23 Nov 2026)**
 
 - Added the Show timer notification switch to Settings (5.11) and a note in the notification edge case (section 7).
+
+**1.4 (28 Nov 2026)**
+
+- Added the Restore default settings row to Settings (5.11), with the confirmation dialog copy, the already-default snackbar and the no-Undo, non-destructive treatment.

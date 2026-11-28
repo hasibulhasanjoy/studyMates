@@ -1,6 +1,6 @@
 # StudyMates: Personal Study Tracking MVP Specification
 
-Version 1.3 | 23 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
+Version 1.4 | 28 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
 
 ## 1. How to use this document
 
@@ -264,6 +264,7 @@ Priority: M = must, S = should.
 | FR-SET-7 | Theme mode: System, Light, Dark (default System). | S |
 | FR-SET-8 | Keep screen on while the Focus Screen is open (default on). | S |
 | FR-SET-9 | Show timer notification switch (default on). Turning it off removes the timer notification and stops it from being posted. Tracking is unaffected. See section 14. | S |
+| FR-SET-10 | Restore default settings: deletes the stored values for day\_start\_minutes, theme\_mode, keep\_screen\_on, show\_timer\_notification, unfinished\_threshold\_hours, auto\_stop\_hours and min\_session\_seconds in one transaction, so every one falls back to its default. last\_plan\_id, last\_subject\_id, onboarding\_done and the one-time notification flags are not changed; plans, subjects, sessions and session segments are never touched. When every resettable value already equals its default, show the already-default message and no dialog; otherwise show the confirmation dialog from UI spec 5.11. | S |
 
 ### 9.8 Onboarding (FR-ONB)
 
@@ -464,3 +465,5 @@ Every phase ends with all its tests passing and flutter analyze clean.
 **1.2 (12 Nov 2026)** Renamed the parent level from Project to Plan everywhere: UI copy, tables and columns (`plans`, `plan_id`), settings key `last_plan_id`, requirement IDs (FR-PRJ became FR-PLN) and the folder `features/plans/`. No behavior changed.
 
 **1.3 (23 Nov 2026)** Added the show\_timer\_notification setting (default on): settings key (7.1), FR-SET-9, FR-TMR-10 and 8.3 wording, notification rules in section 14, tests in section 17. No other behavior changed.
+
+**1.4 (28 Nov 2026)** Added FR-SET-10 (restore default settings): one transaction deletes the seven user-preference values so they fall back to their defaults; history, plans, subjects, sessions, the last-used pair and the one-time flags are untouched, and the confirmation copy lives in UI spec 5.11. No other behavior changed.

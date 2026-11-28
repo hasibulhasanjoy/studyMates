@@ -1,6 +1,6 @@
 # StudyMates: MVP Implementation Tickets
 
-Version 1.3 | 23 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.3 and `02-theme-and-ui.md` v1.3.
+Version 1.4 | 28 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.4 and `02-theme-and-ui.md` v1.4.
 
 Build the tickets **in the order listed**. Each ticket depends only on earlier ones, so there is never a choice to make about what comes next. Tick each one off in `docs/progress.md`.
 
@@ -23,7 +23,7 @@ Build the tickets **in the order listed**. Each ticket depends only on earlier o
 | Phase 4: Logs and editing | T-19 to T-23 | Edit dry runs A and B pass. |
 | Phase 5: Recovery | T-24 to T-26 | Forgotten RUNNING and PAUSED scenarios work. |
 | Phase 6: Dashboard | T-27 to T-32 | Totals match hand calculations and the day-start setting works. |
-| Phase 7: Settings, polish and release | T-33 to T-40 | All MUST items verified, release build installed on a real phone. |
+| Phase 7: Settings, polish and release | T-33 to T-40 (includes T-34b) | All MUST items verified, release build installed on a real phone. |
 
 ## Contradictions between the specs (already fixed in v1.1)
 
@@ -725,6 +725,26 @@ Phase 0 is already built, so this adds one key to the existing settings reposito
 - Settings survive a restart
 - Turning the switch off removes the notification during a running session and turning it on brings it back
 - With permission denied the switch is disabled with the hint
+
+### T-34b · Restore default settings (S)
+
+**Spec:** 01-functional-spec.md FR-SET-10; 02-theme-and-ui.md §5.11
+
+**Depends on:** T-34, T-17
+
+**Tasks**
+
+1. Add a `Restore default settings` item as the very last Settings row, below About, in its own `Defaults` section. Subtitle: `Reset preferences. Your study data is not affected.` Icon: `restart_alt`.
+2. Delete the stored rows for `day_start_minutes`, `theme_mode`, `keep_screen_on`, `show_timer_notification`, `unfinished_threshold_hours`, `auto_stop_hours` and `min_session_seconds` in one transaction, so every typed accessor falls back to its default. Never write the defaults, and never touch `last_plan_id`, `last_subject_id`, `onboarding_done` or the one-time notification flags. Plans, subjects, sessions and session segments are untouched.
+3. If every resettable value already equals its default, show `Settings are already at their defaults` and no dialog. Otherwise show the dialog from UI spec 5.11, with the extra regroup line only when the day start differs. Cancel changes nothing. Restore shows `Settings restored to defaults` or `Couldn't restore settings. Try again.` Ignore a second tap while the dialog is open or the restore is running. No Undo.
+4. Existing reactions must work unchanged: the theme switches immediately, Log and Stats regroup after a day-start change, T-17 re-posts the timer notification when `show_timer_notification` returns to on, and a running session is unaffected.
+
+**Done when**
+
+- All seven settings revert and the settings streams emit afterwards
+- Excluded keys and every study-data table are unchanged
+- The already-default, cancel, success and failure paths are covered
+- A running session's notification is posted again after the restore when permission is granted, and nothing is posted when it is denied
 
 ### T-35 · CSV export (S)
 

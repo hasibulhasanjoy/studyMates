@@ -13,7 +13,8 @@ import '../domain/settings_repository.dart';
 ///
 /// Every value is stored as TEXT; a missing row means "use the default", so
 /// this class never seeds default rows. Writes are upserts on the `key` primary
-/// key and `setLastUsed` writes its two rows in one transaction.
+/// key, `setLastUsed` writes its two rows in one transaction, and
+/// [restoreDefaults] deletes the resettable rows in one transaction.
 ///
 /// There is no singleton and no global state on purpose: T-18 builds a second
 /// instance inside the background isolate with its own database connection.
@@ -208,6 +209,15 @@ class SettingsRepositoryImpl implements SettingsRepository {
       } else {
         await _upsertInTransaction(SettingKeys.lastSubjectId, subjectId, now);
       }
+    });
+  }
+
+  @override
+  Future<void> restoreDefaults() {
+    return _db.transaction(() async {
+      await (_db.delete(
+        _db.settings,
+      )..where((row) => row.key.isIn(kResettableSettingKeys))).go();
     });
   }
 

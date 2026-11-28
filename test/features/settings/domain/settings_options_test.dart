@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studymates/features/settings/domain/app_theme_mode.dart';
 import 'package:studymates/features/settings/domain/settings_options.dart';
 
 void main() {
@@ -71,6 +72,28 @@ void main() {
     });
   });
 
+  group('formatOnOff', () {
+    test('uses On and Off', () {
+      expect(formatOnOff(true), 'On');
+      expect(formatOnOff(false), 'Off');
+    });
+  });
+
+  group('formatThemeMode', () {
+    test('uses the Settings labels', () {
+      expect(formatThemeMode(AppThemeMode.system), 'System');
+      expect(formatThemeMode(AppThemeMode.light), 'Light');
+      expect(formatThemeMode(AppThemeMode.dark), 'Dark');
+    });
+  });
+
+  group('formatSecondsExact', () {
+    test('keeps the seconds unit for the restore list', () {
+      expect(formatSecondsExact(60), '60 seconds');
+      expect(formatSecondsExact(1), '1 second');
+      expect(formatSecondsExact(0), 'Off');
+    });
+  });
   group('buildOptionList', () {
     test('adds a missing current value and sorts the result', () {
       expect(buildOptionList(<int>[1, 2, 4], 3), <int>[1, 2, 3, 4]);

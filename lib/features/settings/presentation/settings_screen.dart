@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -11,10 +12,12 @@ import '../../timer/presentation/providers/notification_permission_provider.dart
 import '../domain/app_settings.dart';
 import '../domain/settings_options.dart';
 import 'providers/package_info_provider.dart';
+import 'restore_defaults_controller.dart';
 import 'settings_providers.dart';
 import 'widgets/day_start_tile.dart';
 import 'widgets/export_csv_tile.dart';
 import 'widgets/notification_switch_tile.dart';
+import 'widgets/restore_defaults_dialog.dart';
 import 'widgets/settings_section_header.dart';
 import 'widgets/theme_mode_tile.dart';
 import 'widgets/value_choice_tile.dart';
@@ -76,6 +79,37 @@ class _SettingsList extends ConsumerWidget {
   final NotificationPermissionStatus? permission;
   final PackageInfo? packageInfo;
   final DayStartTimePicker? pickDayStartTime;
+
+  /// Runs one restore attempt and reports the outcome as a snackbar.
+  ///
+  /// The controller ignores a second tap while the dialog is open or the
+  /// transaction is running, so this callback never opens a second dialog.
+  Future<void> _restoreDefaults(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+  ) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final RestoreDefaultsOutcome? outcome = await ref
+        .read(restoreDefaultsControllerProvider)
+        .restore(
+          settings,
+          confirm: ({required bool dayStartDiffers}) =>
+              showRestoreDefaultsDialog(
+                context,
+                dayStartDiffers: dayStartDiffers,
+              ),
+        );
+    if (outcome == null || !messenger.mounted) return;
+
+    final String message = switch (outcome) {
+      RestoreDefaultsOutcome.alreadyDefault =>
+        'Settings are already at their defaults',
+      RestoreDefaultsOutcome.restored => 'Settings restored to defaults',
+      RestoreDefaultsOutcome.failed => "Couldn't restore settings. Try again.",
+    };
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -180,6 +214,17 @@ class _SettingsList extends ConsumerWidget {
                   'Version ${packageInfo!.version} '
                   '(${packageInfo!.buildNumber})',
                 ),
+        ),
+        const SettingsSectionHeader('Defaults'),
+        ListTile(
+          key: const Key('restore_defaults_tile'),
+          minTileHeight: kMinTouchTarget,
+          leading: const Icon(Symbols.restart_alt),
+          title: const Text('Restore default settings'),
+          subtitle: const Text(
+            'Reset preferences. Your study data is not affected.',
+          ),
+          onTap: () => _restoreDefaults(context, ref, settings),
         ),
       ],
     );

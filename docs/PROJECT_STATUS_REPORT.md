@@ -748,4 +748,49 @@ The launcher icon half of T-40 is done ahead of T-39. No signing, release build,
 | `flutter test --fail-fast --reporter compact --timeout 30s` | **2,286 tests passing** across the whole host suite in 2 min 04 s; no test hung or timed out |
 
 The legacy icon and a host-side composite of the adaptive layers (background colour plus foreground at inset 0) were inspected as images: the ring and amber dot are centred inside the safe zone with no clipping or extra shrink. The icon still needs the owner's on-device check (launcher, themed icons on Android 13+, round/squircle masks) as part of T-39/T-40.
+---
+
+## 17. T-34b — Restore default settings (28 Nov 2026)
+
+**Status:** done. This section records the ticket that follows the T-38 snapshot above; the rest of the report is otherwise unchanged.
+
+**What it does.** Settings now ends with a normal, non-destructive `Restore default settings` row in its own `Defaults` section below About. Its subtitle is `Reset preferences. Your study data is not affected.` Tapping it consults one pure helper over the seven resettable values. When every value is already default it shows `Settings are already at their defaults` and opens no dialog. Otherwise it opens the confirmation dialog with the exact UI-spec copy; the extra line `Your history will be regrouped to match the 12:00 AM day start.` appears only when the current day start is not 12:00 AM. Cancel changes nothing; Restore runs one Drift transaction that deletes the seven stored rows so every typed accessor falls back to `SettingDefaults`. Success shows `Settings restored to defaults`; a thrown repository error shows `Couldn't restore settings. Try again.` and leaves the data unchanged. There is no Undo and the row is not red. A second tap while the dialog is open or the write is running is ignored.
+
+The seven resettable keys are `day_start_minutes`, `theme_mode`, `keep_screen_on`, `show_timer_notification`, `unfinished_threshold_hours`, `auto_stop_hours` and `min_session_seconds`. `last_plan_id`, `last_subject_id`, `onboarding_done`, `notification_permission_asked`, `notification_hint_dismissed`, plans, subjects, sessions and session segments are never touched. No defaults are written: a missing row is the default.
+
+**Files added/modified.**
+
+- Added `lib/features/settings/presentation/restore_defaults_controller.dart` (`RestoreDefaultsController`, `RestoreDefaultsOutcome`, provider) and its test.
+- Added `lib/features/settings/presentation/widgets/restore_defaults_dialog.dart` and its widget test. Dialog strings are generated from `SettingDefaults` and the existing formatters.
+- `lib/features/settings/domain/setting_keys.dart`: one `resettablePreferenceKeys` list next to the key definitions, with the exclusion comment.
+- `lib/features/settings/domain/settings_repository.dart`: `restoreDefaults()` and the pure `appSettingsAtDefaults(AppSettings)` helper.
+- `lib/features/settings/data/settings_repository_impl.dart`: transactional delete of only the resettable keys.
+- `lib/features/settings/domain/settings_options.dart`: `formatOnOff`, `formatThemeMode` and `formatSecondsExact` for the dialog copy.
+- `lib/features/settings/presentation/settings_screen.dart`: the `Defaults` section, tile, dialog wiring and outcome snackbars; no business logic in the widget.
+- Tests extended: `test/features/settings/data/settings_repository_impl_test.dart` (7), `test/features/settings/domain/settings_options_test.dart` (3), `test/features/settings/presentation/settings_screen_test.dart` (3 new, including failure and notification-preservation checks), `test/features/timer/presentation/providers/timer_notification_coordinator_test.dart` (2).
+- Docs: `01-functional-spec.md` v1.4 with FR-SET-10, `02-theme-and-ui.md` v1.4 with the Settings row and exact dialog copy, `03-implementation-tickets.md` v1.4 with T-34b, and `docs/progress.md` ticked.
+
+**Verification (host only).**
+
+- Whole-project `flutter analyze`: `No issues found!`
+- Whole host suite: **2,334 tests passing** in 1 min 55 s, 0 failures (`flutter test --fail-fast --timeout 60s --reporter expanded`, external timeout).
+- New tests: 27 (7 repository, 3 formatter, 7 controller, 5 dialog, 3 screen, 2 notification integration).
+- Domain purity holds (no Flutter imports under `domain/`); only `lib/core/theme/tokens.dart` contains `Color(0x...)`; `schemaVersion` remains 1; no new package, permission, network call or `DateTime.now()` in feature code.
+- No emulator, device, `flutter run` or integration test on a device was run. T-17 wiring needed no fix: the existing coordinator already re-syncs on `show_timer_notification` stream changes.
+
+**Deviations / open issues.**
+
+- `formatSeconds(60)` returns `1 minute`, but the required dialog line is `Minimum session length: 60 seconds`. Added `formatSecondsExact` so the dialog uses the exact spec copy; the Settings row still uses the existing `1 minute` format.
+- The dialog deliberately uses the spec's short labels (`Keep screen on`, `Unfinished session limit`) even though the Settings rows use `Keep screen on during focus` and `Unfinished session threshold`.
+- The restore row has no loading indicator or disabled state; the controller's `isRunning` guard makes extra taps no-ops, which is sufficient for this dialog-sized operation.
+
+**Manual checks still needed (owner, on device).**
+
+- [ ] Change the day start, theme, keep-screen-on, notification switch, unfinished threshold, auto-stop and minimum length; tap Restore and confirm all seven return to their defaults and the values rebuild immediately.
+- [ ] With a 4:00 AM day start, open the dialog and confirm the extra `Your history will be regrouped to match the 12:00 AM day start.` line; with 12:00 AM, confirm the line is absent.
+- [ ] With everything already default, tap the row and confirm only `Settings are already at their defaults` appears and no dialog opens.
+- [ ] Start a session, turn Show timer notification off, then restore: the RUNNING notification returns. With Android 13+ notification permission denied, restore keeps the stored switch true but disabled and posts nothing.
+- [ ] Cancel the dialog and confirm nothing changes; tap Restore twice quickly and confirm one write. Confirm there is no Undo action and the row is not styled as destructive.
+- [ ] Confirm plans, subjects, logs and onboarding state are unchanged after a restore (onboarding is not shown again and the last-used plan/subject are kept).
+- [ ] Check the row, dialog and snackbars at 360 dp, 1.3 text scale, light and dark, and with TalkBack.
 

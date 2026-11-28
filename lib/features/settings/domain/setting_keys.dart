@@ -49,11 +49,39 @@ final class SettingKeys {
 
   /// Whether the Android 13+ POST_NOTIFICATIONS runtime permission has been
   /// asked once (internal flag, not user-facing; assumption 11).
-  static const String notificationPermissionAsked = 'notification_permission_asked';
+  static const String notificationPermissionAsked =
+      'notification_permission_asked';
 
   /// Whether the one-time hint card on Today has been dismissed (assumption 12).
   static const String notificationHintDismissed = 'notification_hint_dismissed';
 }
+
+/// The keys restored by "Restore default settings" (FR-SET-10).
+///
+/// These are the seven user-facing preferences whose typed accessor falls back
+/// to [SettingDefaults] when the row is missing, so restoring them is a delete:
+/// no default value is ever written back.
+///
+/// Deliberately excluded:
+/// - [SettingKeys.lastPlanId] and [SettingKeys.lastSubjectId]: usage history for
+///   the next timer, not a preference.
+/// - [SettingKeys.onboardingDone]: first-run state; resetting it would show
+///   onboarding again.
+/// - [SettingKeys.notificationPermissionAsked] and
+///   [SettingKeys.notificationHintDismissed]: one-shot flags about the system
+///   permission request and a dismissed hint, not user preferences.
+///
+/// Plans, subjects, sessions and session segments live in other tables and are
+/// never touched by the restore.
+const List<String> kResettableSettingKeys = <String>[
+  SettingKeys.dayStartMinutes,
+  SettingKeys.themeMode,
+  SettingKeys.keepScreenOn,
+  SettingKeys.showTimerNotification,
+  SettingKeys.unfinishedThresholdHours,
+  SettingKeys.autoStopHours,
+  SettingKeys.minSessionSeconds,
+];
 
 /// Defaults returned for a missing row (functional spec §7.1, UI spec §5.11).
 ///

@@ -61,8 +61,11 @@ void main() {
     await pumpEventQueue(times: 50);
   }
 
-  Future<void> boot({NotificationEvent? launchEvent}) async {
-    gateway = FakeNotificationGateway(permission: _granted);
+  Future<void> boot({
+    NotificationEvent? launchEvent,
+    NotificationPermissionStatus? permission,
+  }) async {
+    gateway = FakeNotificationGateway(permission: permission ?? _granted);
     if (launchEvent != null) gateway.setLaunchEvent(launchEvent);
     container = ProviderContainer(
       overrides: [
@@ -235,6 +238,50 @@ void main() {
     },
   );
 
+  test(
+    'restoreDefaults brings the timer notification back for a RUNNING session',
+    () async {
+      await boot();
+      await repo().start(planId: planId);
+      await waitFor(() => gateway.showCount == 1);
+      expect(gateway.shown.last, isA<ShowRunning>());
+
+      final int cancelsBefore = gateway.cancelCount;
+      await settings.setShowTimerNotification(false);
+      await waitFor(
+        () => gateway.cancelCount > cancelsBefore,
+        reason: 'turning the setting off did not cancel',
+      );
+      final int showsWhileOff = gateway.showCount;
+
+      await settings.restoreDefaults();
+      await waitFor(
+        () => gateway.showCount > showsWhileOff,
+        reason: 'restore defaults did not re-post the RUNNING notification',
+      );
+      expect(gateway.shown.last, isA<ShowRunning>());
+    },
+  );
+
+  test('restoreDefaults keeps the stored value and posts nothing when permission is denied', () async {
+    await boot(
+      permission: const NotificationPermissionStatus(
+        granted: false,
+        runtimePermissionApplies: true,
+      ),
+    );
+    await repo().start(planId: planId);
+    await settle();
+    final int showsWhileDenied = gateway.showCount;
+
+    await settings.setShowTimerNotification(false);
+    await settings.restoreDefaults();
+    await settle();
+
+    expect(gateway.showCount, showsWhileDenied);
+    expect(gateway.shown, isEmpty);
+    expect((await settings.read()).showTimerNotification, isTrue);
+  });
   test('the launch event is handled exactly once', () async {
     await boot(launchEvent: const NotificationEvent(payload: 'open_timer'));
 
