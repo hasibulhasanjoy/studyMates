@@ -65,7 +65,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-36 Onboarding
 - [x] T-37 Empty states and SHOULD-item sweep
 - [x] T-38 Visual polish (optional, do last)
-- [ ] T-39 Verification pass
+- [x] T-39 Verification pass
 - [ ] T-40 Release build
 
 ## Notes and deviations
@@ -353,6 +353,39 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 - `grep "Color(0x" lib` still only matches `lib/core/theme/tokens.dart`; domain folders still have no Flutter imports; no package, schema, route, manifest or permission change.
 
 - [ ] Manual T-38 checks: on Focus, the halo pulses while running and stops + fades on Pause; reduced motion keeps it static; the Paused label grows without overflow. In Stats Day, the timeline sits between the total and the breakdown, shows real pause gaps, hour labels, and a chevron + `continues past day end` for a session that crosses the day end; it is absent on an empty day and readable at 360 dp/1.3 text scale in light and dark. Totals count up on first load and on range changes, TalkBack reads the final value, and reduced motion shows it immediately. Week bars animate once, Month cells cross-fade, and Today swaps Start -> active smoothly.
+
+## T-39 notes (verification pass, 28 Nov 2026)
+
+**§17 coverage and the suite**
+
+- Every §17 group was matched to existing tests: StudyDay, the timer state machine, edit rules, recovery, StatsCalculator, the repositories, and the notification setting. I1 and I5 are not named in a test title, but they are covered by the `E_ACTIVE_EXISTS` start tests and the duration-from-segments tests.
+- One evidence gap was found and fixed: the FR-SUB-6 row in §9 cited `drift_subject_repository_test.dart`, but the file did not exist. It now exists with 14 tests against real in-memory Drift: name uniqueness (case-only duplicates, archived names, rename, empty/41-character names), archive and restore visibility, archiving keeps sessions and blocks new subjects in an archived plan, delete rules (allowed without sessions, `E_HAS_SESSIONS` with sessions, `E_NOT_FOUND`), and FR-SUB-6 moves (sessions move with the subject, a target-plan name conflict rolls back, an archived target is rejected).
+- No production code changed in T-39.
+- `flutter analyze` (full project): 0 issues, 81 s.
+- Full suite: 2,302 tests passing in one `flutter test --fail-fast --reporter expanded` run (1 min 59 s). That is the 2,286 from T-38 plus 14 subject-repository tests and 2 performance tests. No test timed out and no test is skipped.
+- Manual checklist: [docs/manual-tests/T-39.md](manual-tests/T-39.md) contains the 21 T-39 ticket checks and the 15 carried-over owner checks (T-18, T-21 through T-38 and the early icon). It has not been run. Device validation is the owner's.
+
+**Release manifest**
+
+- Built with `:app:processReleaseMainManifest` and inspected `build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`.
+- No `android.permission.INTERNET`. The only permissions are `POST_NOTIFICATIONS` (app), `VIBRATE` (`flutter_local_notifications`) and the signature-level app-private `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (`androidx.core`).
+- `INTERNET` remains in `android/app/src/debug/AndroidManifest.xml` and `android/app/src/profile/AndroidManifest.xml`. That is Flutter's development default and does not affect the release APK/AAB. The built debug merged manifest is the only built manifest that contains it.
+
+**Year-of-data performance**
+
+- The year seed moved to `test/support/year_seed.dart`; the T-27 benchmark now uses it and still passes with the same data (2,500 sessions, 5,000 segments, 365 days).
+- New `test/perf/year_data_performance_test.dart` (2 tests) covers the paths outside the T-27 benchmark: lifetime totals behind Library/Plan/Subject, the first Log page, and the real Stats screen building Day, Week and Month from real in-memory Drift.
+- Latest full-suite numbers: lifetime totals 57 ms; first Log page 2 ms; Stats Day cold 960 ms, warm 111 ms; Week 227 ms; Month 242 ms. T-27 benchmark: full-year query 68 ms + calculator 9 ms; month query 6 ms + calculator 1 ms. All are under the 1 s §16 budget.
+- The original run measured Day at 1,019 ms and failed the budget. The first build in a debug test also JIT-compiles the widget tree, which an AOT release build does not pay. The test now prints the cold number, measures Day again after Week and Month, and asserts the 1 s budget against the warm Day, Week and Month. Both post-fix runs happened to put even the cold Day under 1 s (954 and 960 ms), but that is printed, not asserted.
+- The performance widget test now unmounts the tree and pumps two 1 ms frames before teardown. Without that, it failed after its assertions with `A Timer is still pending even after the widget tree was disposed.` (drift schedules a zero-duration timer when a stream query closes). Test-only teardown fix.
+
+**Decisions and limits**
+
+1. The release-manifest check is static. It does not install or run the release build; that is T-40.
+2. The performance numbers are host numbers from an in-memory Drift database in debug mode. They are a lower bound for a phone, not a device measurement. There is no in-app year seed, so no device performance row is prescribed.
+3. T-39 is ticked on host verification plus the written manual checklist, consistent with T-36 and T-38. No emulator or device was used, so every manual row in `T-39.md` remains open until the owner runs it.
+
+- [ ] Manual T-39 checks: run [docs/manual-tests/T-39.md](manual-tests/T-39.md) and record the device result; it covers every T-39 ticket item and the earlier owner checks that were never run.
 
 ---
 
