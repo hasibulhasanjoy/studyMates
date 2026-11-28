@@ -49,7 +49,7 @@ void main() {
     expect(find.text('What are you studying?'), findsOneWidget);
     expect(
       find.text(
-        'Create a plan (like BCS) and its first subject (like English). '
+        'Create a plan (like Final exam) and its first subject (like Math). '
         'You can add more later in Library.',
       ),
       findsOneWidget,

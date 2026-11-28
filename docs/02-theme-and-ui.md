@@ -140,7 +140,7 @@ Stats ──► Day Detail ──► Session Detail / Edit
 ### 5.1 Onboarding
 
 1. **Welcome:** logo, one-line promise, “Get started”.
-2. **What are you studying?** Create a Plan (e.g. BCS) and its first Subject (e.g. English). Skip is allowed.
+2. **What are you studying?** Create a Plan (e.g. Final exam) and its first Subject (e.g. Math). Skip is allowed.
 3. **When does your day start?** Time picker, default 12:00 AM, with a hint that late-night study can count toward the previous day.
 
 ### 5.2 Today (home tab)

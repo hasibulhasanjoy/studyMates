@@ -82,7 +82,7 @@ class _PlanStepState extends State<PlanStep> {
         Text('What are you studying?', style: theme.textTheme.headlineSmall),
         const SizedBox(height: kOnboardingTextGap),
         Text(
-          'Create a plan (like BCS) and its first subject (like English). '
+          'Create a plan (like Final exam) and its first subject (like Math). '
           'You can add more later in Library.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: scheme.onSurfaceVariant,
