@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Keep the notification icon from being stripped by resource shrinking. -->
-    <item type="drawable" name="ic_stat_timer" />
-</resources>
+<!-- Keep the timer notification icon in the release build (T-40). -->
+<!-- flutter_local_notifications looks the icon up by name at runtime, so the -->
+<!-- shrinker sees no reference and would strip it; <item> is not a keep rule. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_timer" />

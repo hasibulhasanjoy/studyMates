@@ -42,4 +42,19 @@ void main() {
   test('does not use a foreground service', () {
     expect(manifest.toLowerCase(), isNot(contains('foreground_service')));
   });
+
+  test('keeps the timer notification icon through resource shrinking', () {
+    // flutter_local_notifications resolves `ic_stat_timer` by name on the
+    // Android side, so the release shrinker cannot see a reference. Without
+    // this keep rule the drawable is stripped, `initialize`/`show` fail with
+    // `invalid_icon`, and the timer notification never appears in release.
+    final keep = File(
+      'android/app/src/main/res/raw/keep.xml',
+    ).readAsStringSync();
+    expect(keep, contains(r'tools:keep="@drawable/ic_stat_timer"'));
+    expect(
+      File('android/app/src/main/res/drawable/ic_stat_timer.xml').existsSync(),
+      isTrue,
+    );
+  });
 }
