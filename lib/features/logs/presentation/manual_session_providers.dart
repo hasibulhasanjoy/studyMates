@@ -1,24 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/logs/data/session_edit_providers.dart';
-import 'package:studymates/features/logs/domain/draft_validation.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/edit_rules.dart';
-import 'package:studymates/features/logs/domain/manual_session_draft.dart';
-import 'package:studymates/features/logs/domain/session_edit_repository.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/logs/data/session_edit_providers.dart';
+import 'package:studymate/features/logs/domain/draft_validation.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/edit_rules.dart';
+import 'package:studymate/features/logs/domain/manual_session_draft.dart';
+import 'package:studymate/features/logs/domain/session_edit_repository.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// The phase of the Add session screen (ticket T-22).
 enum ManualSessionStatus {

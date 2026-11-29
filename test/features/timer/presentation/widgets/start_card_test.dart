@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/timer/presentation/widgets/start_card.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/timer/presentation/widgets/start_card.dart';
 
 Plan _plan({
   String id = 'p1',

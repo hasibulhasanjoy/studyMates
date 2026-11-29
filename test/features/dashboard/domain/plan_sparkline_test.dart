@@ -5,12 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/dashboard/domain/plan_sparkline.dart';
-import 'package:studymates/features/dashboard/domain/stats_session.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/dashboard/domain/plan_sparkline.dart';
+import 'package:studymate/features/dashboard/domain/stats_session.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 import '../../../support/tz_zone_rules.dart';
 

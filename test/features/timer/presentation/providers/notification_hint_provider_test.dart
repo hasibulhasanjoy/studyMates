@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
 
 const NotificationPermissionStatus _deniedAndroid13 =
     NotificationPermissionStatus(

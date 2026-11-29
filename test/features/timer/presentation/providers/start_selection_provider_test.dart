@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
-import 'package:studymates/features/timer/presentation/providers/start_selection_provider.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/presentation/providers/start_selection_provider.dart';
 
 Future<SubjectSelection> selected(
   ProviderContainer container, {

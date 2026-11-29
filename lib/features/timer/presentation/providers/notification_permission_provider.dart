@@ -11,15 +11,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/lifecycle/app_lifecycle_provider.dart';
-import 'package:studymates/features/settings/data/notification_flag_reader.dart'
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/lifecycle/app_lifecycle_provider.dart';
+import 'package:studymate/features/settings/data/notification_flag_reader.dart'
     as flag_reader;
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/flutter_local_notifications_gateway.dart';
-import 'package:studymates/features/timer/data/timer_notification_background.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/flutter_local_notifications_gateway.dart';
+import 'package:studymate/features/timer/data/timer_notification_background.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
 
 /// Builds a [NotificationGateway] from the app database.
 ///

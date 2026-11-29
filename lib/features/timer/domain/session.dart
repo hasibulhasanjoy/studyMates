@@ -1,4 +1,4 @@
-import 'package:studymates/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
 
 /// Status of a study session (functional spec §7.1, §8.1).
 enum SessionStatus { running, paused, completed }

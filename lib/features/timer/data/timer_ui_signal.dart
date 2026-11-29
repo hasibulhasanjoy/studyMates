@@ -15,7 +15,7 @@ import 'dart:isolate' show ReceivePort, SendPort;
 import 'dart:ui' show IsolateNameServer;
 
 /// Name of the process-wide port the UI isolate registers.
-const String timerUiSignalPortName = 'studymates_timer_changed';
+const String timerUiSignalPortName = 'studymate_timer_changed';
 
 /// The (ignored) payload of a change message.
 const String timerUiSignalMessage = 'timer_changed';

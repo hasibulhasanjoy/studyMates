@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// Snapshot of a completed session: 100 -> 400 with two segments.
 SessionSnapshot snapshot({

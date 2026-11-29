@@ -2,8 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/dashboard/domain/day_timeline_layout.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
+import 'package:studymate/features/dashboard/domain/day_timeline_layout.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
 
 int at(int day, int hour, [int minute = 0]) =>
     DateTime.utc(2026, 11, day, hour, minute).millisecondsSinceEpoch;

@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/features/plans/domain/subject_color.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/features/plans/domain/subject_color.dart';
 
 import 'helpers/pump_plans_app.dart';
 

@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/features/recovery/presentation/providers/launch_sequence_controller.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/recovery/presentation/providers/launch_sequence_controller.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/main.dart';
 
 import 'helpers/fake_clock.dart';
 import 'support/onboarding_test_support.dart';
@@ -71,7 +71,7 @@ Future<void> pumpApp(
           FakeNotificationGateway(),
         ),
       ],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
   await tester.pumpAndSettle();
@@ -177,7 +177,7 @@ void main() {
 
     await pumpApp(tester, db, clock.call, seedOnboardingDone: false);
 
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expectNoDialogOrBanner();

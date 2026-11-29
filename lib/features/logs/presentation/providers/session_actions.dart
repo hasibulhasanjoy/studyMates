@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/features/logs/data/session_edit_providers.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/pending_undo.dart';
-import 'package:studymates/features/logs/domain/session_edit_repository.dart';
+import 'package:studymate/features/logs/data/session_edit_providers.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/pending_undo.dart';
+import 'package:studymate/features/logs/domain/session_edit_repository.dart';
 import 'undo_controller.dart';
 
 /// Performs every undoable session write and registers its Undo (T-23).

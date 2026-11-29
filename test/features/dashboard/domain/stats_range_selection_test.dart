@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_range_selection.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_range_selection.dart';
 
 StatsSelection day(int y, int m, int d) =>
     StatsSelection(kind: StatsRangeKind.day, selectedDate: DateOnly(y, m, d));

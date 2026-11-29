@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
 
 /// Words that break the supportive, non-competitive tone (T-37).
 const List<String> _bannedWords = <String>[

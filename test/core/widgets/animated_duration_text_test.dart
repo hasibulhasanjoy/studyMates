@@ -3,9 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/text_styles.dart';
-import 'package:studymates/core/widgets/animated_duration_text.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/text_styles.dart';
+import 'package:studymate/core/widgets/animated_duration_text.dart';
 
 Widget _app({
   required int durationMs,

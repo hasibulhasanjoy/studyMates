@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/dashboard/domain/stats_date_label.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_range_selection.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/dashboard/domain/stats_date_label.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_range_selection.dart';
 
 const DateOnly today = DateOnly(2026, 11, 26);
 

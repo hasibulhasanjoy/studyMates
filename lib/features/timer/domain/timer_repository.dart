@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
 
 /// Optional plan and subject change applied atomically when stopping a session.
 final class PlanSubjectSelection {

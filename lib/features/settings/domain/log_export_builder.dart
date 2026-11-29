@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/session_duration.dart';
 
 import 'csv_encoder.dart';
 import 'log_export_item.dart';

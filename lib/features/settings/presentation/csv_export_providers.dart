@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 import '../data/csv_export_service.dart';
 import '../data/csv_file_writer.dart';

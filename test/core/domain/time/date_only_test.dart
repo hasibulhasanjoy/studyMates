@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
 
 void main() {
   group('DateOnly', () {

@@ -8,17 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/features/logs/presentation/widgets/log_session_row.dart';
-import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/features/logs/presentation/widgets/log_session_row.dart';
+import 'package:studymate/features/recovery/presentation/widgets/pending_session_banner.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/main.dart';
 
 import '../../helpers/fake_clock.dart';
 import '../../support/session_seed.dart';
@@ -94,7 +94,7 @@ void main() {
           zoneRulesProvider.overrideWithValue(TzZoneRules(tz.UTC)),
           notificationGatewayProvider.overrideWithValue(gateway),
         ],
-        child: const StudyMatesApp(),
+        child: const StudyMateApp(),
       ),
     );
     await settleApp(tester, until: () => gateway.cancelCount > 0);

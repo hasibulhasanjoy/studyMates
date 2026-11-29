@@ -3,15 +3,15 @@ library;
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/features/logs/data/session_edit_repository_impl.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/data/drift_recovery_repository.dart';
-import 'package:studymates/features/recovery/domain/auto_stop.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/features/logs/data/session_edit_repository_impl.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/data/drift_recovery_repository.dart';
+import 'package:studymate/features/recovery/domain/auto_stop.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

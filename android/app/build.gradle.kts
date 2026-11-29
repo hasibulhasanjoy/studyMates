@@ -23,6 +23,8 @@ android {
 
     defaultConfig {
         // Package id suggested by the spec; the owner confirms it before publishing anywhere.
+        // Kept through the StudyMate rename: changing it would install a separate app
+        // and cut the new install off from existing data.
         applicationId = "com.hasibul.studymates"
         // Spec A2: minSdk 26, targetSdk the latest stable (Flutter tracks the latest stable SDK).
         minSdk = 26

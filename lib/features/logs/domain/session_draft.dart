@@ -1,6 +1,6 @@
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 import 'edit_models.dart';
 

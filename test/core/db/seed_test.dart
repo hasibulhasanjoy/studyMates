@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 import 'db_test_utils.dart';
 
@@ -27,7 +27,7 @@ void main() {
   });
 
   test('seed is not duplicated on reopen', () async {
-    final dir = await Directory.systemTemp.createTemp('studymates_t04');
+    final dir = await Directory.systemTemp.createTemp('studymate_t04');
     final file = File('${dir.path}${Platform.pathSeparator}test.db');
     final db2 = AppDatabase(NativeDatabase(file));
     try {

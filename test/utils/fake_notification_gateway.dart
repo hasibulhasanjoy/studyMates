@@ -7,8 +7,8 @@ library;
 
 import 'dart:async';
 
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
 
 /// A test double for [NotificationGateway].
 class FakeNotificationGateway implements NotificationGateway {

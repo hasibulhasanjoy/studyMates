@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/dashboard/domain/stats_result.dart';
-import 'package:studymates/features/dashboard/presentation/providers/stats_providers.dart';
-import 'package:studymates/features/logs/presentation/log_providers.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/today_summary.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/dashboard/domain/stats_result.dart';
+import 'package:studymate/features/dashboard/presentation/providers/stats_providers.dart';
+import 'package:studymate/features/logs/presentation/log_providers.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/today_summary.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -145,7 +145,7 @@ void main() {
 
   test('the day start persists across a database reopen', () async {
     final Directory dir = Directory.systemTemp.createTempSync(
-      'studymates_day_start_',
+      'studymate_day_start_',
     );
     addTearDown(() {
       if (dir.existsSync()) dir.deleteSync(recursive: true);

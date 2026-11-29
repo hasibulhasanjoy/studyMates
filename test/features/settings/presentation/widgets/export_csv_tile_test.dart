@@ -8,10 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/features/settings/data/csv_export_service.dart';
-import 'package:studymates/features/settings/presentation/csv_export_providers.dart';
-import 'package:studymates/features/settings/presentation/widgets/export_csv_tile.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/settings/data/csv_export_service.dart';
+import 'package:studymate/features/settings/presentation/csv_export_providers.dart';
+import 'package:studymate/features/settings/presentation/widgets/export_csv_tile.dart';
 
 class _MockExporter extends Mock implements CsvExporter {}
 

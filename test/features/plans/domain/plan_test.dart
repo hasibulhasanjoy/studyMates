@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
 
 void main() {
   group('Plan', () {

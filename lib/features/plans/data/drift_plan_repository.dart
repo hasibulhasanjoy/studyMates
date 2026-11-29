@@ -2,14 +2,14 @@ library;
 
 import 'package:drift/drift.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/name_validator.dart';
-import 'package:studymates/features/plans/domain/plan_with_subject_count.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/name_validator.dart';
+import 'package:studymate/features/plans/domain/plan_with_subject_count.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
 
 /// Drift implementation of [PlanRepository].
 class DriftPlanRepository implements PlanRepository {

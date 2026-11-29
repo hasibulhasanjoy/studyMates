@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/pending_undo.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/pending_undo.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 SessionSnapshot snapshot({String id = 'session-1'}) {
   return SessionSnapshot(

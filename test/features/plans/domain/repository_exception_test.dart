@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 void main() {
   group('RepositoryException', () {

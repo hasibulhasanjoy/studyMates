@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/services/wakelock_service.dart';
+import 'package:studymate/core/services/wakelock_service.dart';
 
 class _FakeWakelockService implements WakelockService {
   int enableCalls = 0;

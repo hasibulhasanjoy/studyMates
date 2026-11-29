@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/onboarding/presentation/widgets/welcome_step.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/onboarding/presentation/widgets/welcome_step.dart';
 
 void main() {
   testWidgets('shows the app name and the promise', (
@@ -14,7 +14,7 @@ void main() {
       ),
     );
 
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
     expect(find.text('Track your study time, calmly.'), findsOneWidget);
     expect(find.byType(Icon), findsOneWidget);
   });

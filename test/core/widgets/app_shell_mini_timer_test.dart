@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/router/app_destinations.dart';
-import 'package:studymates/core/widgets/mini_timer_bar_slot.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/presentation/providers/active_session_label_provider.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/widgets/mini_timer_bar_view.dart';
+import 'package:studymate/core/router/app_destinations.dart';
+import 'package:studymate/core/widgets/mini_timer_bar_slot.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/presentation/providers/active_session_label_provider.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/widgets/mini_timer_bar_view.dart';
 
 Session _session({String? subjectId}) => Session(
   id: 'session',

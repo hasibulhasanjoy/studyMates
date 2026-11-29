@@ -13,7 +13,7 @@ import 'active_session_view.dart';
 import 'session.dart';
 import 'session_duration.dart';
 import 'notification_constants.dart';
-import 'package:studymates/core/domain/time/duration_format.dart';
+import 'package:studymate/core/domain/time/duration_format.dart';
 
 /// The three possible outcomes for the timer notification.
 sealed class TimerNotificationPlan {

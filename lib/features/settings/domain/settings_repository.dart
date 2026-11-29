@@ -2,7 +2,7 @@ import 'app_settings.dart';
 import 'app_theme_mode.dart';
 import 'setting_keys.dart';
 
-import 'package:studymates/core/db/app_database.dart';
+import 'package:studymate/core/db/app_database.dart';
 
 /// Typed, validated access to the settings table.
 ///

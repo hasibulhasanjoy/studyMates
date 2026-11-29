@@ -7,16 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
-import 'package:studymates/core/filters/presentation/session_filter_bar.dart';
-import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/filters/presentation/resolved_filter_provider.dart';
+import 'package:studymate/core/filters/presentation/session_filter_bar.dart';
+import 'package:studymate/core/filters/presentation/session_filter_notifier.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 import '../../../helpers/fake_clock.dart';
 import '../../../support/filter_fixture.dart';

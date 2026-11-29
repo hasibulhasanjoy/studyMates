@@ -5,14 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/features/dashboard/data/drift_stats_repository.dart';
-import 'package:studymates/features/dashboard/domain/stats_calculator.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_result.dart';
-import 'package:studymates/features/dashboard/domain/stats_session.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/features/dashboard/data/drift_stats_repository.dart';
+import 'package:studymate/features/dashboard/domain/stats_calculator.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_result.dart';
+import 'package:studymate/features/dashboard/domain/stats_session.dart';
 
 import '../../support/year_seed.dart';
 import '../../support/tz_zone_rules.dart';

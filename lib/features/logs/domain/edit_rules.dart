@@ -1,6 +1,6 @@
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session_duration.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 import 'edit_models.dart';
 import 'manual_session_draft.dart';

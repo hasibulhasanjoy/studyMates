@@ -5,17 +5,17 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/domain/auto_stop.dart';
-import 'package:studymates/features/recovery/domain/recovery_repository.dart';
-import 'package:studymates/features/recovery/presentation/providers/recovery_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/domain/auto_stop.dart';
+import 'package:studymate/features/recovery/domain/recovery_repository.dart';
+import 'package:studymate/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

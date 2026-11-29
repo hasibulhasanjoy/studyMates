@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/domain/subject_picker_logic.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
-import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/domain/subject_picker_logic.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/presentation/subject_picker_providers.dart';
 
 void main() {
   group('T-13: subject picker providers', () {

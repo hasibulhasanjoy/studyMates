@@ -5,15 +5,15 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show NotificationResponse, NotificationResponseType;
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/database_location.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/data/timer_notification_background.dart';
-import 'package:studymates/features/timer/data/timer_ui_signal.dart';
-import 'package:studymates/features/timer/domain/notification_constants.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/database_location.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/data/timer_notification_background.dart';
+import 'package:studymate/features/timer/data/timer_ui_signal.dart';
+import 'package:studymate/features/timer/domain/notification_constants.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
 
 import '../../../utils/fake_notification_gateway.dart';
 
@@ -128,7 +128,7 @@ void main() {
       );
 
   setUp(() async {
-    dir = await Directory.systemTemp.createTemp('studymates_integration');
+    dir = await Directory.systemTemp.createTemp('studymate_integration');
     file = File('${dir.path}${Platform.pathSeparator}studymates.sqlite');
     gateway = FakeNotificationGateway();
     signal = _FakeSignal();

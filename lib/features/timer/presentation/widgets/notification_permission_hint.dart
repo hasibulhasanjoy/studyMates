@@ -8,9 +8,9 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
 
 /// The hint card, or nothing when it should not be shown.
 class NotificationPermissionHint extends ConsumerWidget {
@@ -43,7 +43,7 @@ class NotificationPermissionHint extends ConsumerWidget {
                 ),
                 const SizedBox(height: kSpace4),
                 Text(
-                  'Allow notifications for StudyMates in system settings to '
+                  'Allow notifications for StudyMate in system settings to '
                   'see the timer in your notification bar.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,

@@ -1,6 +1,6 @@
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 /// The new study date of a draft whose first segment moved across the
 /// `day_start_minutes` boundary, or null when the study day is unchanged

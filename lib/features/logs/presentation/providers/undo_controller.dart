@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/logs/data/session_edit_providers.dart';
-import 'package:studymates/features/logs/domain/draft_validation.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/pending_undo.dart';
-import 'package:studymates/features/logs/domain/session_edit_repository.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/logs/data/session_edit_providers.dart';
+import 'package:studymate/features/logs/domain/draft_validation.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/pending_undo.dart';
+import 'package:studymate/features/logs/domain/session_edit_repository.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 /// The one pending Undo of the app (ticket T-23, decision D5).
 ///

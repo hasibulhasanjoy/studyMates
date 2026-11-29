@@ -4,8 +4,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/filters/domain/session_filter.dart';
-import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
+import 'package:studymate/core/filters/domain/session_filter.dart';
+import 'package:studymate/core/filters/presentation/session_filter_notifier.dart';
 
 DateTime date(int year, int month, int day) => DateTime(year, month, day);
 

@@ -1,10 +1,10 @@
-# StudyMates: Personal Study Tracking MVP Specification
+# StudyMate: Personal Study Tracking MVP Specification
 
 Version 1.4 | 28 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder) and future reference
 
 ## 1. How to use this document
 
-- This is the single source of truth for building the personal tracking MVP of StudyMates, an Android study time tracker written in Flutter.
+- This is the single source of truth for building the personal tracking MVP of StudyMate, an Android study time tracker written in Flutter.
 - Requirements have IDs (FR-...). MUST items are required for the MVP. SHOULD items are built after every MUST item of the same phase passes.
 - Build in the phase order of section 18. Do not start a phase until the previous phase's done criteria pass.
 - Do not build anything listed as out of scope in section 3. Add no network calls, accounts, analytics or cloud services.
@@ -14,7 +14,7 @@ Version 1.4 | 28 Nov 2026 | Owner: Hasibul | Audience: AI coding agent (builder)
 
 ## 2. Product summary
 
-StudyMates lets one user record how long they study each day, organised as Plan > Subject (example: BCS > English). Time is tracked with a start, pause, resume and stop timer that survives the app being killed. Every session is kept as an editable log, including the ability to set the end time later when the user forgot to stop. A dashboard shows study time per day and what was studied. A social layer (follow friends, see their hours) is planned for later and is out of scope now.
+StudyMate lets one user record how long they study each day, organised as Plan > Subject (example: BCS > English). Time is tracked with a start, pause, resume and stop timer that survives the app being killed. Every session is kept as an editable log, including the ability to set the end time later when the user forgot to stop. A dashboard shows study time per day and what was studied. A social layer (follow friends, see their hours) is planned for later and is out of scope now.
 
 ## 3. Scope
 
@@ -357,7 +357,7 @@ Durations are shown as 2h 30m in lists and HH:MM:SS on the timer.
   - Off: nothing is posted and any existing timer notification is cancelled immediately. Timer, segments and recovery are unaffected, because elapsed time is derived from stored data.
   - Turned on while a session is active: post immediately for the current state (RUNNING or PAUSED).
   - The UI isolate and the background isolate post through one shared function. It reads the setting from the database on every call and never caches it in memory.
-  - If the permission is denied on Android 13 and above, the Settings switch keeps its stored value but is disabled, with the hint "Allow notifications for StudyMates in system settings to use this." A denial never changes the stored value. The permission state is re-checked when the app resumes. On Android 12 and below there is no runtime permission and the switch is always enabled.
+  - If the permission is denied on Android 13 and above, the Settings switch keeps its stored value but is disabled, with the hint "Allow notifications for StudyMate in system settings to use this." A denial never changes the stored value. The permission state is re-checked when the app resumes. On Android 12 and below there is no runtime permission and the switch is always enabled.
 - Do not use a foreground service initially. On Android 14 and above the user may swipe the notification away. That is acceptable because tracking stays correct and the state is restored when the app opens. Fallback only if the owner reports unreliability: flutter\_foreground\_task.
 
 ## 15. Validation rules and messages
@@ -423,7 +423,7 @@ Every phase ends with all its tests passing and flutter analyze clean.
 
 | Decision | Choice | Reason |
 | --- | --- | --- |
-| App name | StudyMates | Fits the supportive friend-circle social layer. |
+| App name | StudyMate | Fits the supportive friend-circle social layer. Renamed from StudyMates; the Android application id stays `com.hasibul.studymates` and the database file stays `studymates.sqlite` so existing installs and data are untouched. |
 | Storage | Local-first SQLite | Social layer is later. Faster MVP, works offline. |
 | Framework | Flutter | Owner's choice. |
 | Database | Drift | Typed queries, migrations, works across isolates. |

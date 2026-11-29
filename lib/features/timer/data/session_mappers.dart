@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as db;
-import 'package:studymates/features/timer/domain/segment.dart' as domain;
-import 'package:studymates/features/timer/domain/session.dart' as domain;
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as db;
+import 'package:studymate/features/timer/domain/segment.dart' as domain;
+import 'package:studymate/features/timer/domain/session.dart' as domain;
 
 domain.SessionStatus _domainStatus(db.SessionStatus status) {
   return switch (status) {

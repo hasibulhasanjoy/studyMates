@@ -3,14 +3,14 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/logs/domain/log_session_item.dart';
-import 'package:studymates/features/logs/presentation/widgets/log_badge.dart';
-import 'package:studymates/features/logs/presentation/widgets/log_session_row.dart';
-import 'package:studymates/features/plans/domain/subject_color.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/logs/domain/log_session_item.dart';
+import 'package:studymate/features/logs/presentation/widgets/log_badge.dart';
+import 'package:studymate/features/logs/presentation/widgets/log_session_row.dart';
+import 'package:studymate/features/plans/domain/subject_color.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

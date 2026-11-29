@@ -3,9 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/logs/presentation/widgets/session_header_card.dart';
-import 'package:studymates/features/plans/domain/subject_color.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/logs/presentation/widgets/session_header_card.dart';
+import 'package:studymate/features/plans/domain/subject_color.dart';
 
 const int kPlanArgb = 0xFF5B5BD6;
 const int kSubjectArgb = 0xFF2BB5A0;

@@ -1,9 +1,9 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
 
 void main() {
   group('G. Providers', () {

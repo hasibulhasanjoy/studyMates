@@ -3,25 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/core/services/haptics_service.dart';
-import 'package:studymates/core/services/wakelock_service.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/logs/presentation/session_detail_screen.dart';
-import 'package:studymates/features/plans/data/drift_plan_repository.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
-import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/screens/focus_screen.dart';
-import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/core/services/haptics_service.dart';
+import 'package:studymate/core/services/wakelock_service.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/logs/presentation/session_detail_screen.dart';
+import 'package:studymate/features/plans/data/drift_plan_repository.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/presentation/plan_detail_screen.dart';
+import 'package:studymate/features/plans/presentation/subject_detail_screen.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/screens/focus_screen.dart';
+import 'package:studymate/features/timer/presentation/subject_picker_providers.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/main.dart';
 
 import '../support/onboarding_test_support.dart';
 import 'db/db_test_utils.dart';
@@ -252,7 +252,7 @@ Future<void> _pumpApp(WidgetTester tester, AppDatabase db) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
   await tester.pumpAndSettle();
@@ -261,7 +261,7 @@ Future<void> _pumpApp(WidgetTester tester, AppDatabase db) async {
 /// Navigates the app router to [location].
 void _go(WidgetTester tester, String location) {
   final container = ProviderScope.containerOf(
-    tester.element(find.byType(StudyMatesApp)),
+    tester.element(find.byType(StudyMateApp)),
   );
   container.read(routerProvider).go(location);
 }

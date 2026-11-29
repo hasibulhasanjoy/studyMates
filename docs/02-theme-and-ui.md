@@ -1,4 +1,4 @@
-# StudyMates: UI/UX Specification
+# StudyMate: UI/UX Specification
 
 Personal Study Tracking MVP · Flutter · Android · UI/UX section of the master specification
 
@@ -274,7 +274,7 @@ Date header and day total, stacked bar by subject, chronological session list (t
 | Day starts at | 12:00 AM (hint: “Sessions count toward the day they start.”; changing it warns “This will regroup your existing history.”) |
 | Theme | System |
 | Keep screen on during focus | On |
-| Show timer notification | On. Subtitle: "Pause and stop from the notification bar." Disabled, with the hint "Allow notifications for StudyMates in system settings to use this.", when Android notification permission is denied. |
+| Show timer notification | On. Subtitle: "Pause and stop from the notification bar." Disabled, with the hint "Allow notifications for StudyMate in system settings to use this.", when Android notification permission is denied. |
 | Manage Plans and Subjects | Opens Library |
 | Export all logs (CSV) | n/a |
 | About / version | n/a |

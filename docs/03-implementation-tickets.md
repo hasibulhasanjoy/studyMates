@@ -1,4 +1,4 @@
-# StudyMates: MVP Implementation Tickets
+# StudyMate: MVP Implementation Tickets
 
 Version 1.4 | 28 Nov 2026 | Replaces the first ticket list. Written against `01-functional-spec.md` v1.4 and `02-theme-and-ui.md` v1.4.
 
@@ -59,8 +59,8 @@ These were resolved before the tickets were written. Both spec files already con
 
 **Tasks**
 
-1. In `D:\StudyMate` run `flutter create . --project-name studymates --org com.hasibul --platforms android` (package id `com.hasibul.studymates`; the owner confirms it before publishing anywhere). Run it in the folder that already holds `docs/` and `AGENTS.md`.
-2. Set `minSdk 26`, `targetSdk` to the latest stable, and the app label to `StudyMates`.
+1. In `D:\StudyMate` run `flutter create . --project-name studymate --org com.hasibul --platforms android`. The app was scaffolded as project `studymates` with application id `com.hasibul.studymates`; the StudyMate rename changed the Flutter project name to `studymate` but deliberately kept the application id (changing it would install a separate app and cut off existing data; the owner confirms it before publishing anywhere). Run it in the folder that already holds `docs/` and `AGENTS.md`.
+2. Set `minSdk 26`, `targetSdk` to the latest stable, and the app label to `StudyMate`.
 3. Add `flutter_lints`. In `analysis_options.yaml` enable `strict-casts`, `strict-inference`, `strict-raw-types`.
 4. Do not add the INTERNET permission to the main manifest (debug and profile manifests add it for tooling; leave those alone).
 5. `git init`, add `.gitignore`, first commit.
@@ -196,7 +196,7 @@ The owner renamed the parent level from Project to Plan after Phase 0 was built.
 3. Code names: rename the folder `lib/features/projects/` to `lib/features/plans/`, and rename files, classes, providers, route constants and variables that contain `project` or `Project` (for example `ProjectDetailScreen` becomes `PlanDetailScreen`, `project_subject_edit_sheet.dart` becomes `plan_subject_edit_sheet.dart`).
 4. Visible text: change any placeholder or UI string that says Project to Plan.
 5. Tests: update names and expectations in existing tests.
-6. Leave unchanged: the Flutter project itself, `--project-name studymates`, and the word project where it means the codebase.
+6. Leave unchanged: the Flutter project itself, `--project-name studymate`, and the word project where it means the codebase.
 
 **Done when**
 
@@ -715,7 +715,7 @@ Phase 0 is already built, so this adds one key to the existing settings reposito
 
 1. Day starts at: time picker (default 12:00 AM), hint `Sessions count toward the day they start.`, and a confirmation `This will regroup your existing history.` when changed.
 2. Theme System, Light, Dark applied immediately. Keep screen on during focus.
-2b. Show timer notification switch (default on), directly below Keep screen on. Changing it takes effect immediately (T-17 reacts to the stream). On Android 13+ with notification permission denied, show the stored value but disable the switch, with the hint "Allow notifications for StudyMates in system settings to use this." Use the permission provider from T-17.
+2b. Show timer notification switch (default on), directly below Keep screen on. Changing it takes effect immediately (T-17 reacts to the stream). On Android 13+ with notification permission denied, show the stored value but disable the switch, with the hint "Allow notifications for StudyMate in system settings to use this." Use the permission provider from T-17.
 3. Unfinished threshold (S), auto-stop hours (S, off by default), minimum session seconds (S).
 4. Manage Plans and Subjects opens the Library. About shows the app version (`package_info_plus`).
 
@@ -828,7 +828,7 @@ Phase 0 is already built, so this adds one key to the existing settings reposito
 
 **Tasks**
 
-1. App icon and launcher name StudyMates. Version name and code.
+1. App icon and launcher name StudyMate. Version name and code.
 2. Create a signing keystore and back it up somewhere safe. Configure signing.
 3. Build a release APK or AAB and install it on a real phone.
 4. Owner confirms the package id `com.hasibul.studymates` before publishing anywhere.

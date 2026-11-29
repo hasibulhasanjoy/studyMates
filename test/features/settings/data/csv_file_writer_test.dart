@@ -5,15 +5,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/settings/data/csv_file_writer.dart';
-import 'package:studymates/features/settings/domain/csv_encoder.dart';
+import 'package:studymate/features/settings/data/csv_file_writer.dart';
+import 'package:studymate/features/settings/domain/csv_encoder.dart';
 
 void main() {
   late Directory tempDir;
   late TempDirCsvFileWriter writer;
 
   setUp(() {
-    tempDir = Directory.systemTemp.createTempSync('studymates_export_test_');
+    tempDir = Directory.systemTemp.createTempSync('studymate_export_test_');
     writer = TempDirCsvFileWriter(directoryProvider: () async => tempDir);
   });
 
@@ -25,7 +25,7 @@ void main() {
     final List<int> bytes = <int>[0xEF, 0xBB, 0xBF, 0x41, 0x42];
 
     final String path = await writer.write(
-      'studymates_export_20261110_080000.csv',
+      'studymate_export_20261110_080000.csv',
       bytes,
     );
 
@@ -37,7 +37,7 @@ void main() {
 
   test('the written file starts with the UTF-8 BOM', () async {
     final String path = await writer.write(
-      'studymates_export_20261110_080000.csv',
+      'studymate_export_20261110_080000.csv',
       CsvEncoder.toExcelBytes('name,গণিত\r\n'),
     );
 
@@ -48,17 +48,17 @@ void main() {
 
   test('deletes older exports and keeps unrelated files', () async {
     final File old = File(
-      '${tempDir.path}${Platform.pathSeparator}studymates_export_20250101_000000.csv',
+      '${tempDir.path}${Platform.pathSeparator}studymate_export_20250101_000000.csv',
     )..writeAsStringSync('old');
     final File unrelated = File(
       '${tempDir.path}${Platform.pathSeparator}notes.csv',
     )..writeAsStringSync('keep');
     final File otherExtension = File(
-      '${tempDir.path}${Platform.pathSeparator}studymates_export_notes.txt',
+      '${tempDir.path}${Platform.pathSeparator}studymate_export_notes.txt',
     )..writeAsStringSync('keep');
 
     await writer.write(
-      'studymates_export_20261110_080000.csv',
+      'studymate_export_20261110_080000.csv',
       <int>[1, 2, 3],
     );
 
@@ -69,11 +69,11 @@ void main() {
 
   test('a second export replaces the previous export file', () async {
     final String firstPath = await writer.write(
-      'studymates_export_20261110_080000.csv',
+      'studymate_export_20261110_080000.csv',
       <int>[1],
     );
     final String secondPath = await writer.write(
-      'studymates_export_20261110_090000.csv',
+      'studymate_export_20261110_090000.csv',
       <int>[2],
     );
 

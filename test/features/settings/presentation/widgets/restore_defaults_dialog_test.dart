@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/settings/presentation/widgets/restore_defaults_dialog.dart';
+import 'package:studymate/features/settings/presentation/widgets/restore_defaults_dialog.dart';
 
 void main() {
   late bool? result;

@@ -3,10 +3,10 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_colors.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/logs/presentation/widgets/log_badge.dart';
+import 'package:studymate/core/theme/app_colors.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/logs/presentation/widgets/log_badge.dart';
 
 Widget host(Widget child, {ThemeData? theme}) => MaterialApp(
   theme: theme ?? lightTheme,

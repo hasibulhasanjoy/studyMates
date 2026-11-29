@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/domain/timer_notification_action.dart';
+import 'package:studymate/features/timer/domain/timer_notification_action.dart';
 
 void main() {
   group('fromActionId', () {

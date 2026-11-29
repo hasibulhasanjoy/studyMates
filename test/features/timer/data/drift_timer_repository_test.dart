@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/domain/session.dart' as domain;
-import 'package:studymates/features/timer/domain/session_duration.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/domain/session.dart' as domain;
+import 'package:studymate/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 import '../../../helpers/fake_clock.dart';
 
@@ -649,7 +649,7 @@ void main() {
       'restart restore: temp-file DB keeps active session across reopen',
       () async {
         driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-        final dir = await Directory.systemTemp.createTemp('studymates_t11_');
+        final dir = await Directory.systemTemp.createTemp('studymate_t11_');
         final file = File('${dir.path}${Platform.pathSeparator}timer.db');
         try {
           var fileDb = AppDatabase(NativeDatabase(file));

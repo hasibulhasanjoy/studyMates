@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/motion/reduce_motion.dart';
+import 'package:studymate/core/motion/reduce_motion.dart';
 
 void main() {
   testWidgets('shouldReduceMotion follows MediaQuery.disableAnimations', (

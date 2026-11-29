@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/domain/invalid_setting_exception.dart';
-import 'package:studymates/features/settings/domain/setting_keys.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/domain/invalid_setting_exception.dart';
+import 'package:studymate/features/settings/domain/setting_keys.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
 
 import '../../../support/session_seed.dart';
 
@@ -537,7 +537,7 @@ void main() {
 
     test('defaults remain after reopening the database', () async {
       final Directory dir = await Directory.systemTemp.createTemp(
-        'studymates_t34b',
+        'studymate_t34b',
       );
       final File file = File('${dir.path}${Platform.pathSeparator}test.db');
 
@@ -607,7 +607,7 @@ void main() {
   });
   group('H. Restart persistence', () {
     test('values survive a database restart (temp file)', () async {
-      final dir = await Directory.systemTemp.createTemp('studymates_t06');
+      final dir = await Directory.systemTemp.createTemp('studymate_t06');
       final file = File('${dir.path}${Platform.pathSeparator}test.db');
 
       try {

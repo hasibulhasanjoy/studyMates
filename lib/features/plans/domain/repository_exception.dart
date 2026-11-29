@@ -1,4 +1,4 @@
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Thrown by a plan/subject repository when an operation fails.
 ///

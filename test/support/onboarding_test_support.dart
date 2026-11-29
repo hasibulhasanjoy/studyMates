@@ -1,5 +1,5 @@
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
 
 /// Marks onboarding done on [db] before pumping the app.
 ///

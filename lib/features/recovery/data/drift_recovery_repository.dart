@@ -1,20 +1,20 @@
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/domain/auto_stop.dart';
-import 'package:studymates/features/recovery/domain/recovery_repository.dart';
-import 'package:studymates/features/recovery/domain/recovery_rules.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/timer/data/session_mappers.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/domain/auto_stop.dart';
+import 'package:studymate/features/recovery/domain/recovery_repository.dart';
+import 'package:studymate/features/recovery/domain/recovery_rules.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Drift-backed [RecoveryRepository] (ticket T-25).
 ///

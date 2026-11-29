@@ -4,11 +4,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/day_timeline_layout.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/day_timeline.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/day_timeline_layout.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/day_timeline.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

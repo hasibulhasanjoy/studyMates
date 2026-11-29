@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/timer/presentation/widgets/mini_timer_bar_view.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/timer/presentation/widgets/mini_timer_bar_view.dart';
 
 void main() {
   group('MiniTimerBarView', () {

@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/presentation/providers/active_session_label_provider.dart';
-import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/presentation/providers/active_session_label_provider.dart';
+import 'package:studymate/features/timer/presentation/subject_picker_providers.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
 
 Plan _plan({String id = 'p1', String name = 'BCS'}) => Plan(
   id: id,

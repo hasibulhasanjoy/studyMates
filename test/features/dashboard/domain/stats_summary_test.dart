@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_result.dart';
-import 'package:studymates/features/dashboard/domain/stats_summary.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_result.dart';
+import 'package:studymate/features/dashboard/domain/stats_summary.dart';
 
 const Duration twoAndHalfHours = Duration(hours: 2, minutes: 30);
 

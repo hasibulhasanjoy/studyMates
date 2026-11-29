@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
 
 import 'stats_range.dart';
 import 'stats_range_selection.dart';

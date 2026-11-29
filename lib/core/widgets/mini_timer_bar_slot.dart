@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/features/timer/presentation/widgets/mini_timer_bar.dart';
+import 'package:studymate/features/timer/presentation/widgets/mini_timer_bar.dart';
 
 /// The slot reserved above the bottom nav for the mini-timer bar.
 ///

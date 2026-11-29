@@ -22,7 +22,7 @@ final class SharePlusCsvSharer implements CsvSharer {
     await SharePlus.instance.share(
       ShareParams(
         files: <XFile>[XFile(path, mimeType: 'text/csv')],
-        subject: 'StudyMates export',
+        subject: 'StudyMate export',
       ),
     );
   }

@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// Pending (unfinished) session detection (functional spec §8.4, ticket T-24).
 ///

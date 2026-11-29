@@ -12,12 +12,12 @@ library;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/data/timer_ui_signal.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
-import 'package:studymates/features/timer/domain/timer_notification_action.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/data/timer_ui_signal.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/timer_notification_action.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
 
 /// Builds a repository whose `now` is the captured tap instant.
 typedef TimerRepositoryFactory = TimerRepository Function(int Function() now);

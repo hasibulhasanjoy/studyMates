@@ -3,21 +3,21 @@ library;
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/onboarding/data/onboarding_repository_impl.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_draft.dart';
-import 'package:studymates/features/plans/data/drift_plan_repository.dart';
-import 'package:studymates/features/plans/data/drift_subject_repository.dart';
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/onboarding/data/onboarding_repository_impl.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_draft.dart';
+import 'package:studymate/features/plans/data/drift_plan_repository.dart';
+import 'package:studymate/features/plans/data/drift_subject_repository.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 void main() {
   late AppDatabase db;

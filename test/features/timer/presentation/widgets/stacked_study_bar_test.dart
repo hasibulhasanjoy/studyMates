@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/timer/domain/today_summary.dart';
-import 'package:studymates/features/timer/presentation/widgets/stacked_study_bar.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/timer/domain/today_summary.dart';
+import 'package:studymate/features/timer/presentation/widgets/stacked_study_bar.dart';
 
 StackSegment segment({
   required int colorArgb,

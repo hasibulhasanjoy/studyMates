@@ -1,7 +1,7 @@
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 /// A [ZoneRules] backed by `package:timezone`, for tests only.
 ///

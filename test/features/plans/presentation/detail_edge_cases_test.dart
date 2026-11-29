@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/presentation/library_screen.dart';
-import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
-import 'package:studymates/features/plans/presentation/providers/plan_detail_providers.dart';
-import 'package:studymates/features/plans/presentation/subject_detail_screen.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/presentation/library_screen.dart';
+import 'package:studymate/features/plans/presentation/plan_detail_screen.dart';
+import 'package:studymate/features/plans/presentation/providers/plan_detail_providers.dart';
+import 'package:studymate/features/plans/presentation/subject_detail_screen.dart';
+import 'package:studymate/main.dart';
 
 import '../../../core/db/db_test_utils.dart';
 import '../../../support/onboarding_test_support.dart';
@@ -326,12 +326,12 @@ void main() {
                 subjectsOfPlanProvider('p1')
                     .overrideWith((ref) => Stream.value(const <Subject>[])),
               ],
-              child: const StudyMatesApp(),
+              child: const StudyMateApp(),
             ),
           );
           await tester.pump();
           final container = ProviderScope.containerOf(
-            tester.element(find.byType(StudyMatesApp)),
+            tester.element(find.byType(StudyMateApp)),
           );
           container.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
           await tester.pump();
@@ -354,12 +354,12 @@ void main() {
                 subjectsOfPlanProvider('p1')
                     .overrideWith((ref) => Stream.value(const <Subject>[])),
               ],
-              child: const StudyMatesApp(),
+              child: const StudyMateApp(),
             ),
           );
           await tester.pump();
           final c2 = ProviderScope.containerOf(
-            tester.element(find.byType(StudyMatesApp)),
+            tester.element(find.byType(StudyMateApp)),
           );
           c2.read(routerProvider).go(AppRoutes.planDetailPath('p1'));
           await tester.pump();
@@ -394,12 +394,12 @@ void main() {
                 subjectByIdProvider('s1')
                     .overrideWith((ref) => loadingController.stream),
               ],
-              child: const StudyMatesApp(),
+              child: const StudyMateApp(),
             ),
           );
           await tester.pump();
           final container = ProviderScope.containerOf(
-            tester.element(find.byType(StudyMatesApp)),
+            tester.element(find.byType(StudyMateApp)),
           );
           container
               .read(routerProvider)
@@ -425,12 +425,12 @@ void main() {
                 subjectByIdProvider('s1')
                     .overrideWith((ref) => errorController.stream),
               ],
-              child: const StudyMatesApp(),
+              child: const StudyMateApp(),
             ),
           );
           await tester.pump();
           final c2 = ProviderScope.containerOf(
-            tester.element(find.byType(StudyMatesApp)),
+            tester.element(find.byType(StudyMateApp)),
           );
           c2.read(routerProvider).go(AppRoutes.subjectDetailPath('p1', 's1'));
           await tester.pump();

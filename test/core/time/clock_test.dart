@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/time/clock.dart';
+import 'package:studymate/core/time/clock.dart';
 
 void main() {
   test(

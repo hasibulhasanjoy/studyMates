@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
 
-import 'package:studymates/core/domain/time/duration_format.dart';
+import 'package:studymate/core/domain/time/duration_format.dart';
 
 import '../../domain/week_chart_data.dart';
 

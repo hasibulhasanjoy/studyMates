@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// Pure auto-stop rule (functional spec §8.3, FR-EDT-10, ticket T-26).
 ///

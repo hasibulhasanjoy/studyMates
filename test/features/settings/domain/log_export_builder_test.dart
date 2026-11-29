@@ -2,10 +2,10 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/settings/domain/log_export_builder.dart';
-import 'package:studymates/features/settings/domain/log_export_item.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/settings/domain/log_export_builder.dart';
+import 'package:studymate/features/settings/domain/log_export_item.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 const int minute = 60000;
 const int hour = 60 * minute;

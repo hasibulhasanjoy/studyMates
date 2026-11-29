@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:studymates/core/domain/time/duration_format.dart';
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/domain/time/duration_format.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 import '../../domain/plan_sparkline.dart';
 

@@ -6,12 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/material_symbols_icons.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/presentation/providers/active_session_label_provider.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/widgets/mini_timer_bar.dart';
-import 'package:studymates/features/timer/presentation/widgets/mini_timer_bar_view.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/presentation/providers/active_session_label_provider.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/widgets/mini_timer_bar.dart';
+import 'package:studymate/features/timer/presentation/widgets/mini_timer_bar_view.dart';
 
 Session _session({
   String planId = 'p1',

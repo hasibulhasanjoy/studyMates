@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/core/widgets/settings_action.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/core/widgets/settings_action.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/main.dart';
 
 import '../helpers/fake_clock.dart';
 import '../support/onboarding_test_support.dart';
@@ -41,7 +41,7 @@ void main() {
             FakeNotificationGateway(),
           ),
         ],
-        child: const StudyMatesApp(),
+        child: const StudyMateApp(),
       ),
     );
     await tester.pumpAndSettle();

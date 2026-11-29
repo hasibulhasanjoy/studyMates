@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
-import 'package:studymates/features/plans/domain/name_validator.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/name_validator.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 void main() {
   group('NameValidator.normalize', () {

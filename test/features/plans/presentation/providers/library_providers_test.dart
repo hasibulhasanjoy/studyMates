@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/plans/domain/plan_with_subject_count.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/plans/domain/plan_with_subject_count.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
 
 /// Returns a future that completes with the next emission of
 /// [libraryPlansProvider].

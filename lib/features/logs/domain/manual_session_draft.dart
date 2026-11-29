@@ -1,6 +1,6 @@
-import 'package:studymates/core/time/minute_precision.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
+import 'package:studymate/core/time/minute_precision.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
 
 /// The user's input for a manually added study session (ticket T-22).
 ///

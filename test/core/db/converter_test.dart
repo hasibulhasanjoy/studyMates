@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/converters.dart';
+import 'package:studymate/core/db/converters.dart';
 
 void main() {
   test('SessionStatusConverter rejects unknown stored string', () {

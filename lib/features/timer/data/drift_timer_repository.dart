@@ -1,17 +1,17 @@
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/timer/data/session_mappers.dart';
-import 'package:studymates/features/timer/domain/session.dart' as domain;
-import 'package:studymates/features/timer/domain/subject_selection.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/domain/timer_transitions.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/domain/session.dart' as domain;
+import 'package:studymate/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/domain/timer_transitions.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Drift-backed [TimerRepository].
 ///

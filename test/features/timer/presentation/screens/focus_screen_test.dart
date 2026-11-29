@@ -7,22 +7,22 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/core/services/haptics_service.dart';
-import 'package:studymates/core/services/wakelock_service.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/stop_summary.dart';
-import 'package:studymates/features/timer/presentation/subject_picker_providers.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/screens/focus_screen.dart';
-import 'package:studymates/features/timer/presentation/widgets/pulsing_ring.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/core/services/haptics_service.dart';
+import 'package:studymate/core/services/wakelock_service.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/stop_summary.dart';
+import 'package:studymate/features/timer/presentation/subject_picker_providers.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/screens/focus_screen.dart';
+import 'package:studymate/features/timer/presentation/widgets/pulsing_ring.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
 
 class _MockTimerRepository extends Mock implements TimerRepository {}
 

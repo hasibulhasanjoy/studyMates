@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/timer/presentation/widgets/focus_controls.dart';
+import 'package:studymate/features/timer/presentation/widgets/focus_controls.dart';
 
 void main() {
   testWidgets('shows pause and resume and fires callbacks', (tester) async {

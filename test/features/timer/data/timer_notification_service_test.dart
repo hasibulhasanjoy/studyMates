@@ -1,13 +1,13 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/data/timer_notification_service.dart';
-import 'package:studymates/features/timer/domain/notification_constants.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart'
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/data/timer_notification_service.dart';
+import 'package:studymate/features/timer/domain/notification_constants.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart'
     show NotificationPermissionStatus;
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
 
 import '../../../helpers/fake_clock.dart';
 import '../../../utils/fake_notification_gateway.dart';

@@ -1,21 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/logs/domain/draft_validation.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/data/drift_recovery_repository.dart';
-import 'package:studymates/features/recovery/domain/recovery_repository.dart';
-import 'package:studymates/features/recovery/domain/recovery_rules.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/logs/domain/draft_validation.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/data/drift_recovery_repository.dart';
+import 'package:studymate/features/recovery/domain/recovery_repository.dart';
+import 'package:studymate/features/recovery/domain/recovery_rules.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 /// Copy shown when a save fails for a reason other than a §15 rule.
 const String kSetEndTimeSaveError = "Couldn't save. Please try again.";

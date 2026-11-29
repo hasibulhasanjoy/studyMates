@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 /// Prefix shared by every CSV export temp file (decision D11).
-const String csvExportFilePrefix = 'studymates_export_';
+const String csvExportFilePrefix = 'studymate_export_';
 
 /// Writes export bytes to a file and returns its absolute path.
 ///
@@ -16,7 +16,7 @@ abstract interface class CsvFileWriter {
 
 /// [CsvFileWriter] backed by `path_provider`'s temporary directory.
 ///
-/// Old `studymates_export_*.csv` files are removed first, ignoring errors, so
+/// Old `studymate_export_*.csv` files are removed first, ignoring errors, so
 /// repeated exports do not pile up in the cache directory. [directoryProvider]
 /// is injectable so a test can pass a real temporary directory without the
 /// platform channel.

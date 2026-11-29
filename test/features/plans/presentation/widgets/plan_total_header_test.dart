@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/plan_sparkline.dart';
-import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/study_sparkline.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/presentation/widgets/plan_total_header.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/plan_sparkline.dart';
+import 'package:studymate/features/dashboard/presentation/providers/entity_totals_providers.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/study_sparkline.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/presentation/widgets/plan_total_header.dart';
 
 void main() {
   group('T-10 step 4: PlanTotalHeader', () {

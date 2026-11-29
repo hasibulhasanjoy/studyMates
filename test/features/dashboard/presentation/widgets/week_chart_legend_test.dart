@@ -4,11 +4,11 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_colors.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/text_styles.dart';
-import 'package:studymates/features/dashboard/domain/week_chart_data.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/week_chart_legend.dart';
+import 'package:studymate/core/theme/app_colors.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/text_styles.dart';
+import 'package:studymate/features/dashboard/domain/week_chart_data.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/week_chart_legend.dart';
 
 WeekChartPlan _plan(String id, String name, int color) => WeekChartPlan(
   planId: id,

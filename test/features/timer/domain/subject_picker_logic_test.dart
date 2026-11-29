@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/timer/domain/subject_picker_logic.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/timer/domain/subject_picker_logic.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
 
 Plan makePlan(
   String id,

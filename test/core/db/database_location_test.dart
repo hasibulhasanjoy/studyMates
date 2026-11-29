@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/database_location.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/database_location.dart';
 
 /// Deletes [dir] with one retry: open sqlite handles block deletion on Windows
 /// for a short moment after close.
@@ -32,7 +32,7 @@ void main() {
       'resolves the drift file name in the injected documents directory',
       () async {
         final dir = await Directory.systemTemp.createTemp(
-          'studymates_location',
+          'studymate_location',
         );
         try {
           final file = await resolveDatabaseFile(
@@ -57,7 +57,7 @@ void main() {
     late AppDatabase db;
 
     setUp(() async {
-      dir = await Directory.systemTemp.createTemp('studymates_pragmas');
+      dir = await Directory.systemTemp.createTemp('studymate_pragmas');
       file = File('${dir.path}${Platform.pathSeparator}test.sqlite');
       db = AppDatabase(openBackgroundExecutor(file));
       await db.doWhenOpened((_) async {});

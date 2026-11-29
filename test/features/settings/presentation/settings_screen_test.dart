@@ -9,21 +9,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/features/settings/data/csv_export_service.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/csv_export_providers.dart';
-import 'package:studymates/features/settings/presentation/providers/package_info_provider.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_screen.dart';
-import 'package:studymates/features/settings/presentation/widgets/day_start_tile.dart';
-import 'package:studymates/features/settings/presentation/widgets/notification_switch_tile.dart';
-import 'package:studymates/features/settings/presentation/widgets/restore_defaults_dialog.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/settings/data/csv_export_service.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/csv_export_providers.dart';
+import 'package:studymate/features/settings/presentation/providers/package_info_provider.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_screen.dart';
+import 'package:studymate/features/settings/presentation/widgets/day_start_tile.dart';
+import 'package:studymate/features/settings/presentation/widgets/notification_switch_tile.dart';
+import 'package:studymate/features/settings/presentation/widgets/restore_defaults_dialog.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
 
 class MockSettingsRepository extends Mock implements SettingsRepository {}
 
@@ -52,8 +52,8 @@ const NotificationPermissionStatus denied = NotificationPermissionStatus(
 );
 
 final PackageInfo testPackageInfo = PackageInfo(
-  appName: 'StudyMates',
-  packageName: 'com.example.studymates',
+  appName: 'StudyMate',
+  packageName: 'com.example.studymate',
   version: '1.0.0',
   buildNumber: '1',
 );
@@ -200,7 +200,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
     expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
     expect(find.text('Defaults'), findsOneWidget);
     expect(find.text('Restore default settings'), findsOneWidget);
@@ -599,7 +599,7 @@ void main() {
     await harness.pump(tester, packageInfo: const AsyncLoading<PackageInfo>());
 
     expect(find.text('About'), findsOneWidget);
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
     expect(find.textContaining('Version'), findsNothing);
   });
 

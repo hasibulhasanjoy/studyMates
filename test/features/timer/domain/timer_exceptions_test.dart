@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
 
 void main() {
   test('message contains from and action', () {

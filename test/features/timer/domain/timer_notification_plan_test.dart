@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/domain/active_session_view.dart';
-import 'package:studymates/features/timer/domain/notification_constants.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/active_session_view.dart';
+import 'package:studymate/features/timer/domain/notification_constants.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
 
 ActiveSessionView _running({
   String planName = 'BCS',

@@ -29,9 +29,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart'
 import 'package:device_info_plus/device_info_plus.dart'
     show AndroidDeviceInfo, DeviceInfoPlugin;
 
-import 'package:studymates/features/timer/domain/notification_constants.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/notification_constants.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
 
 /// The small icon used by every timer notification.
 const String kTimerNotificationIcon = 'ic_stat_timer';
