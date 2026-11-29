@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../dashboard/presentation/entity_total_display.dart';
 import '../../dashboard/presentation/providers/entity_totals_providers.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_empty_state.dart';
 import '../../../core/widgets/app_error_state.dart';
@@ -229,6 +230,8 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
     SubjectSelection? effectiveSelection,
   ) {
     final theme = Theme.of(context);
+    final bool isLight = theme.brightness == Brightness.light;
+    final AppColors appColors = context.appColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -247,16 +250,46 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
             separatorBuilder: (_, __) => const SizedBox(width: kSpace8),
             itemBuilder: (context, index) {
               final selection = data.recentSelections[index];
-              return ChoiceChip(
-                key: Key('picker_recent_chip_$index'),
-                avatar: _buildDot(_recentDotColor(data, selection)),
-                label: Text(
-                  _recentLabel(data, selection),
-                  overflow: TextOverflow.ellipsis,
+              final Key chipKey = Key('picker_recent_chip_$index');
+              final Widget dot = _buildDot(
+                _recentDotColor(data, selection),
+                // The light chip uses the new radius; dark keeps its existing
+                // 12 dp dot so its rendering is unchanged.
+                diameter: isLight ? kRecentChipDotRadius * 2 : kSpace12,
+              );
+              final Widget label = Text(
+                _recentLabel(data, selection),
+                overflow: TextOverflow.ellipsis,
+              );
+              if (!isLight) {
+                return ChoiceChip(
+                  key: chipKey,
+                  avatar: dot,
+                  label: label,
+                  selected: selection == effectiveSelection,
+                  showCheckmark: false,
+                  onSelected: (_) => _select(selection),
+                );
+              }
+              return ActionChip(
+                key: chipKey,
+                avatar: dot,
+                label: label,
+                color: WidgetStateProperty.resolveWith((
+                  Set<WidgetState> states,
+                ) {
+                  if (states.contains(WidgetState.pressed)) {
+                    return kLightChipTonalPressed;
+                  }
+                  return appColors.chipTonalFill;
+                }),
+                side: BorderSide(
+                  color: appColors.chipTonalLabel.withValues(alpha: 0.25),
                 ),
-                selected: selection == effectiveSelection,
-                showCheckmark: false,
-                onSelected: (_) => _select(selection),
+                labelStyle: theme.chipTheme.labelStyle?.copyWith(
+                  color: appColors.chipTonalLabel,
+                ),
+                onPressed: () => _select(selection),
               );
             },
           ),
@@ -476,10 +509,10 @@ class _SubjectPickerSheetState extends ConsumerState<_SubjectPickerSheet> {
     );
   }
 
-  Widget _buildDot(Color color) {
+  Widget _buildDot(Color color, {double diameter = kSpace12}) {
     return Container(
-      width: kSpace12,
-      height: kSpace12,
+      width: diameter,
+      height: diameter,
       decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }

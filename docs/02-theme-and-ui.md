@@ -38,6 +38,16 @@ Primary is a soft indigo (calm, focused). Accent is a warm amber used sparingly 
 | Warning (running or missing-end session) | `#E08A1E` | `#FFB04D` |
 | Error / Delete | `#D64550` | `#FF8A92` |
 
+Chips (light theme): the chip fill is surface white, so a visible border carries the shape. Selected chips use the primary fill; value-bearing filters and Recent chips use a quieter tonal treatment.
+
+| Chip state | Background | Border (1 px) | Label and icon |
+| --- | --- | --- | --- |
+| Unselected | `#FFFFFF` | `#8A8BA8` | `#1A1B2E` |
+| Selected | `#5B5BD6` | `#5B5BD6` | `#FFFFFF` |
+| Disabled | `#F7F7FB` | `#D6D6E4` | `#9A9BB0` |
+| Active with value (Plan, Subject, Date) | `#E4E4FF` | `#5B5BD6` | `#3A3A9E` |
+| Recent | `#E4E4FF` | `#3A3A9E` at 25% | `#3A3A9E` |
+
 ### 2.2 Subject color palette
 
 Ten fixed colors for chart segments, dots and chips, chosen to stay distinguishable in both themes and for color-blind users:
@@ -86,6 +96,7 @@ Rule: a Plan owns a color. A Subject inherits its Plan’s color by default (a l
 | Haptics | Light on Start, Pause, Resume; medium on Stop. |
 | Empty states | Simple illustration, one friendly line, one action button. |
 | Charts | Rounded bar tops, soft grid lines, tooltip on tap, segment colors from the subject palette. |
+| Chips | Outlined when unselected, filled when selected, tonal for active-with-value and Recent. Border contrast at least 3:1 in light theme. |
 
 ### 2.6 Theme modes
 
@@ -352,3 +363,4 @@ No social features, no daily or weekly goals, no streaks, no edit history for se
 **1.4 (28 Nov 2026)**
 
 - Added the Restore default settings row to Settings (5.11), with the confirmation dialog copy, the already-default snackbar and the no-Undo, non-destructive treatment.
+- Light theme chip colors adjusted for visibility. Dark theme unchanged.

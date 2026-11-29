@@ -138,12 +138,49 @@ CardThemeData _cardTheme(ColorScheme scheme) => CardThemeData(
   margin: EdgeInsets.zero,
 );
 
-ChipThemeData _chipTheme(ColorScheme scheme) => ChipThemeData(
-  backgroundColor: scheme.surfaceContainerHighest,
-  shape: const StadiumBorder(),
-  labelStyle: AppTextStyles.label,
-  side: BorderSide.none,
-);
+ChipThemeData _chipTheme(ColorScheme scheme, AppColors appColors) {
+  // Dark chips keep their pre-change look exactly: the Material 3 defaults
+  // still supply the selected fill and the label color.
+  if (scheme.brightness == Brightness.dark) {
+    return ChipThemeData(
+      backgroundColor: scheme.surfaceContainerHighest,
+      shape: const StadiumBorder(),
+      labelStyle: AppTextStyles.label,
+      side: BorderSide.none,
+    );
+  }
+
+  final TextStyle labelStyle = AppTextStyles.label.copyWith(
+    color: WidgetStateColor.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.disabled)) {
+        return kLightChipDisabledLabel;
+      }
+      if (states.contains(WidgetState.selected)) {
+        return scheme.onPrimary;
+      }
+      return scheme.onSurface;
+    }),
+  );
+
+  return ChipThemeData(
+    backgroundColor: scheme.surface,
+    selectedColor: scheme.primary,
+    disabledColor: kLightBackground,
+    checkmarkColor: scheme.onPrimary,
+    shape: const StadiumBorder(),
+    labelStyle: labelStyle,
+    deleteIconColor: labelStyle.color,
+    side: WidgetStateBorderSide.resolveWith((Set<WidgetState> states) {
+      if (states.contains(WidgetState.disabled)) {
+        return BorderSide(color: scheme.outline);
+      }
+      if (states.contains(WidgetState.selected)) {
+        return BorderSide(color: scheme.primary);
+      }
+      return BorderSide(color: appColors.chipBorder);
+    }),
+  );
+}
 
 BottomSheetThemeData _bottomSheetTheme(ColorScheme scheme) =>
     BottomSheetThemeData(
@@ -254,7 +291,7 @@ ThemeData _build(Brightness brightness) {
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
     cardTheme: _cardTheme(scheme),
-    chipTheme: _chipTheme(scheme),
+    chipTheme: _chipTheme(scheme, appColors),
     bottomSheetTheme: _bottomSheetTheme(scheme),
     filledButtonTheme: _filledButtonTheme(scheme),
     outlinedButtonTheme: _outlinedButtonTheme(scheme),

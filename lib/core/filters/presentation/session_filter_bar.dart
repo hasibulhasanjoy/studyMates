@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../features/timer/data/timer_providers.dart';
 import '../../../features/timer/presentation/providers/today_providers.dart';
@@ -91,29 +92,29 @@ class SessionFilterBar extends ConsumerWidget {
                 .clearAll(),
           ),
           const SizedBox(width: kSpace8),
-          FilterChip(
+          _valueChip(
+            context,
             key: const Key('filter_chip_plan'),
-            label: Text(planSelected ? resolved.plan!.name : 'Plan'),
+            label: planSelected ? resolved.plan!.name : 'Plan',
             selected: planSelected,
-            showCheckmark: false,
-            onSelected: (_) => _openPlanSheet(context, ref, resolved),
+            onTap: () => _openPlanSheet(context, ref, resolved),
           ),
           const SizedBox(width: kSpace8),
-          FilterChip(
+          _valueChip(
+            context,
             key: const Key('filter_chip_subject'),
-            label: Text(subjectSelected ? resolved.subject!.name : 'Subject'),
+            label: subjectSelected ? resolved.subject!.name : 'Subject',
             selected: subjectSelected,
-            showCheckmark: false,
-            onSelected: (_) => _openSubjectSheet(context, ref, resolved),
+            onTap: () => _openSubjectSheet(context, ref, resolved),
           ),
           if (showDateRange) ...[
             const SizedBox(width: kSpace8),
-            FilterChip(
+            _valueChip(
+              context,
               key: const Key('filter_chip_date'),
-              label: Text(hasDates ? _dateLabel(filter) : 'Date'),
+              label: hasDates ? _dateLabel(filter) : 'Date',
               selected: hasDates,
-              showCheckmark: false,
-              onSelected: (_) => _openDateRangePicker(context, ref, resolved),
+              onTap: () => _openDateRangePicker(context, ref, resolved),
               onDeleted: hasDates
                   ? () => ref
                         .read(filterProviderFor(target).notifier)
@@ -125,6 +126,44 @@ class SessionFilterBar extends ConsumerWidget {
           ],
         ],
       ),
+    );
+  }
+
+  /// Builds a chip that can carry a filter value (Plan, Subject or Date).
+  ///
+  /// When it has a value, the light theme uses the tonal "active with value"
+  /// style so the filtered list is obvious. Dark mode keeps the old look.
+  Widget _valueChip(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    VoidCallback? onDeleted,
+    Widget? deleteIcon,
+    String? deleteButtonTooltipMessage,
+  }) {
+    final ThemeData theme = Theme.of(context);
+    final AppColors appColors = context.appColors;
+    final bool tonal = selected && theme.brightness == Brightness.light;
+    return FilterChip(
+      key: key,
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      backgroundColor: tonal ? appColors.chipTonalFill : null,
+      selectedColor: tonal ? appColors.chipTonalFill : null,
+      side: tonal ? BorderSide(color: theme.colorScheme.primary) : null,
+      labelStyle: tonal
+          ? theme.chipTheme.labelStyle?.copyWith(
+              color: appColors.chipTonalLabel,
+            )
+          : null,
+      deleteIconColor: tonal ? appColors.chipTonalLabel : null,
+      deleteIcon: deleteIcon,
+      deleteButtonTooltipMessage: deleteButtonTooltipMessage,
+      onDeleted: onDeleted,
+      onSelected: (_) => onTap(),
     );
   }
 

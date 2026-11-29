@@ -32,6 +32,13 @@ const Color kLightOnSecondary = kLightOnPrimary;
 const Color kLightSecondaryContainer = kLightPrimaryContainer;
 const Color kLightOnSecondaryContainer = kLightOnPrimaryContainer;
 
+// Light-theme chip states (derived; not in the spec palette table)
+const Color kLightChipBorder = Color(0xFF8A8BA8); // derived
+const Color kLightChipTonalFill = Color(0xFFE4E4FF); // derived
+const Color kLightChipTonalLabel = Color(0xFF3A3A9E); // derived
+const Color kLightChipTonalPressed = Color(0xFFD4D4FA); // derived
+const Color kLightChipDisabledLabel = Color(0xFF9A9BB0); // derived
+
 // Shared elevation colors
 const Color kShadowColor = Color(0xFF000000);
 const Color kScrimColor = Color(0xFF000000);
@@ -65,6 +72,12 @@ const Color kDarkSecondary = kDarkPrimary;
 const Color kDarkOnSecondary = kDarkOnPrimary;
 const Color kDarkSecondaryContainer = kDarkPrimaryContainer;
 const Color kDarkOnSecondaryContainer = kDarkOnPrimaryContainer;
+
+// Dark-theme chip states. These reuse the existing dark palette so the dark
+// chip look stays exactly as it was before the light-theme chip change.
+const Color kDarkChipBorder = kDarkOutline; // #34375A
+const Color kDarkChipTonalFill = kDarkSurfaceVariant; // #232640
+const Color kDarkChipTonalLabel = kDarkTextPrimary; // #ECECF8
 
 // ---------------------------------------------------------------------------
 // Subject colors (10 fixed, same in both themes)
@@ -170,6 +183,13 @@ const double kBadgePaddingH = kSpace8;
 
 /// Alpha (0-255) of the soft background behind a warning status badge.
 const int kWarningBadgeBackgroundAlpha = 28;
+
+// ---------------------------------------------------------------------------
+// Subject Picker
+// ---------------------------------------------------------------------------
+
+/// Radius of the leading plan-colour dot on a Recent chip.
+const double kRecentChipDotRadius = 5;
 
 // ---------------------------------------------------------------------------
 // Session detail (T-21)
