@@ -6,9 +6,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/features/settings/data/csv_export_service.dart';
-import 'package:studymates/features/settings/presentation/csv_export_controller.dart';
-import 'package:studymates/features/settings/presentation/csv_export_providers.dart';
+import 'package:studymate/features/settings/data/csv_export_service.dart';
+import 'package:studymate/features/settings/presentation/csv_export_controller.dart';
+import 'package:studymate/features/settings/presentation/csv_export_providers.dart';
 
 class _MockExporter extends Mock implements CsvExporter {}
 

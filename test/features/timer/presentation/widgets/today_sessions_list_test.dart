@@ -3,12 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/widgets/app_empty_state.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/timer/domain/today_summary.dart';
-import 'package:studymates/features/timer/presentation/widgets/today_sessions_list.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/widgets/app_empty_state.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/timer/domain/today_summary.dart';
+import 'package:studymate/features/timer/presentation/widgets/today_sessions_list.dart';
 
 import '../../../../support/tz_zone_rules.dart';
 

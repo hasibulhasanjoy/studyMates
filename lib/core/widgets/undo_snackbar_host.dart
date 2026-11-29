@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/features/logs/domain/pending_undo.dart';
-import 'package:studymates/features/logs/presentation/providers/undo_controller.dart';
+import 'package:studymate/features/logs/domain/pending_undo.dart';
+import 'package:studymate/features/logs/presentation/providers/undo_controller.dart';
 
 /// How long the Undo snackbar stays visible (FR-EDT-9: about 5 seconds).
 const Duration kUndoSnackBarDuration = Duration(seconds: 5);

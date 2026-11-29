@@ -3,12 +3,12 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_result.dart';
-import 'package:studymates/features/dashboard/domain/stats_summary.dart';
-import 'package:studymates/features/dashboard/domain/week_chart_data.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_result.dart';
+import 'package:studymate/features/dashboard/domain/stats_summary.dart';
+import 'package:studymate/features/dashboard/domain/week_chart_data.dart';
 
 final class _UtcZone implements ZoneRules {
   const _UtcZone();

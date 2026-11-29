@@ -1,5 +1,5 @@
-import 'package:studymates/core/domain/time/calendar_month.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/calendar_month.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
 
 import 'stats_range.dart';
 

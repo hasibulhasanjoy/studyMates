@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/settings/presentation/widgets/day_start_tile.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/settings/presentation/widgets/day_start_tile.dart';
 
 Future<void> pumpTile(
   WidgetTester tester, {

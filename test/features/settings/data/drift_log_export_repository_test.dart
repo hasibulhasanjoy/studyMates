@@ -4,14 +4,14 @@ library;
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/features/settings/data/drift_log_export_repository.dart';
-import 'package:studymates/features/settings/domain/log_export_item.dart';
-import 'package:studymates/features/settings/domain/log_export_repository.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/features/settings/data/drift_log_export_repository.dart';
+import 'package:studymate/features/settings/domain/log_export_item.dart';
+import 'package:studymate/features/settings/domain/log_export_repository.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 import '../../../support/session_seed.dart';
 

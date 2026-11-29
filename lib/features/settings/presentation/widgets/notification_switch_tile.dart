@@ -33,7 +33,7 @@ class NotificationSwitchTile extends StatelessWidget {
 
   /// Subtitle when Android 13+ has denied the permission.
   static const String deniedSubtitle =
-      'Allow notifications for StudyMates in system settings to use this.';
+      'Allow notifications for StudyMate in system settings to use this.';
 
   bool get _enabled => permission == null || permission!.switchEnabled;
 

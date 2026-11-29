@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/features/plans/presentation/library_screen.dart';
-import 'package:studymates/features/plans/presentation/plan_detail_screen.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/plans/presentation/library_screen.dart';
+import 'package:studymate/features/plans/presentation/plan_detail_screen.dart';
+import 'package:studymate/main.dart';
 
 import '../../support/onboarding_test_support.dart';
 import '../db/db_test_utils.dart';
@@ -74,7 +74,7 @@ void main() {
       await _pumpApp(tester, db);
 
       final container = ProviderScope.containerOf(
-        tester.element(find.byType(StudyMatesApp)),
+        tester.element(find.byType(StudyMateApp)),
       );
       container.read(routerProvider).go(AppRoutes.library);
       await tester.pumpAndSettle();
@@ -92,7 +92,7 @@ Future<void> _pumpApp(WidgetTester tester, AppDatabase db) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
   await tester.pumpAndSettle();

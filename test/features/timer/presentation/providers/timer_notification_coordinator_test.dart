@@ -3,16 +3,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/session.dart' as domain;
-import 'package:studymates/features/timer/domain/tap_destination.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/features/timer/presentation/providers/timer_notification_coordinator.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/session.dart' as domain;
+import 'package:studymate/features/timer/domain/tap_destination.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/timer/presentation/providers/timer_notification_coordinator.dart';
 
 import '../../../../helpers/fake_clock.dart';
 import '../../../../utils/fake_notification_gateway.dart';

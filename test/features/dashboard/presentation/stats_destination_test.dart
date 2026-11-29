@@ -8,16 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/router/app_destinations.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
-import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
-import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/router/app_destinations.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/dashboard/presentation/stats_screen.dart';
+import 'package:studymate/features/recovery/presentation/providers/pending_session_providers.dart';
+import 'package:studymate/features/recovery/presentation/widgets/pending_session_banner.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 import '../../../helpers/fake_clock.dart';
 import '../../../support/tz_zone_rules.dart';

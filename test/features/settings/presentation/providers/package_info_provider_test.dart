@@ -4,13 +4,13 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:studymates/features/settings/presentation/providers/package_info_provider.dart';
+import 'package:studymate/features/settings/presentation/providers/package_info_provider.dart';
 
 void main() {
   test('reads the overridden PackageInfo', () async {
     final PackageInfo info = PackageInfo(
-      appName: 'StudyMates',
-      packageName: 'com.example.studymates',
+      appName: 'StudyMate',
+      packageName: 'com.example.studymate',
       version: '1.2.3',
       buildNumber: '45',
     );
@@ -24,7 +24,7 @@ void main() {
     expect(async, isA<AsyncData<PackageInfo>>());
     expect(async.requireValue.version, '1.2.3');
     expect(async.requireValue.buildNumber, '45');
-    expect(async.requireValue.appName, 'StudyMates');
+    expect(async.requireValue.appName, 'StudyMate');
 
     final PackageInfo read = await container.read(packageInfoProvider.future);
     expect(read.version, '1.2.3');
@@ -33,8 +33,8 @@ void main() {
 
   test('can be overridden with a future that is still loading', () async {
     final PackageInfo info = PackageInfo(
-      appName: 'StudyMates',
-      packageName: 'com.example.studymates',
+      appName: 'StudyMate',
+      packageName: 'com.example.studymate',
       version: '9.9.9',
       buildNumber: '7',
     );

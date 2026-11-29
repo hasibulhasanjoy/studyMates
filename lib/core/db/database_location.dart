@@ -17,6 +17,9 @@ import 'package:path_provider/path_provider.dart';
 ///
 /// Passed to `driftDatabase(name: ...)` by [openAppConnection]; the background
 /// connection uses the resolved [File] built from the same value.
+///
+/// The value predates the StudyMate rename and is kept on purpose: changing it
+/// would point the app at a new, empty file and orphan existing sessions.
 const String appDatabaseName = 'studymates';
 
 /// The full database file name (`drift_flutter` appends `.sqlite`).

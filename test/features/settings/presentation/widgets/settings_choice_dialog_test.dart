@@ -3,10 +3,10 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/settings/domain/settings_options.dart';
-import 'package:studymates/features/settings/presentation/widgets/settings_choice_dialog.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/settings/domain/settings_options.dart';
+import 'package:studymate/features/settings/presentation/widgets/settings_choice_dialog.dart';
 
 /// Opens the dialog from a real [BuildContext] and remembers its result.
 final class _DialogHarness {

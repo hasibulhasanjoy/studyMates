@@ -1,29 +1,29 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/core/time/minute_precision.dart';
-import 'package:studymates/features/logs/data/session_edit_providers.dart';
-import 'package:studymates/features/logs/domain/draft_validation.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/log_repository.dart';
-import 'package:studymates/features/logs/domain/log_session_item.dart';
-import 'package:studymates/features/logs/domain/session_draft.dart';
-import 'package:studymates/features/logs/domain/session_edit_repository.dart';
-import 'package:studymates/features/logs/domain/study_day_shift.dart';
-import 'package:studymates/features/logs/presentation/log_providers.dart';
-import 'package:studymates/features/logs/presentation/providers/session_actions.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/subject_selection.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/core/time/minute_precision.dart';
+import 'package:studymate/features/logs/data/session_edit_providers.dart';
+import 'package:studymate/features/logs/domain/draft_validation.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/log_repository.dart';
+import 'package:studymate/features/logs/domain/log_session_item.dart';
+import 'package:studymate/features/logs/domain/session_draft.dart';
+import 'package:studymate/features/logs/domain/session_edit_repository.dart';
+import 'package:studymate/features/logs/domain/study_day_shift.dart';
+import 'package:studymate/features/logs/presentation/log_providers.dart';
+import 'package:studymate/features/logs/presentation/providers/session_actions.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/subject_selection.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 /// Streams the plan shown in the header, including archived plans.
 ///

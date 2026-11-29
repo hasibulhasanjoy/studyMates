@@ -1,14 +1,14 @@
 import 'package:drift/drift.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/filters/data/session_criteria_predicate.dart';
-import 'package:studymates/core/filters/domain/session_filter.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_repository.dart';
-import 'package:studymates/features/dashboard/domain/stats_session.dart';
-import 'package:studymates/features/timer/data/session_mappers.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/filters/data/session_criteria_predicate.dart';
+import 'package:studymate/core/filters/domain/session_filter.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_repository.dart';
+import 'package:studymate/features/dashboard/domain/stats_session.dart';
+import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
 
 /// The single sessions query behind the dashboard and lifetime totals.
 ///

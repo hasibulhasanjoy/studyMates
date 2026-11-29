@@ -5,10 +5,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/restore_defaults_controller.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/restore_defaults_controller.dart';
 
 class MockSettingsRepository extends Mock implements SettingsRepository {}
 

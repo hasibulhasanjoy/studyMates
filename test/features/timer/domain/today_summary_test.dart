@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/domain/subject_color.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/today_summary.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/domain/subject_color.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/today_summary.dart';
 
 int at(int year, int month, int day, int hour, int minute) =>
     DateTime.utc(year, month, day, hour, minute).millisecondsSinceEpoch;

@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// One segment of an edited session (ticket T-20).
 ///

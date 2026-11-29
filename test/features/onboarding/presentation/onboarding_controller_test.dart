@@ -6,12 +6,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_draft.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_repository.dart';
-import 'package:studymates/features/onboarding/presentation/onboarding_controller.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_draft.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_repository.dart';
+import 'package:studymate/features/onboarding/presentation/onboarding_controller.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
 
 class _MockOnboardingRepository extends Mock implements OnboardingRepository {}
 

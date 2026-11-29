@@ -4,15 +4,15 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/domain/settings_repository.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart'
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/domain/settings_repository.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart'
     as timer_data;
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart'
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart'
     as timer_pres;
 
 import '../../../helpers/fake_clock.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/timer/presentation/providers/focus_note_draft_provider.dart';
+import 'package:studymate/features/timer/presentation/providers/focus_note_draft_provider.dart';
 
 void main() {
   test('stores, clamps and clears the in-memory note draft', () {

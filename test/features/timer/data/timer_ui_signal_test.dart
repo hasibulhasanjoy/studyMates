@@ -1,7 +1,7 @@
 import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/timer/data/timer_ui_signal.dart';
+import 'package:studymate/features/timer/data/timer_ui_signal.dart';
 
 /// In-memory [TimerNameServer] so the tests never touch the engine's real name
 /// server. `IsolateNameServer` is platform-backed; the real registration is

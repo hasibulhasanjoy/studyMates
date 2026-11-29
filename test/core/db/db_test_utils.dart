@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:studymates/core/db/app_database.dart';
+import 'package:studymate/core/db/app_database.dart';
 
 /// Opens a fresh in-memory database for tests.
 AppDatabase openMemoryDb() => AppDatabase(NativeDatabase.memory());

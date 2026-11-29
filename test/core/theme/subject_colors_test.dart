@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 void main() {
   group('kSubjectColors — 10 colors per spec §2.2', () {

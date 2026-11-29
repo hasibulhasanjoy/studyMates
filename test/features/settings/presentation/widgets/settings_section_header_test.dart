@@ -3,10 +3,10 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_colors.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/text_styles.dart';
-import 'package:studymates/features/settings/presentation/widgets/settings_section_header.dart';
+import 'package:studymate/core/theme/app_colors.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/text_styles.dart';
+import 'package:studymate/features/settings/presentation/widgets/settings_section_header.dart';
 
 void main() {
   testWidgets('uses the Label style and the Text Secondary colour', (

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 /// The display names of the ten subject colors, in the same order as
 /// [kSubjectColors].

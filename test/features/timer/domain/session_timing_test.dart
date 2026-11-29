@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/session_timing.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/session_timing.dart';
 
 int utcMs(int hour, int minute, [int second = 0]) =>
     DateTime.utc(2026, 11, 10, hour, minute, second).millisecondsSinceEpoch;

@@ -6,12 +6,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/filters/presentation/filter_picker_sheets.dart';
-import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
+import 'package:studymate/core/filters/presentation/filter_picker_sheets.dart';
+import 'package:studymate/core/filters/presentation/resolved_filter_provider.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
 
 import '../../../support/filter_fixture.dart';
 

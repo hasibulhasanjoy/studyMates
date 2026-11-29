@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 void main() {
   test('transition durations stay inside the 200-300 ms ease-out rule', () {

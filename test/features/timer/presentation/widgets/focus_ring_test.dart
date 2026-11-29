@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/timer/presentation/widgets/focus_ring.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/timer/presentation/widgets/focus_ring.dart';
 
 void main() {
   for (final theme in [lightTheme, darkTheme]) {

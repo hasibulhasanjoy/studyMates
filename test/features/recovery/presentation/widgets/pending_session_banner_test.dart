@@ -6,12 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/theme/app_colors.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
-import 'package:studymates/features/recovery/presentation/widgets/pending_session_banner.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/core/theme/app_colors.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/recovery/presentation/providers/pending_session_providers.dart';
+import 'package:studymate/features/recovery/presentation/widgets/pending_session_banner.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 
 import '../../../../support/tz_zone_rules.dart';
 

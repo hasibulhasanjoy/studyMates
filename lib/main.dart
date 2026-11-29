@@ -21,19 +21,19 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
 }
 
-class StudyMatesApp extends ConsumerStatefulWidget {
-  const StudyMatesApp({super.key});
+class StudyMateApp extends ConsumerStatefulWidget {
+  const StudyMateApp({super.key});
 
   @override
-  ConsumerState<StudyMatesApp> createState() => _StudyMatesAppState();
+  ConsumerState<StudyMateApp> createState() => _StudyMateAppState();
 }
 
-class _StudyMatesAppState extends ConsumerState<StudyMatesApp>
+class _StudyMateAppState extends ConsumerState<StudyMateApp>
     with WidgetsBindingObserver {
   @override
   void initState() {
@@ -90,7 +90,7 @@ class _StudyMatesAppState extends ConsumerState<StudyMatesApp>
 
     return TimerExternalChangeListener(
       child: MaterialApp.router(
-        title: 'StudyMates',
+        title: 'StudyMate',
         debugShowCheckedModeBanner: false,
         theme: lightTheme,
         darkTheme: darkTheme,

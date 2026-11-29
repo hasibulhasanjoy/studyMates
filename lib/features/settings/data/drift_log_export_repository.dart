@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/features/timer/data/session_mappers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/features/timer/data/session_mappers.dart';
 
 import '../domain/log_export_item.dart';
 import '../domain/log_export_repository.dart';

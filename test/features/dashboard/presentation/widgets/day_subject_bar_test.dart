@@ -4,12 +4,12 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/day_detail.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/day_subject_bar.dart';
-import 'package:studymates/features/logs/presentation/log_formatters.dart';
-import 'package:studymates/features/plans/domain/subject_color.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/day_detail.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/day_subject_bar.dart';
+import 'package:studymate/features/logs/presentation/log_formatters.dart';
+import 'package:studymate/features/plans/domain/subject_color.dart';
 
 DayBarSegment segment({
   String planId = 'p1',

@@ -5,9 +5,9 @@
 /// epoch milliseconds exactly like stored rows.
 library;
 
-import 'package:studymates/features/logs/domain/log_session_item.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/logs/domain/log_session_item.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// Default plan color (Indigo, UI spec §2.2) as an ARGB int.
 const int kTestPlanColor = 0xFF5B5BD6;

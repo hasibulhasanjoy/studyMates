@@ -1,5 +1,5 @@
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// One COMPLETED session as the dashboard calculator sees it (ticket T-27).
 ///

@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/features/recovery/presentation/pending_banner_text.dart';
+import 'package:studymate/features/recovery/presentation/pending_banner_text.dart';
 
 import '../../../support/tz_zone_rules.dart';
 

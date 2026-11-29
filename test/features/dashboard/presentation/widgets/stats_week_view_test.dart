@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/stats_breakdown.dart';
-import 'package:studymates/features/dashboard/domain/stats_summary.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/stats_week_view.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/stats_breakdown.dart';
+import 'package:studymate/features/dashboard/domain/stats_summary.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/stats_week_view.dart';
 
 PlanBreakdown planFixture() {
   return PlanBreakdown(

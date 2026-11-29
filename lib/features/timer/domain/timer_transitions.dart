@@ -1,8 +1,8 @@
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 const int _maxNoteLength = 280;
 

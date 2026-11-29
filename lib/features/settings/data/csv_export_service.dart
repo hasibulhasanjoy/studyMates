@@ -112,7 +112,7 @@ final class CsvExportService implements CsvExporter {
     }
   }
 
-  /// `studymates_export_yyyyMMdd_HHmmss.csv` in local wall time (D11).
+  /// `studymate_export_yyyyMMdd_HHmmss.csv` in local wall time (D11).
   ///
   /// Reuses [LogExportBuilder.formatLocalIso] so the filename and the
   /// `started_at`/`ended_at` columns share one zero-padded, locale-free

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/main.dart';
 
 import 'core/db/db_test_utils.dart';
 import 'support/onboarding_test_support.dart';
@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appDatabaseProvider.overrideWithValue(db)],
-        child: const StudyMatesApp(),
+        child: const StudyMateApp(),
       ),
     );
     await tester.pumpAndSettle();

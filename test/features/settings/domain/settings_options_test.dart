@@ -2,8 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/domain/settings_options.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/domain/settings_options.dart';
 
 void main() {
   group('formatMinutesOfDay', () {

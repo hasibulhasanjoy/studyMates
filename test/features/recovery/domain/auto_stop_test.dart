@@ -2,9 +2,9 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/recovery/domain/auto_stop.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/recovery/domain/auto_stop.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 /// Tuesday 10 November 2026, UTC; [day] 11 is the next morning.
 int at(int day, int hour, [int minute = 0, int second = 0, int milli = 0]) {

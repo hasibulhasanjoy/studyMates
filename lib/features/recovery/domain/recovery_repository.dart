@@ -1,8 +1,8 @@
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/domain/auto_stop.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/domain/auto_stop.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Thrown by [RecoveryRepository] when a finish or discard is rejected.
 ///

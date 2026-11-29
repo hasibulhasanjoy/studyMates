@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:drift/native.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/notification_flag_reader.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/domain/setting_keys.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/notification_flag_reader.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/domain/setting_keys.dart';
 
 AppDatabase _freshDb() {
   final db = AppDatabase(NativeDatabase.memory());
@@ -51,7 +51,7 @@ void main() {
       () async {
         final dir = await Directory.systemTemp.createTemp('notif_flags');
         addTearDown(() => dir.delete(recursive: true));
-        final file = File('${dir.path}/studymates.db');
+        final file = File('${dir.path}/studymate.db');
         final db1 = AppDatabase(NativeDatabase(file));
         final db2 = AppDatabase(NativeDatabase(file));
         await db1.doWhenOpened((_) async {});

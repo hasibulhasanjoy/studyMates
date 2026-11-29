@@ -2,10 +2,10 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/logs/domain/log_grouper.dart';
-import 'package:studymates/features/logs/domain/log_session_item.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/logs/domain/log_grouper.dart';
+import 'package:studymate/features/logs/domain/log_session_item.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

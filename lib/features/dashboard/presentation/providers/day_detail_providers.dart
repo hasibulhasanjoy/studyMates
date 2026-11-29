@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/filters/domain/session_filter.dart';
-import 'package:studymates/core/filters/presentation/resolved_filter_provider.dart';
-import 'package:studymates/core/filters/presentation/session_filter_notifier.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/filters/domain/session_filter.dart';
+import 'package:studymate/core/filters/presentation/resolved_filter_provider.dart';
+import 'package:studymate/core/filters/presentation/session_filter_notifier.dart';
 
 import '../../../settings/presentation/settings_providers.dart';
 import '../../../timer/presentation/providers/today_providers.dart';

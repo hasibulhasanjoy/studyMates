@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/time/minute_precision.dart';
+import 'package:studymate/core/time/minute_precision.dart';
 
 void main() {
   group('floorToMinuteMs', () {

@@ -2,14 +2,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/main.dart';
 
 import '../../../../core/db/db_test_utils.dart';
 import '../../../../support/onboarding_test_support.dart';
@@ -87,13 +87,13 @@ Future<PlansAppHarness> pumpPlansApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db), ...overrides],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
   await tester.pumpAndSettle();
 
   final container = ProviderScope.containerOf(
-    tester.element(find.byType(StudyMatesApp)),
+    tester.element(find.byType(StudyMateApp)),
   );
   final harness = PlansAppHarness._(db, container);
 

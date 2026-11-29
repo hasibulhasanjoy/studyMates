@@ -3,11 +3,11 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/logs/domain/draft_validation.dart';
-import 'package:studymates/features/logs/domain/session_draft.dart';
-import 'package:studymates/features/logs/presentation/widgets/segment_list_section.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/logs/domain/draft_validation.dart';
+import 'package:studymate/features/logs/domain/session_draft.dart';
+import 'package:studymate/features/logs/presentation/widgets/segment_list_section.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

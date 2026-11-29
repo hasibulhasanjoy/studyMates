@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/logs/presentation/session_detail_formatters.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/logs/presentation/session_detail_formatters.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 

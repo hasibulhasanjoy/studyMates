@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/dashboard/domain/stats_range.dart';
-import 'package:studymates/features/dashboard/domain/stats_range_selection.dart';
-import 'package:studymates/features/dashboard/presentation/providers/stats_selection_provider.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/dashboard/domain/stats_range.dart';
+import 'package:studymate/features/dashboard/domain/stats_range_selection.dart';
+import 'package:studymate/features/dashboard/presentation/providers/stats_selection_provider.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
 
 /// 02:00 local on 10 Nov 2026: before a 04:00 day start, after midnight.
 final int nowMs = DateTime(2026, 11, 10, 2).millisecondsSinceEpoch;

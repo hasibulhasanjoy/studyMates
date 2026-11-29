@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/month_heatmap_data.dart';
-import 'package:studymates/features/dashboard/presentation/heatmap_palette.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/month_heatmap.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/month_heatmap_data.dart';
+import 'package:studymate/features/dashboard/presentation/heatmap_palette.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/month_heatmap.dart';
 
 int minutes(int value) => Duration(minutes: value).inMilliseconds;
 

@@ -2,13 +2,13 @@ library;
 
 import 'package:drift/drift.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/domain/subject.dart' show Subject;
-import 'package:studymates/features/plans/domain/name_validator.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/domain/subject.dart' show Subject;
+import 'package:studymate/features/plans/domain/name_validator.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Drift implementation of [SubjectRepository].
 class DriftSubjectRepository implements SubjectRepository {

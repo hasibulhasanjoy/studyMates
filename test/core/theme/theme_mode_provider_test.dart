@@ -6,11 +6,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/theme_mode_provider.dart';
-import 'package:studymates/features/settings/domain/app_settings.dart';
-import 'package:studymates/features/settings/domain/app_theme_mode.dart';
-import 'package:studymates/features/settings/domain/setting_keys.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/core/theme/theme_mode_provider.dart';
+import 'package:studymate/features/settings/domain/app_settings.dart';
+import 'package:studymate/features/settings/domain/app_theme_mode.dart';
+import 'package:studymate/features/settings/domain/setting_keys.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
 
 void main() {
   late StreamController<AppSettings> controller;

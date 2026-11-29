@@ -1,6 +1,6 @@
 import 'package:intl/intl.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 import 'edit_models.dart';
 import 'edit_rules.dart';

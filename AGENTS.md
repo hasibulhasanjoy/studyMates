@@ -1,4 +1,4 @@
-# StudyMates
+# StudyMate
 
 Flutter (Android) study-time tracker. Local-first, offline, personal-tracking MVP only.
 

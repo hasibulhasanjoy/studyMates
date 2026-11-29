@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/plans/presentation/widgets/color_swatch_picker.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/plans/presentation/widgets/color_swatch_picker.dart';
 
 void main() {
   group('T-09 step 5: ColorSwatchPicker', () {

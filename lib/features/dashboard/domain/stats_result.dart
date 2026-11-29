@@ -1,6 +1,6 @@
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 import 'stats_range.dart';
 

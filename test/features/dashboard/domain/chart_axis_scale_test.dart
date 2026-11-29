@@ -3,7 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/dashboard/domain/chart_axis_scale.dart';
+import 'package:studymate/features/dashboard/domain/chart_axis_scale.dart';
 
 void main() {
   group('ChartAxisScale.forMaxMinutes', () {

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/features/timer/data/session_mappers.dart';
-import 'package:studymates/features/timer/domain/session.dart' as domain;
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/domain/session.dart' as domain;
 
 SessionRow sessionRow({
   required String id,

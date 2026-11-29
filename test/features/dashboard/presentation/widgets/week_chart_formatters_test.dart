@@ -3,8 +3,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/dashboard/domain/week_chart_data.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/week_chart_formatters.dart';
+import 'package:studymate/features/dashboard/domain/week_chart_data.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/week_chart_formatters.dart';
 
 WeekChartSegment _segment(String name, int color, int minutes) =>
     WeekChartSegment(

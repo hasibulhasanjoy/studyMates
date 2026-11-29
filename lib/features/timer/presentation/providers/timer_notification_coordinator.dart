@@ -14,20 +14,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/lifecycle/app_lifecycle_provider.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_notification_actions.dart';
-import 'package:studymates/features/timer/data/timer_notification_service.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/notification_constants.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/tap_destination.dart';
-import 'package:studymates/features/timer/domain/timer_notification_action.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/lifecycle/app_lifecycle_provider.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_notification_actions.dart';
+import 'package:studymate/features/timer/data/timer_notification_service.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/notification_constants.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/tap_destination.dart';
+import 'package:studymate/features/timer/domain/timer_notification_action.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
 
 /// Builds the [TimerNotificationService] from the gateway and a clock.
 TimerNotificationService buildTimerNotificationService(

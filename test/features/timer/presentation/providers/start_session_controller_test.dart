@@ -2,15 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
-import 'package:studymates/features/timer/presentation/providers/start_selection_provider.dart';
-import 'package:studymates/features/timer/presentation/providers/start_session_controller.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/start_selection_provider.dart';
+import 'package:studymate/features/timer/presentation/providers/start_session_controller.dart';
 
 class _MockTimerRepository extends Mock implements TimerRepository {}
 

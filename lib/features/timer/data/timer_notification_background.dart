@@ -14,17 +14,17 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     show NotificationResponse, NotificationResponseType;
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/database_location.dart';
-import 'package:studymates/core/time/clock.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/data/flutter_local_notifications_gateway.dart';
-import 'package:studymates/features/timer/data/notification_action_runner.dart';
-import 'package:studymates/features/timer/data/timer_notification_service.dart';
-import 'package:studymates/features/timer/data/timer_ui_signal.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/timer_notification_action.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/database_location.dart';
+import 'package:studymate/core/time/clock.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/data/flutter_local_notifications_gateway.dart';
+import 'package:studymate/features/timer/data/notification_action_runner.dart';
+import 'package:studymate/features/timer/data/timer_notification_service.dart';
+import 'package:studymate/features/timer/data/timer_ui_signal.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/timer_notification_action.dart';
 
 /// Logs one line; production uses [debugPrint] (D9).
 typedef BackgroundLogger = void Function(String message);

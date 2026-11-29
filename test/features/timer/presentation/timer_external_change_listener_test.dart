@@ -7,11 +7,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart';
-import 'package:studymates/core/db/database_location.dart';
-import 'package:studymates/features/timer/data/timer_ui_signal.dart';
-import 'package:studymates/features/timer/presentation/timer_external_change_listener.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart';
+import 'package:studymate/core/db/database_location.dart';
+import 'package:studymate/features/timer/data/timer_ui_signal.dart';
+import 'package:studymate/features/timer/presentation/timer_external_change_listener.dart';
 
 class FakeSignalHost implements TimerUiSignalHost {
   final StreamController<void> _controller = StreamController<void>.broadcast();
@@ -141,7 +141,7 @@ void main() {
   });
 
   test('L4 a write from another connection is seen after a refresh', () async {
-    final dir = await Directory.systemTemp.createTemp('studymates_listener');
+    final dir = await Directory.systemTemp.createTemp('studymate_listener');
     final file = File('${dir.path}${Platform.pathSeparator}studymates.sqlite');
     final dbA = AppDatabase(openBackgroundExecutor(file));
     final dbB = AppDatabase(openBackgroundExecutor(file));

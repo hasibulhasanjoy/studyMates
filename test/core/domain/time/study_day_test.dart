@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 import '../../../../test/support/tz_zone_rules.dart';
 

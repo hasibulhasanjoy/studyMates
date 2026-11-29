@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/domain/greeting.dart';
+import 'package:studymate/features/timer/domain/greeting.dart';
 
 void main() {
   group('greetingFor', () {

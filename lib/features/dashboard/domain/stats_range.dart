@@ -1,7 +1,7 @@
-import 'package:studymates/core/domain/time/calendar_month.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/domain/time/calendar_month.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 /// The dashboard range selector (functional spec FR-DSH-1).
 ///

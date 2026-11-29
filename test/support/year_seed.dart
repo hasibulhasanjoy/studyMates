@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 import 'session_seed.dart';
 

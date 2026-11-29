@@ -11,16 +11,16 @@ library;
 
 import 'dart:async';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/settings/data/timer_notification_setting_reader.dart';
-import 'package:studymates/features/timer/data/drift_timer_repository.dart';
-import 'package:studymates/features/timer/domain/active_session_view.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/timer_notification_plan.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/core/time/clock.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/settings/data/timer_notification_setting_reader.dart';
+import 'package:studymate/features/timer/data/drift_timer_repository.dart';
+import 'package:studymate/features/timer/domain/active_session_view.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/timer_notification_plan.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/core/time/clock.dart';
 
 /// Builds a [TimerRepository] from a plain [AppDatabase] so a background
 /// isolate can pass its own connection.

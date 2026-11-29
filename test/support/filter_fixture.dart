@@ -6,10 +6,10 @@
 library;
 
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
 
 import 'session_seed.dart';
 

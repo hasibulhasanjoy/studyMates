@@ -8,15 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_draft.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_repository.dart';
-import 'package:studymates/features/onboarding/presentation/onboarding_controller.dart';
-import 'package:studymates/features/onboarding/presentation/onboarding_screen.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/library_providers.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_draft.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_repository.dart';
+import 'package:studymate/features/onboarding/presentation/onboarding_controller.dart';
+import 'package:studymate/features/onboarding/presentation/onboarding_screen.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/library_providers.dart';
 
 class _FakeOnboardingRepository implements OnboardingRepository {
   int completeCalls = 0;
@@ -116,7 +116,7 @@ void main() {
   testWidgets('shows the welcome step first', (WidgetTester tester) async {
     await _pumpOnboarding(tester);
 
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
     expect(find.text('Track your study time, calmly.'), findsOneWidget);
     expect(find.text('Get started'), findsOneWidget);
   });
@@ -221,7 +221,7 @@ void main() {
 
     await tester.binding.handlePopRoute();
     await settleStep(tester);
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
   });
 
   testWidgets('primary and skip buttons have at least a 48 dp target', (
@@ -279,7 +279,7 @@ void main() {
   ) async {
     await _pumpOnboarding(tester, theme: lightTheme);
     expect(tester.takeException(), isNull);
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
   });
 
   testWidgets('renders in the dark theme without exceptions', (
@@ -287,6 +287,6 @@ void main() {
   ) async {
     await _pumpOnboarding(tester, theme: darkTheme);
     expect(tester.takeException(), isNull);
-    expect(find.text('StudyMates'), findsOneWidget);
+    expect(find.text('StudyMate'), findsOneWidget);
   });
 }

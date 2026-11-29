@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/session_duration.dart';
-import 'package:studymates/features/timer/domain/timer_exceptions.dart';
-import 'package:studymates/features/timer/domain/timer_transitions.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/timer_exceptions.dart';
+import 'package:studymate/features/timer/domain/timer_transitions.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 int utcMs(int hour, int minute) =>
     DateTime.utc(2026, 11, 10, hour, minute).millisecondsSinceEpoch;

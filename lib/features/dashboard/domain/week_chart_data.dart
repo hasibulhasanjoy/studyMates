@@ -1,4 +1,4 @@
-import 'package:studymates/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
 
 import 'stats_result.dart';
 

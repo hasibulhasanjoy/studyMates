@@ -3,9 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/widgets/empty_state_copy.dart';
-import 'package:studymates/features/logs/presentation/widgets/log_empty_state.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/logs/presentation/widgets/log_empty_state.dart';
 
 Widget host(
   Widget child, {

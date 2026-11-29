@@ -2,8 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
 
 void main() {
   group('onboarding not loaded yet', () {

@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/data/flutter_local_notifications_gateway.dart';
-import 'package:studymates/features/timer/data/timer_notification_background.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/timer/data/flutter_local_notifications_gateway.dart';
+import 'package:studymate/features/timer/data/timer_notification_background.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
 
 void main() {
   test('gateway registers the top-level background action handler', () {

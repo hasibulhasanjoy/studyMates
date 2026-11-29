@@ -35,7 +35,7 @@ class WelcomeStep extends StatelessWidget {
         ),
         const SizedBox(height: kOnboardingIllustrationGap),
         Text(
-          'StudyMates',
+          'StudyMate',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall,
         ),

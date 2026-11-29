@@ -4,13 +4,13 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/study_day.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/edit_rules.dart';
-import 'package:studymates/features/logs/domain/manual_session_draft.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/study_day.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/edit_rules.dart';
+import 'package:studymate/features/logs/domain/manual_session_draft.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 import '../../../support/tz_zone_rules.dart';
 

@@ -4,7 +4,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/logs/presentation/segment_field_pickers.dart';
+import 'package:studymate/features/logs/presentation/segment_field_pickers.dart';
 
 Widget host(Future<void> Function(BuildContext) open) {
   return MaterialApp(

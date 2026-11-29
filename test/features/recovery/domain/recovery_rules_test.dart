@@ -2,12 +2,12 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/time/minute_precision.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/recovery/domain/recovery_rules.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/time/minute_precision.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/recovery/domain/recovery_rules.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Tuesday 10 November 2026, UTC.
 int at(int day, int hour, [int minute = 0, int second = 0, int ms = 0]) {

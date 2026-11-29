@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/router/app_routes.dart';
+import 'package:studymate/core/router/app_routes.dart';
 
 import 'pump_plans_app.dart';
 

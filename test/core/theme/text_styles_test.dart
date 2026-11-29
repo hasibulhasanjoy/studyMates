@@ -1,8 +1,8 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/text_styles.dart';
-import 'package:studymates/core/theme/tokens.dart';
+import 'package:studymate/core/theme/text_styles.dart';
+import 'package:studymate/core/theme/tokens.dart';
 
 void main() {
   group('Timer style', () {

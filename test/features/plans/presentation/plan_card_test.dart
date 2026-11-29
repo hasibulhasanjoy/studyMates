@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/dashboard/presentation/providers/entity_totals_providers.dart';
-import 'package:studymates/features/plans/presentation/widgets/plan_card.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/dashboard/presentation/providers/entity_totals_providers.dart';
+import 'package:studymate/features/plans/presentation/widgets/plan_card.dart';
 
 void main() {
   group('T-09 step 7: PlanCard', () {

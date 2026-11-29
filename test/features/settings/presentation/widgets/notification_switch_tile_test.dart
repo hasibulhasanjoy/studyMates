@@ -3,9 +3,9 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/settings/presentation/widgets/notification_switch_tile.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/settings/presentation/widgets/notification_switch_tile.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
 
 const NotificationPermissionStatus android12 = NotificationPermissionStatus(
   granted: true,

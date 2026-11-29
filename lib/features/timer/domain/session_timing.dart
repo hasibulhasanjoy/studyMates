@@ -1,8 +1,8 @@
 library;
 
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/session_duration.dart';
 
 /// The computed, display-ready timing for an active [Session].
 ///

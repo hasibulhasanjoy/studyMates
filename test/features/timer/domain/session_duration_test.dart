@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session_duration.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session_duration.dart';
 
 int at(int hour, int minute) =>
     DateTime.utc(2026, 11, 11, hour, minute).millisecondsSinceEpoch;

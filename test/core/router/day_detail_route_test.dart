@@ -4,18 +4,18 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/router/app_router.dart';
-import 'package:studymates/core/router/app_routes.dart';
-import 'package:studymates/features/dashboard/domain/day_detail.dart';
-import 'package:studymates/features/dashboard/presentation/day_detail_screen.dart';
-import 'package:studymates/features/dashboard/presentation/stats_screen.dart';
-import 'package:studymates/features/dashboard/presentation/providers/stats_selection_provider.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/today_providers.dart';
-import 'package:studymates/main.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/router/app_router.dart';
+import 'package:studymate/core/router/app_routes.dart';
+import 'package:studymate/features/dashboard/domain/day_detail.dart';
+import 'package:studymate/features/dashboard/presentation/day_detail_screen.dart';
+import 'package:studymate/features/dashboard/presentation/stats_screen.dart';
+import 'package:studymate/features/dashboard/presentation/providers/stats_selection_provider.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
+import 'package:studymate/main.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -47,7 +47,7 @@ Future<void> pumpApp(WidgetTester tester, AppDatabase db) async {
           () => DateTime.utc(2026, 11, 10, 12).millisecondsSinceEpoch,
         ),
       ],
-      child: const StudyMatesApp(),
+      child: const StudyMateApp(),
     ),
   );
   addTearDown(() async {
@@ -101,7 +101,7 @@ void main() {
   ) async {
     await pumpApp(tester, db);
     final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(StudyMatesApp)),
+      tester.element(find.byType(StudyMateApp)),
     );
 
     container.read(routerProvider).go(AppRoutes.dayDetailPath('2026-11-10'));
@@ -125,7 +125,7 @@ void main() {
   ) async {
     await pumpApp(tester, db);
     final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(StudyMatesApp)),
+      tester.element(find.byType(StudyMateApp)),
     );
 
     container
@@ -147,7 +147,7 @@ void main() {
   ) async {
     await pumpApp(tester, db);
     final ProviderContainer container = ProviderScope.containerOf(
-      tester.element(find.byType(StudyMatesApp)),
+      tester.element(find.byType(StudyMateApp)),
     );
 
     container.read(routerProvider).go(AppRoutes.stats);

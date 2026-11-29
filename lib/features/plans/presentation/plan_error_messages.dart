@@ -7,9 +7,9 @@
 library;
 
 import 'package:flutter/foundation.dart';
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Returns the user-facing message for [error].
 ///

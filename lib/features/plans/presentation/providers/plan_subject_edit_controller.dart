@@ -1,14 +1,14 @@
 library;
 
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/subject.dart';
-import 'package:studymates/features/plans/presentation/plan_error_messages.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/subject.dart';
+import 'package:studymate/features/plans/presentation/plan_error_messages.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// The editing mode for the plan/subject sheet.
 enum EditMode {

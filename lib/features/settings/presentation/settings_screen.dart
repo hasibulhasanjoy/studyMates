@@ -207,7 +207,7 @@ class _SettingsList extends ConsumerWidget {
           key: const Key('about_tile'),
           minTileHeight: kMinTouchTarget,
           title: const Text('About'),
-          subtitle: const Text('StudyMates'),
+          subtitle: const Text('StudyMate'),
           trailing: packageInfo == null
               ? const SizedBox.shrink()
               : Text(

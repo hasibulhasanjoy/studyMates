@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/session_validator.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/session_validator.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 import '../../../../test/support/tz_zone_rules.dart';
 

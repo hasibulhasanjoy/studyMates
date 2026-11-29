@@ -5,9 +5,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/timer/presentation/widgets/pulsing_ring.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/timer/presentation/widgets/pulsing_ring.dart';
 
 const ValueKey<String> _haloKey = ValueKey<String>('pulsing-ring-halo');
 const ValueKey<String> _strokeKey = ValueKey<String>('pulsing-ring-stroke');

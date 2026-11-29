@@ -1,2 +1,2 @@
-{ "name": "studymates-icon-tools", "private": true, "type": "module",
+{ "name": "studymate-icon-tools", "private": true, "type": "module",
   "devDependencies": { "@resvg/resvg-js": "2.6.2" } }

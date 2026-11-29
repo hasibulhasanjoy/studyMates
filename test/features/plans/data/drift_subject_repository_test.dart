@@ -5,13 +5,13 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart';
-import 'package:studymates/features/plans/data/drift_plan_repository.dart';
-import 'package:studymates/features/plans/data/drift_subject_repository.dart';
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
-import 'package:studymates/features/plans/domain/repository_exception.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart';
+import 'package:studymate/features/plans/data/drift_plan_repository.dart';
+import 'package:studymate/features/plans/data/drift_subject_repository.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 void main() {
   late AppDatabase db;

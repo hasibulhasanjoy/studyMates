@@ -2,8 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/logs/domain/log_session_item.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/logs/domain/log_session_item.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 import '../../../support/log_test_data.dart';
 

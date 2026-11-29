@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/features/settings/data/settings_repository_impl.dart';
-import 'package:studymates/features/timer/domain/notification_gateway.dart';
-import 'package:studymates/features/timer/presentation/providers/notification_permission_provider.dart';
-import 'package:studymates/features/timer/presentation/widgets/notification_permission_hint.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/features/settings/data/settings_repository_impl.dart';
+import 'package:studymate/features/timer/domain/notification_gateway.dart';
+import 'package:studymate/features/timer/presentation/providers/notification_permission_provider.dart';
+import 'package:studymate/features/timer/presentation/widgets/notification_permission_hint.dart';
 
 import '../../../../utils/fake_notification_gateway.dart';
 
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Enable notifications'), findsOneWidget);
     expect(
       find.text(
-        'Allow notifications for StudyMates in system settings to see the '
+        'Allow notifications for StudyMate in system settings to see the '
         'timer in your notification bar.',
       ),
       findsOneWidget,

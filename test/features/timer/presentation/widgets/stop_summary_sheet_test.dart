@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/stop_summary.dart';
-import 'package:studymates/features/timer/domain/timer_repository.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/presentation/providers/focus_note_draft_provider.dart';
-import 'package:studymates/features/timer/presentation/providers/stop_flow_controller.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/timer/presentation/widgets/stop_summary_sheet.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/stop_summary.dart';
+import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/presentation/providers/focus_note_draft_provider.dart';
+import 'package:studymate/features/timer/presentation/providers/stop_flow_controller.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/timer/presentation/widgets/stop_summary_sheet.dart';
 
 class _MockTimerRepository extends Mock implements TimerRepository {}
 

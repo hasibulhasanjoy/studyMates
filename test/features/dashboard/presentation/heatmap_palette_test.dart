@@ -4,8 +4,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/dashboard/presentation/heatmap_palette.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/dashboard/presentation/heatmap_palette.dart';
 
 double distance(Color a, Color b) {
   return (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs();

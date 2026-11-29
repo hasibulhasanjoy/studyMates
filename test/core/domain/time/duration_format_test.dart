@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/domain/time/duration_format.dart';
+import 'package:studymate/core/domain/time/duration_format.dart';
 
 void main() {
   group('formatDurationShort', () {

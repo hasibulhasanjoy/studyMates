@@ -1,4 +1,4 @@
-import 'package:studymates/features/plans/domain/name_validation_exception.dart';
+import 'package:studymate/features/plans/domain/name_validation_exception.dart';
 
 /// Validates plan and subject names (functional spec §15).
 ///

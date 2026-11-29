@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/features/onboarding/presentation/widgets/onboarding_step_indicator.dart';
 
 void main() {
   testWidgets('has the one-based semantics label for every step', (

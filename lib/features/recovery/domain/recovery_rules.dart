@@ -1,8 +1,8 @@
-import 'package:studymates/core/time/minute_precision.dart';
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/time/minute_precision.dart';
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// Pure recovery rules for finishing a forgotten session (functional spec
 /// §8.5, ticket T-25).

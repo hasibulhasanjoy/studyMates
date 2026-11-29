@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/features/onboarding/domain/onboarding_draft.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/onboarding/domain/onboarding_draft.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 void main() {
   group('OnboardingDraft names', () {

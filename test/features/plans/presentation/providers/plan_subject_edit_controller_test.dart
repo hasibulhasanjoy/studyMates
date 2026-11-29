@@ -1,15 +1,15 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/id/new_id.dart';
-import 'package:studymates/features/plans/data/drift_plan_repository.dart';
-import 'package:studymates/features/plans/data/drift_subject_repository.dart';
-import 'package:studymates/features/plans/domain/plan.dart';
-import 'package:studymates/features/plans/domain/plan_repository.dart';
-import 'package:studymates/features/plans/domain/subject_repository.dart';
-import 'package:studymates/features/plans/presentation/providers/plan_subject_edit_controller.dart';
-import 'package:studymates/core/db/converters.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/id/new_id.dart';
+import 'package:studymate/features/plans/data/drift_plan_repository.dart';
+import 'package:studymate/features/plans/data/drift_subject_repository.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/plan_repository.dart';
+import 'package:studymate/features/plans/domain/subject_repository.dart';
+import 'package:studymate/features/plans/presentation/providers/plan_subject_edit_controller.dart';
+import 'package:studymate/core/db/converters.dart';
 
 void main() {
   late AppDatabase db;

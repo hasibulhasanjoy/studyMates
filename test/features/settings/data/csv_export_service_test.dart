@@ -6,17 +6,17 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:studymates/features/settings/data/csv_export_service.dart';
-import 'package:studymates/features/settings/data/csv_file_writer.dart';
-import 'package:studymates/features/settings/data/csv_sharer.dart';
-import 'package:studymates/features/settings/domain/log_export_builder.dart';
-import 'package:studymates/features/settings/domain/log_export_item.dart';
-import 'package:studymates/features/settings/domain/log_export_repository.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
+import 'package:studymate/features/settings/data/csv_export_service.dart';
+import 'package:studymate/features/settings/data/csv_file_writer.dart';
+import 'package:studymate/features/settings/data/csv_sharer.dart';
+import 'package:studymate/features/settings/domain/log_export_builder.dart';
+import 'package:studymate/features/settings/domain/log_export_item.dart';
+import 'package:studymate/features/settings/domain/log_export_repository.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
 
 const int minute = 60000;
-const String exportPath = '/tmp/studymates_export_20261110_080500.csv';
+const String exportPath = '/tmp/studymate_export_20261110_080500.csv';
 
 /// Local 2026-11-10 08:05:00 with a fixed +6 offset.
 int at(int year, int month, int day, int hour, int minuteOfHour) =>
@@ -119,7 +119,7 @@ void main() {
     final List<dynamic> captured = verify(
       () => writer.write(captureAny(), captureAny()),
     ).captured;
-    expect(captured[0], 'studymates_export_20261110_080500.csv');
+    expect(captured[0], 'studymate_export_20261110_080500.csv');
 
     final List<int> bytes = captured[1] as List<int>;
     expect(bytes.take(3).toList(), <int>[0xEF, 0xBB, 0xBF]);

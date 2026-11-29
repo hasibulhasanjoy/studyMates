@@ -6,14 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/lifecycle/app_lifecycle_provider.dart';
-import 'package:studymates/features/recovery/presentation/providers/launch_sequence_controller.dart';
-import 'package:studymates/features/recovery/presentation/providers/pending_session_providers.dart';
-import 'package:studymates/features/settings/presentation/settings_providers.dart';
-import 'package:studymates/features/timer/data/timer_providers.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart';
-import 'package:studymates/features/timer/presentation/timer_providers.dart';
+import 'package:studymate/core/lifecycle/app_lifecycle_provider.dart';
+import 'package:studymate/features/recovery/presentation/providers/launch_sequence_controller.dart';
+import 'package:studymate/features/recovery/presentation/providers/pending_session_providers.dart';
+import 'package:studymate/features/settings/presentation/settings_providers.dart';
+import 'package:studymate/features/timer/data/timer_providers.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart';
+import 'package:studymate/features/timer/presentation/timer_providers.dart';
 
 import '../../../../helpers/fake_clock.dart';
 

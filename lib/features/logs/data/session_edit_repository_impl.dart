@@ -1,19 +1,19 @@
 import 'package:drift/drift.dart';
-import 'package:studymates/core/db/app_database.dart';
-import 'package:studymates/core/db/converters.dart' as dbconv;
-import 'package:studymates/core/db/tables.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
-import 'package:studymates/core/id/new_id.dart' as ids;
-import 'package:studymates/features/logs/domain/edit_models.dart';
-import 'package:studymates/features/logs/domain/edit_rules.dart';
-import 'package:studymates/features/logs/domain/manual_session_draft.dart';
-import 'package:studymates/features/logs/domain/pending_undo.dart';
-import 'package:studymates/features/logs/domain/session_edit_repository.dart';
-import 'package:studymates/features/timer/data/session_mappers.dart';
-import 'package:studymates/features/timer/domain/segment.dart';
-import 'package:studymates/features/timer/domain/session.dart' as domain;
-import 'package:studymates/features/timer/domain/session_validator.dart';
-import 'package:studymates/features/timer/domain/validation_error.dart';
+import 'package:studymate/core/db/app_database.dart';
+import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/id/new_id.dart' as ids;
+import 'package:studymate/features/logs/domain/edit_models.dart';
+import 'package:studymate/features/logs/domain/edit_rules.dart';
+import 'package:studymate/features/logs/domain/manual_session_draft.dart';
+import 'package:studymate/features/logs/domain/pending_undo.dart';
+import 'package:studymate/features/logs/domain/session_edit_repository.dart';
+import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/domain/segment.dart';
+import 'package:studymate/features/timer/domain/session.dart' as domain;
+import 'package:studymate/features/timer/domain/session_validator.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
 
 /// A stored session row plus its segments in chronological order.
 typedef _Loaded = ({SessionRow row, List<SegmentRow> segments});

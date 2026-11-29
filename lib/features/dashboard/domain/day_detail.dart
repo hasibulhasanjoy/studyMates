@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 
-import 'package:studymates/core/domain/time/date_only.dart';
-import 'package:studymates/core/domain/time/zone_rules.dart';
+import 'package:studymate/core/domain/time/date_only.dart';
+import 'package:studymate/core/domain/time/zone_rules.dart';
 
 import '../../plans/domain/subject_color.dart';
 import 'stats_breakdown.dart';

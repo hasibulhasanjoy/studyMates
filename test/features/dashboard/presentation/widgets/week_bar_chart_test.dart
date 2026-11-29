@@ -5,13 +5,13 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:studymates/core/theme/app_colors.dart';
-import 'package:studymates/core/theme/app_theme.dart';
-import 'package:studymates/core/theme/text_styles.dart';
-import 'package:studymates/core/theme/tokens.dart';
-import 'package:studymates/features/dashboard/domain/week_chart_data.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/week_bar_chart.dart';
-import 'package:studymates/features/dashboard/presentation/widgets/week_chart_formatters.dart';
+import 'package:studymate/core/theme/app_colors.dart';
+import 'package:studymate/core/theme/app_theme.dart';
+import 'package:studymate/core/theme/text_styles.dart';
+import 'package:studymate/core/theme/tokens.dart';
+import 'package:studymate/features/dashboard/domain/week_chart_data.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/week_bar_chart.dart';
+import 'package:studymate/features/dashboard/presentation/widgets/week_chart_formatters.dart';
 
 const int _blue = 0xFF5B5BD6;
 const int _coral = 0xFFF2705E;

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:studymates/core/domain/time/duration_format.dart';
+import 'package:studymate/core/domain/time/duration_format.dart';
 
 /// Shown while a total is loading or failed (ticket T-32).
 ///

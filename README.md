@@ -1,6 +1,6 @@
-# studymates
+# studymate
 
-A new Flutter project.
+A local-first, offline Android study-time tracker. Track sessions as Plan > Subject, keep every session editable, and see your day, week and month at a glance.
 
 ## Getting Started
 
