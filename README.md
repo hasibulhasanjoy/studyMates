@@ -30,6 +30,17 @@
 
 > No account. No cloud sync. No analytics. No ads. No `INTERNET` permission.
 
+## Screenshots
+
+Captured on a real Android device in the dark theme.
+
+|  |  |  |  |
+|:---:|:---:|:---:|:---:|
+| <img src="assets/screenshots/today.jpg" width="200" alt="Today screen" /> | <img src="assets/screenshots/focus-timer.jpg" width="200" alt="Focus timer running" /> | <img src="assets/screenshots/log.jpg" width="200" alt="Log grouped by study day" /> | <img src="assets/screenshots/stats-day.jpg" width="200" alt="Stats Day view" /> |
+| **Today**<br>Day total, start card, today's sessions | **Focus**<br>Full-screen timer with pause and stop | **Log**<br>Every session, grouped by study day | **Stats — Day**<br>Segment timeline and breakdown |
+| <img src="assets/screenshots/stats-week.jpg" width="200" alt="Stats Week view" /> | <img src="assets/screenshots/stats-month.jpg" width="200" alt="Stats Month heatmap" /> | <img src="assets/screenshots/session-detail.jpg" width="200" alt="Session detail with editable segments" /> | <img src="assets/screenshots/settings.jpg" width="200" alt="Settings screen" /> |
+| **Stats — Week**<br>Daily totals and stacked bars | **Stats — Month**<br>Calendar heatmap of study time | **Session detail**<br>Editable segments and pauses | **Settings**<br>Day start, theme, focus and data |
+
 ## Why StudyMate
 
 - **Honest by construction.** A stopwatch in memory can drift, reset, or lie after a crash. StudyMate stores timestamped segments in SQLite and computes duration from them, so a paused break is a real gap and a recovered session is a real recovery.
@@ -41,6 +52,7 @@
 ## Contents
 
 - [Why StudyMate](#why-studymate)
+- [Screenshots](#screenshots)
 - [Core features](#core-features)
 - [How StudyMate tracks your day](#how-studymate-tracks-your-day)
 - [Under the hood](#under-the-hood)
