@@ -440,6 +440,7 @@ If you are replacing a debug install with the release build, uninstall the debug
 
 | Document | What it covers |
 | --- | --- |
+| [`docs/StudyMate-User-Manual.pdf`](docs/StudyMate-User-Manual.pdf) | The non-technical user manual to share with anyone using the app |
 | [`docs/01-functional-spec.md`](docs/01-functional-spec.md) | Data model, timer rules, validation, study-day attribution, dashboard math |
 | [`docs/02-theme-and-ui.md`](docs/02-theme-and-ui.md) | Layout, navigation, copy, visual design and motion |
 | [`docs/03-implementation-tickets.md`](docs/03-implementation-tickets.md) | The ticket-by-ticket build plan |
