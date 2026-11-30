@@ -1,6 +1,6 @@
 # StudyMate — Current Project Status Report
 
-**Snapshot:** the `T-38: visual polish` commit, branch `main`, 27 Nov 2026. The code tree was clean at that commit; this report is committed with the ticket.
+**Snapshot:** the `T-40: release build` commit, branch `main`, 30 Nov 2026. The code tree was clean at that commit; this report is committed with the ticket.
 
 **Purpose:** a self-contained handoff of what exists today, how it is built, and what is not finished yet. It is written for another AI or developer who has not seen this repository. It intentionally contains no roadmap or future plan; the specifications in `docs/` already cover that.
 
@@ -10,22 +10,22 @@
 
 StudyMate is a Flutter Android app for one person to record how long they study, organised as **Plan > Subject** (for example `BCS > English`). Time is tracked with a start/pause/resume/stop timer. Every session is stored as an editable log with explicit segments, so pauses are visible and elapsed time can always be recomputed from the database. The app is local-first: all data is in on-device SQLite, there is no account, no network call, and no INTERNET permission.
 
-The project is being built ticket by ticket from three specification documents. **40 of 42 tracked ticket items are complete: Phases 0 through 6 of 7 complete, and Phase 7 has T-33 through T-38 done (T-01 to T-38, including T-07b and T-16b).** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, undo the last edit or delete for five seconds, see a warning when a session has been left unfinished past the configured threshold, finish that session by choosing its real end time or discarding it, and have a session that was left running past the auto-stop limit completed automatically on the next launch or resume. T-27 adds the dashboard data layer: Day, Week and Month windows resolve to exact half-open UTC ranges, completed sessions are queried reactively, and a pure calculator produces day, plan and subject aggregates. T-28 adds the Stats screen shell on top: Day/Week/Month selection, previous/next navigation clamped at today, summary cards, a plan-then-subject breakdown with percentage bars, friendly empty/error/loading states and the pending banner, all reactive to the same store. T-29 adds the Week view's seven-day stacked bar chart, with per-day plan colours, a press tooltip, a plan legend and a tap-through to Day Detail. T-30 adds the Month view's calendar heatmap: a Monday-first five-level intensity grid between the month total and the breakdown, with a today ring, dimmed future days, weekday headers and a legend, and a tap-through to Day Detail. T-31 fills the Day view's session list and the Day Detail screen: the day total and count, a stacked plan > subject bar with legend, the same completed sessions in chronological order (each opening Session Detail), the exact `continues past day end` caption for a crossing session, and a friendly empty day; Week bars and Month cells open the same screen. T-32 wires real totals into the plan and subject screens: every COMPLETED session feeds one shared lifetime stream, the Library cards, Plan Detail header, Subject Detail header and Subject Picker headers show the same StatsCalculator totals, Plan Detail adds a seven-day sparkline, and Subject Detail lists its ten newest sessions. T-33 adds filters to Log and Stats: one shared single-scope filter (a plan or a subject) plus an optional Log date range, plan and grouped-subject picker sheets, a chip bar on both screens, filtered empty states with Clear filters, and a read-only `Filtered:` label on Day Detail; both screens query through the same Drift predicate, so filtered Log day totals and filtered Stats totals agree (proven by a cross-screen test).
+The project is being built ticket by ticket from three specification documents. **42 of 42 tracked ticket items are complete: T-01 to T-40, including T-07b and T-16b.** The app runs and the main loop works: create plans and subjects, start a timed session, pause/resume it, stop it with a note, receive a persistent notification with Pause/Resume/Stop actions, browse the log grouped by study day, edit a completed session at segment level, add a manual session, undo the last edit or delete for five seconds, see a warning when a session has been left unfinished past the configured threshold, finish that session by choosing its real end time or discarding it, and have a session that was left running past the auto-stop limit completed automatically on the next launch or resume. T-27 adds the dashboard data layer: Day, Week and Month windows resolve to exact half-open UTC ranges, completed sessions are queried reactively, and a pure calculator produces day, plan and subject aggregates. T-28 adds the Stats screen shell on top: Day/Week/Month selection, previous/next navigation clamped at today, summary cards, a plan-then-subject breakdown with percentage bars, friendly empty/error/loading states and the pending banner, all reactive to the same store. T-29 adds the Week view's seven-day stacked bar chart, with per-day plan colours, a press tooltip, a plan legend and a tap-through to Day Detail. T-30 adds the Month view's calendar heatmap: a Monday-first five-level intensity grid between the month total and the breakdown, with a today ring, dimmed future days, weekday headers and a legend, and a tap-through to Day Detail. T-31 fills the Day view's session list and the Day Detail screen: the day total and count, a stacked plan > subject bar with legend, the same completed sessions in chronological order (each opening Session Detail), the exact `continues past day end` caption for a crossing session, and a friendly empty day; Week bars and Month cells open the same screen. T-32 wires real totals into the plan and subject screens: every COMPLETED session feeds one shared lifetime stream, the Library cards, Plan Detail header, Subject Detail header and Subject Picker headers show the same StatsCalculator totals, Plan Detail adds a seven-day sparkline, and Subject Detail lists its ten newest sessions. T-33 adds filters to Log and Stats: one shared single-scope filter (a plan or a subject) plus an optional Log date range, plan and grouped-subject picker sheets, a chip bar on both screens, filtered empty states with Clear filters, and a read-only `Filtered:` label on Day Detail; both screens query through the same Drift predicate, so filtered Log day totals and filtered Stats totals agree (proven by a cross-screen test).
 
-T-34 replaces the Settings placeholder with the real screen: day-start picker and regroup warning, theme System/Light/Dark, keep-screen-on, the notification switch with Android permission handling, the unfinished/auto-stop/minimum-length choices, Manage Plans and Subjects, and the About version. T-35 adds CSV export: the Settings row builds a BOM-prefixed CSV of every completed session in one repository query, writes it to a temporary file, and opens the Android share sheet while showing progress and a generic failure message. T-36 replaces the onboarding placeholder with the real three-step first-run flow: Welcome, an optional first plan and subject with the shared colour swatches, and the day-start time; every step can be skipped, Finish writes all choices in one transaction, and a typed router gate keeps a fresh install out of Today until `onboarding_done` is true. T-37 completes the empty-state sweep: one shared `EmptyStateCopy`/`AppEmptyState`/`AppErrorState`/`AppLoading` now covers Today, Log, Stats, Day Detail, Library, Plan Detail, Subject Detail, the Subject Picker and CSV export, and empty Stats ranges hide their cards, chart, heatmap and breakdown. T-38 adds the visual polish: a pulsing Focus ring, 250-300 ms ease-out transitions, count-up totals, a 300 ms Week-bar and Month-cell animation, and the Day-view segment timeline (FR-DSH-14) with real pause gaps and a `continues past day end` marker. The SHOULD-item audit leaves only the icon half of FR-PLN-2 (no icon picker exists in the UI spec). The remaining work is verification (T-39) and release (T-40). There has been no emulator, device or release-build validation; all verification so far is host-side `flutter analyze` plus the widget/unit/integration test suite.
+T-34 replaces the Settings placeholder with the real screen: day-start picker and regroup warning, theme System/Light/Dark, keep-screen-on, the notification switch with Android permission handling, the unfinished/auto-stop/minimum-length choices, Manage Plans and Subjects, and the About version. T-35 adds CSV export: the Settings row builds a BOM-prefixed CSV of every completed session in one repository query, writes it to a temporary file, and opens the Android share sheet while showing progress and a generic failure message. T-36 replaces the onboarding placeholder with the real three-step first-run flow: Welcome, an optional first plan and subject with the shared colour swatches, and the day-start time; every step can be skipped, Finish writes all choices in one transaction, and a typed router gate keeps a fresh install out of Today until `onboarding_done` is true. T-37 completes the empty-state sweep: one shared `EmptyStateCopy`/`AppEmptyState`/`AppErrorState`/`AppLoading` now covers Today, Log, Stats, Day Detail, Library, Plan Detail, Subject Detail, the Subject Picker and CSV export, and empty Stats ranges hide their cards, chart, heatmap and breakdown. T-38 adds the visual polish: a pulsing Focus ring, 250-300 ms ease-out transitions, count-up totals, a 300 ms Week-bar and Month-cell animation, and the Day-view segment timeline (FR-DSH-14) with real pause gaps and a `continues past day end` marker. The SHOULD-item audit leaves only the icon half of FR-PLN-2 (no icon picker exists in the UI spec). T-39 verified the host suite and the static release manifest; T-40 adds the signed 1.0.0+1 release artifacts and inspects them. There has been no emulator or physical-device run, so the owner's on-device checklist is the remaining validation.
 
 | Item | Current value |
 | --- | --- |
-| Product stage | Internal MVP, Phases 0-6 complete; Phase 7 in progress (T-38 done) |
-| Tickets complete | 40 of 42 (T-01 to T-38, including T-07b and T-16b) |
+| Product stage | Internal MVP complete (T-01 to T-40); signed release 1.0.0+1 built, on-device check pending |
+| Tickets complete | 42 of 42 (T-01 to T-40, including T-07b and T-16b) |
 | Flutter / Dart | Flutter 3.47.9 stable / Dart 3.13.7 |
 | Static analysis | `flutter analyze`: no issues |
-| Automated tests | 2,286 passing (complete host suite, run by directory; 0 failures) |
+| Automated tests | 2,344 passing in one `flutter test --fail-fast` run; 0 failures |
 | Test files | 245 files ending in `_test.dart`, plus shared fakes/helpers |
 | Code size | 244 non-generated Dart files, 29,340 lines under `lib/` (counted at this snapshot; generated `.g.dart` excluded) |
 | Database | Drift/SQLite schema version 1, WAL, foreign keys on |
-| Device validation | None yet (no emulator or physical phone run) |
-| Release build | None yet; release currently signs with the debug key |
+| Device validation | None yet (no emulator or physical phone run); the owner checklist is open |
+| Release build | Signed 1.0.0+1 (universal/split APKs + AAB) in the git-ignored `release/`; upload key, R8 on |
 | Network / accounts | None; no INTERNET permission, no analytics |
 
 ### What works end-to-end today
@@ -55,7 +55,7 @@ T-34 replaces the Settings placeholder with the real screen: day-start picker an
 ### What is not available yet
 
 - Dashboard visuals: the Week chart (T-29), Month heatmap (T-30), Day session list and Day Detail (T-31), the Library/Plan/Subject totals and plan sparkline (T-32), the Log/Stats filters (T-33) and the Day segment timeline (T-38) are built. The Stats data layer and summary/breakdown UI are complete (T-27/T-28).
-- The final verification pass (T-39) and the release build/signing (T-40).
+- On-device validation of the signed release (the T-39/T-40 manual checklists); the release build itself is done.
 - Device-level validation of onboarding, CSV sharing, notifications, process death and layout.
 - Device-level verification of notifications, process death, wakelocks, swipe actions and layout.
 
@@ -112,9 +112,9 @@ T-27 through T-38 add no package: the dashboard data layer is plain Dart plus Dr
 - Application id: `com.hasibul.studymates` (a suggestion from the spec; the owner has not confirmed it for publishing). It was kept unchanged when the app was renamed to StudyMate so existing installs and on-device data survive; the launcher label, in-app copy and docs use StudyMate.
 - `minSdk = 26`; `compileSdk = 37` (required by `flutter_local_notifications` 23.x); `targetSdk` follows Flutter's latest stable default.
 - Core-library desugaring enabled with `desugar_jdk_libs:2.1.4`.
-- Manifest declares only `POST_NOTIFICATIONS`. There is no INTERNET permission in the main manifest.
+- Release manifest permissions: `POST_NOTIFICATIONS`, `VIBRATE` and the signature-level app-private `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. There is no INTERNET permission.
 - The `ActionBroadcastReceiver` from `flutter_local_notifications` is registered for notification action buttons.
-- Release build currently uses the **debug signing config**, so it is not publishable yet.
+- Release builds use the upload keystore from the git-ignored `android/key.properties` (never debug signing); missing signing material fails the build with a clear message. R8 minification and resource shrinking stay on, with app rules in `android/app/proguard-rules.pro` and the icon keep in `res/raw/keep.xml`.
 - Environment workarounds: `ndkVersion` is pinned to `30.0.16248370` because the expected 28.2 NDK on this machine is a broken stub; `kotlin.incremental=false` because the Kotlin incremental compiler fails when the project (`D:`) and pub cache (`C:`) are on different drives. Both are documented deviations to remove when the machine/SDK is repaired.
 - Bundled fonts: Plus Jakarta Sans (headings/display), Inter (body), Noto Sans Bengali (so Bangla notes render).
 
@@ -349,7 +349,7 @@ Accepted gap D1: **Stop from the notification** completes immediately at the tap
 | T-32 | Totals wiring: Flutter-free `EntityTotals` (value equality, `fromStats`/`fromSessions`) and `plan_sparkline.dart` (seven study-day buckets, whole session on its start day, `sparklineMax`/`sparklineTotalMs`); `StatsRepository.watchAllCompleted()` and `watchRecentCompletedForSubject(subjectId, limit: 10)` backed by one shared COMPLETED query and a `LIMIT` subquery; `allCompletedSessionsProvider`, `entityTotalsProvider` and the plan/subject/no-subject/sparkline/recent autoDispose families; `formatTotalMs` (`–` while loading or failed, `0m` for a real zero); `StudySparkline` (static `CustomPaint`, plan colour, minimum 40 dp, last-day dot, all-zero baseline, semantics `Last 7 days: ...`); Library cards, `PlanTotalHeader`, `SubjectListTile`, Subject Detail header, `RecentSessionsSection` (newest ten, 12-hour range, tap to Session Detail) and Subject Picker headers now read the providers; `planTotalProvider` and the dead T-13 picker placeholder deleted. 48 net new tests. No schema/package/route change. |
 Phase 6 is complete.
 
-### Phase 7 — Settings, polish and release (in progress)
+### Phase 7 — Settings, polish and release (complete)
 
 | Ticket | Result |
 | --- | --- |
@@ -359,9 +359,11 @@ Phase 6 is complete.
 | T-36 | Onboarding: pure `OnboardingDraft` plus one-transaction `DriftOnboardingRepository`; a `Notifier` controller holds step, draft, inline name errors, busy and save-failure state; a three-step screen (Welcome, optional first plan/subject with the shared swatches, day start) with step dots, Back/Next/Finish, Skip on every step, system-back handling and a double-tap guard. Finish atomically creates the optional plan and subject, sets `last_plan_id`/`last_subject_id`, `day_start_minutes` and `onboarding_done = true`; a failed save rolls back and stays on the step. A typed router gate reads nullable `onboardingDoneOrNullProvider` through one `ValueNotifier` + `refreshListenable`, shows `/launch` while settings load, sends a fresh install to `/onboarding`, and moves onboarding/launch to `/today` when done without touching other deep links. 81 new tests; no schema, package, permission or notification-flow change. |
 
 | T-38 | Visual polish: motion tokens plus reduced-motion helpers; `AnimatedDurationText` count-up for Day/Week/Month totals and the Today total; `PulsingRing` on Focus (1500 ms halo pulse, pause fade, reduced-motion static); 300 ms Week-bar and 250 ms Month-cell animations; a 250 ms Today Start/active swap; the FR-DSH-14 Day timeline (`DayTimelineLayout` + `DayTimelineView`) between the total and the breakdown, with real pause gaps, four hour labels, a chevron + `continues past day end` for a clipped segment and a semantics summary. 48 new tests; no schema, package, route, query, provider contract or setting change. |
+| T-39 | Verification pass: every §17 group mapped to tests, the missing subject-repository coverage added (14 tests), the full suite green, the static release manifest checked (no INTERNET) and a year-of-data performance pass inside the 1 s budget. The manual device checklist was written, not run. |
+| T-40 | Release build: signing from `android/key.properties` with no debug fallback, label/icon/version confirmed, R8 keep rules added, and universal/split APKs plus an AAB built and inspected. Outputs in the git-ignored `release/`. |
 | T-37 | Empty states and SHOULD-item sweep: the shared `EmptyStateCopy`, `AppEmptyState`, `AppErrorState` and `AppLoading` replace the ad-hoc empty/loading/error UI on Library, Plan Detail, Subject Detail, the Subject Picker, Today, Log, Day Detail, Stats and the CSV export row. Empty actions are wired (Today **Add a past session**, Log **Add a session**, Day Detail plain manual add, picker **New subject**, Stats **Start studying** / **Go to today**, export snackbar). Empty Stats ranges hide their cards, chart, heatmap and breakdown while keeping navigation and the pending banner. The SHOULD audit records FR-DSH-14 as T-38 and the FR-PLN-2 icon picker as consciously skipped. |
 
-Phase 7 has T-33 through T-38 complete; verification (T-39) and release (T-40) remain.
+Phase 7 is complete: T-33 through T-40 are done. Device validation remains the owner's.
 
 ---
 
@@ -536,13 +538,13 @@ Other transitions: the Week `BarChart` defaults to 300 ms ease-out (tests may st
 
 ```text
 flutter analyze
-  No issues found! (8.5 s)
+  No issues found! (10.2 s, after flutter clean)
 
-flutter test <each test directory> --timeout 30s
-  2,286 tests, All tests passed! (run by directory)
+flutter test --fail-fast --reporter expanded
+  2,344 tests, All tests passed! (2 min 36 s)
 ```
 
-That is the complete host suite, not a subset: architecture, core, features and the root test files, 245 test files in total (44 under `test/features/dashboard`; the T-33 filter tests are under `test/core/filters`; the T-34 tests are under `test/features/settings`, `test/core/theme` and `test/core/router`; T-35 adds the CSV files under `test/features/settings`; T-36 adds `test/features/onboarding` and `test/core/router/onboarding_redirect_test.dart`; T-37 adds the four `test/core/widgets` helper tests and `test/smoke/fresh_install_screens_test.dart`; T-38 adds the motion/reduce-motion helpers, the count-up widget, the pure timeline layout, the timeline widget and the pulsing-ring widget). The T-27 benchmark test allows itself 60 s internally; the T-30 to T-33 files declare 30 s explicitly, the T-34 to T-38 widget/unit files declare 20-30 s, and the run used `--timeout 30s`. Per-file commands were run under an outer process-tree timeout (120-240 s for a test file, 300 s for the project), and the working tree contained only the T-38 changes. The final full run passed with no test-level timeout; see the note below about one suite-load flake.
+That is the complete host suite, not a subset: architecture, core, features and the root test files, 245 test files in total (44 under `test/features/dashboard`; the T-33 filter tests are under `test/core/filters`; the T-34 tests are under `test/features/settings`, `test/core/theme` and `test/core/router`; T-35 adds the CSV files under `test/features/settings`; T-36 adds `test/features/onboarding` and `test/core/router/onboarding_redirect_test.dart`; T-37 adds the four `test/core/widgets` helper tests and `test/smoke/fresh_install_screens_test.dart`; T-38 adds the motion/reduce-motion helpers, the count-up widget, the pure timeline layout, the timeline widget and the pulsing-ring widget). The T-27 benchmark test allows itself 60 s internally; the T-30 to T-33 files declare 30 s explicitly, the T-34 to T-38 widget/unit files declare 20-30 s, and the run used `--timeout 30s`. Per-file commands were run under an outer process-tree timeout (120-240 s for a test file, 300 s for the project), and the working tree contained only the T-38 changes. The final T-38 full run passed with no test-level timeout; see the note below about one suite-load flake. T-40 then reran the whole suite in one `flutter test --fail-fast --reporter expanded` command after `flutter clean` and `flutter pub get`: 2,344 tests passed in 2 min 36 s, exit 0, no timeout.
 
 ### What the suite covers
 
@@ -596,7 +598,7 @@ flutter test --fail-fast --reporter expanded
 
 - Dashboard visuals: the Day session list and Day Detail are implemented (T-31) and the Day timeline is implemented (T-38). T-28 provides the shell, selector/arrows, summary cards, plan/subject breakdown, percentage bars and empty states; T-29 adds the Week stacked bar chart; T-30 adds the Month calendar heatmap; T-31 adds the Day rows and the Day Detail screen, T-32 adds the Library/Plan/Subject totals and the plan sparkline and T-33 adds the Log/Stats filters; the calculator, range resolver, reactive query and providers are T-27. Today keeps its own small aggregation for the home screen.
 - The pending banner on Log (filters are done in T-33).
-- The accessibility/verification pass (T-39) and the release build/signing (T-40).
+- The owner's on-device validation of the signed release (the T-39/T-40 manual checklists); the automated verification and the release build themselves are done.
 
 ### Behavioural caveats in completed work
 
@@ -711,7 +713,7 @@ No emulator or physical device has been used. Run these on the first Android dev
 
 ## 15. Bottom line
 
-StudyMate currently has a working, well-tested foundation and a complete timer/log/edit/recovery loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits and recovery are transactional, and the notification background path was designed for a killed app. The dashboard, settings, CSV export, first-run onboarding and shared empty/error/loading states now have real UIs; the remaining gaps are visual polish, final verification and release. Confidence is currently limited to the host: 2,286 automated tests and a clean analyzer, with no emulator, device or release-build run yet. Phase 5 is complete: T-26 (launch/resume sequence and auto-stop) is done. Phase 6 is complete: T-27 (dashboard data layer), T-28 (Stats screen shell), T-29 (Week chart), T-30 (Month heatmap), T-31 (Day view and Day Detail) and T-32 (totals in Library, details and pickers) are done. Phase 7 has T-33 (filters), T-34 (Settings), T-35 (CSV export), T-36 (onboarding) and T-37 (empty states and SHOULD-item sweep) done; T-38 (visual polish and timeline) is done; T-39 (verification) and T-40 (release) remain.
+StudyMate currently has a working, well-tested foundation and a complete timer/log/edit/recovery loop. The data model and invariants are the strongest part: duration is derived, timestamps are authoritative, edits and recovery are transactional, and the notification background path was designed for a killed app. The dashboard, settings, CSV export, first-run onboarding and shared empty/error/loading states now have real UIs; the only remaining gap is the owner's on-device validation of the signed release. Confidence is currently limited to the host: 2,344 automated tests, a clean analyzer and a signed release build, with no emulator or device run yet. Phase 5 is complete: T-26 (launch/resume sequence and auto-stop) is done. Phase 6 is complete: T-27 (dashboard data layer), T-28 (Stats screen shell), T-29 (Week chart), T-30 (Month heatmap), T-31 (Day view and Day Detail) and T-32 (totals in Library, details and pickers) are done. Phase 7 is complete: T-33 (filters), T-34 (Settings), T-35 (CSV export), T-36 (onboarding), T-37 (empty states and SHOULD-item sweep), T-38 (visual polish and timeline), T-39 (verification) and T-40 (signed release build) are done; only the owner's on-device checks remain.
 
 ---
 
@@ -793,4 +795,73 @@ The seven resettable keys are `day_start_minutes`, `theme_mode`, `keep_screen_on
 - [ ] Cancel the dialog and confirm nothing changes; tap Restore twice quickly and confirm one write. Confirm there is no Undo action and the row is not styled as destructive.
 - [ ] Confirm plans, subjects, logs and onboarding state are unchanged after a restore (onboarding is not shown again and the last-used plan/subject are kept).
 - [ ] Check the row, dialog and snackbars at 360 dp, 1.3 text scale, light and dark, and with TalkBack.
+
+---
+
+## 18. T-40 — Signed release build (30 Nov 2026)
+
+**Result:** a signed 1.0.0+1 release exists for all three ABIs and as an AAB. No app code or behaviour changed; the only changes are Gradle signing/R8 configuration, `.gitignore`, `android/app/proguard-rules.pro` and documentation.
+
+**Steps, commands and host timings**
+
+| Step | Command | Result | Time | Timeout |
+| --- | --- | --- | --- | --- |
+| Preflight | read `build.gradle.kts`, manifests, `pubspec.yaml`, icon resources and ProGuard state; `git status`; file-existence check on the keystore and `key.properties` (contents never printed) | Kotlin DSL; app id/namespace/label already correct; version `1.0.0+1`; upload key present; release previously fell back to debug signing | — | — |
+| Clean | `flutter clean` | build output removed | 3.7 s | 120 s |
+| Dependencies | `flutter pub get` | resolved; 23 packages reported newer but constrained | 2.9 s | 120 s |
+| Analyze | `flutter analyze` | 0 issues | 10.2 s | 180 s |
+| Tests | `flutter test --fail-fast --reporter expanded` | 2,344 passed, exit 0 | 2 min 36 s | 600 s |
+| Universal APK | `flutter build apk --release` | 64.19 MiB APK | 136.8 s | 1,200 s |
+| Split APKs | `flutter build apk --release --split-per-abi` | arm64 22.66 MiB, armv7 20.33 MiB, x86_64 24.08 MiB | 31.4 s | 1,200 s |
+| App bundle | `flutter build appbundle --release` | 61.77 MiB AAB | 23.7 s | 1,200 s |
+
+`build_runner` was skipped: `lib/core/db/app_database.g.dart` is committed, tracked and unmodified in `git status`, and the schema version did not change.
+
+**Artifacts (git-ignored `release/`)**
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `studymate-1.0.0-universal.apk` | 67,307,383 (64.19 MiB) | `a5479f96bc8e9f9dda6636950a036b7cd19ed8e2178e1746ccc7f11725b18403` |
+| `studymate-1.0.0-arm64-v8a.apk` | 23,764,575 (22.66 MiB) | `2d558a7819fe7c4f1b9de41d76f3418b0bb2ba93de58ce2c2b04ad6f49900b80` |
+| `studymate-1.0.0-armeabi-v7a.apk` | 21,321,127 (20.33 MiB) | `28b3960af5feeb374b4a8c9577b720344b44b8af6746b0ca13b31a26c9515852` |
+| `studymate-1.0.0-x86_64.apk` | 25,249,075 (24.08 MiB) | `5fdcaea23eaea58c418b2e8600364075760a9557edec446a4772bead9116c3c6` |
+| `studymate-1.0.0.aab` | 64,774,429 (61.77 MiB) | `4f90e5aa283cca5cbfd19cd8e9b6efae51e751817e4ad4727764c320f4e5e604` |
+
+The build commands and version-bump procedure are in [docs/RELEASE.md](RELEASE.md).
+
+**Signing**
+
+- Upload keystore at `D:/StudyMate-keys/studymate-upload.jks`, referenced by the git-ignored `android/key.properties`. The APK/AAB are signed with `CN=Hasibul Hasan, OU=Development, O=StudyMate, L=Meherpur, ST=Khulna, C=BD`, SHA-256 `22:79:94:01:FF:49:BD:8B:94:6B:4F:B9:85:D4:0D:03:36:69:5C:C2:FD:52:81:2B:E4:CF:FE:CF:62:09:E7:DD` (not the Android debug key).
+- APK signature schemes: v2 only, one signer. The AAB passes `jarsigner -verify` (JAR signature; the self-signed chain warning is expected).
+- `android/key.properties`, the keystore and `release/` are absent from `git ls-files`; `git check-ignore` confirms both ignore layers.
+
+**Built release manifest**
+
+Permissions in the artifact: `android.permission.POST_NOTIFICATIONS` (app), `android.permission.VIBRATE` and the app-private signature permission `com.hasibul.studymates.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). There is **no INTERNET** permission. `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` are also absent, correctly: the app schedules no notifications, and `wakelock_plus` uses `FLAG_KEEP_SCREEN_ON` rather than a wake lock. `android:debuggable` is not present. `android:extractNativeLibs` is `false`, label `StudyMate`, icon `@mipmap/ic_launcher`; minSdk 26, targetSdk 36, versionCode 1, versionName 1.0.0. Components are the Flutter `MainActivity`, the `ActionBroadcastReceiver` (notification actions), the `share_plus` provider/receiver, `androidx.startup` and the profile installer.
+
+**R8 decision: kept on**
+
+- Flutter's Gradle plugin forces `isMinifyEnabled = true` and `isShrinkResources = true` for release; disabling them would need an explicit override. They were left at the plugin defaults.
+- `flutter_local_notifications` 23.0.1 auto-supplies Gson's rules (documented since v19) and annotates its models/receivers with `@Keep`; `res/raw/keep.xml` already keeps `@drawable/ic_stat_timer`. `android/app/proguard-rules.pro` adds a belt-and-braces package keep for `com.dexterous.flutterlocalnotifications.**` and `-keepattributes Signature`.
+- Artifact evidence: `mapping.txt` keeps the plugin class names, `apkanalyzer dex packages` shows `ActionBroadcastReceiver` with `onReceive`/`startEngine`, and `resources.arsc` contains `drawable/ic_stat_timer`. No `--obfuscate` flag was used.
+
+**Warnings and problems**
+
+- The first Gradle attempt failed to compile the new signing check (`it.allTasks` inside the `whenReady` receiver lambda). Fixed to `allTasks` and rebuilt; no behaviour change.
+- Non-blocking warnings: AGP 9 deprecation of the old `android` DSL (`android.newDsl=false`, pre-existing), a CupertinoIcons font-tree-shake warning (no `CupertinoIcons` reference exists in `lib/` or `pubspec.yaml`, so it comes from a transitive package), Java 25 native-access warnings and an SDK XML v4 warning. None changed the artifacts.
+
+**Not done**
+
+No emulator, device, `flutter run`, install or integration test was used. The release notification path, install/upgrade and layout therefore remain owner-verified only.
+
+**Owner on-device checklist**
+
+1. Uninstall the debug build, install `release/studymate-1.0.0-arm64-v8a.apk`, launch it and confirm the `StudyMate` label and new icon, with no debug banner.
+2. Start a session, background the app and swipe it away from recents; confirm the timer notification still appears and that Pause/Resume/Stop work and update the app, including after the app was killed.
+3. On Android 13+, test notification permission allow, deny and Don't ask again; confirm the Settings switch/notice and that nothing is posted when denied.
+4. Force-stop the app mid-session, reopen it and confirm elapsed time is correct (no reset, no double count) and that recovery/auto-stop behaves.
+5. Export CSV, open the share sheet and the file; check the name, BOM, columns and Bangla text. Confirm a failure never shares a partial file.
+6. Switch System/Light/Dark, toggle keep-screen-on and confirm the active timer keeps the screen awake and the choice survives a restart.
+7. Turn on airplane mode and confirm the whole app still works (no network, no INTERNET permission).
+8. Smoke-test at 360 dp, 1.3 text scale, rotation and TalkBack on Today, Log, Stats and Settings for overflow and unreadable labels.
 

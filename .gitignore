@@ -56,3 +56,11 @@ devtools_options.yaml
 
 # Icon render tool dependencies (tool/generate_icons.mjs)
 node_modules/
+
+/android/key.properties
+*.jks
+*.keystore
+
+# Release signing and build outputs (T-40)
+key.properties
+/release/

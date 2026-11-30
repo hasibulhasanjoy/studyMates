@@ -67,7 +67,7 @@ Update this file after every ticket. Do not edit the other docs to record progre
 - [x] T-37 Empty states and SHOULD-item sweep
 - [x] T-38 Visual polish (optional, do last)
 - [x] T-39 Verification pass
-- [ ] T-40 Release build
+- [x] T-40 Release build
 
 ## Notes and deviations
 
@@ -387,6 +387,37 @@ Manual device checks: [docs/manual-tests/T-18.md](manual-tests/T-18.md) (11 chec
 3. T-39 is ticked on host verification plus the written manual checklist, consistent with T-36 and T-38. No emulator or device was used, so every manual row in `T-39.md` remains open until the owner runs it.
 
 - [ ] Manual T-39 checks: run [docs/manual-tests/T-39.md](manual-tests/T-39.md) and record the device result; it covers every T-39 ticket item and the earlier owner checks that were never run.
+
+## T-40 notes (release build, 30 Nov 2026)
+
+**Release configuration**
+
+- Android uses the Kotlin DSL (`android/app/build.gradle.kts`). `applicationId`/namespace stay `com.hasibul.studymates`, `minSdk 26`, `targetSdk 36` (Flutter 3.47.9 stable default), `compileSdk 37` (plugin floor). `versionName 1.0.0` / `versionCode 1` come from `pubspec.yaml` (`version: 1.0.0+1`).
+- `android/key.properties` (git-ignored) supplies the upload keystore at `D:/StudyMate-keys/studymate-upload.jks`; `signingConfigs.release` reads it and `buildTypes.release` uses only that config. A task-graph check throws `GradleException("android/key.properties not found; release builds must be signed")` (or the missing-keystore variant) when a release task runs; debug/profile builds, analyze and tests never read signing material.
+- R8 stays ON. `flutter_local_notifications` 23.0.1 documents that Gson supplies the rules from v19 on, and every plugin model/receiver is `@Keep`; `android/app/proguard-rules.pro` adds a package-level keep for the plugin Java layer and `-keepattributes Signature`. `res/raw/keep.xml` keeps `@drawable/ic_stat_timer`. No `--obfuscate`.
+- Post-build checks: release `mapping.txt` keeps the plugin class names, `apkanalyzer dex packages` shows `ActionBroadcastReceiver` (with `onReceive`/`startEngine`), and `resources.arsc` still contains `drawable/ic_stat_timer`.
+- `.gitignore` now covers `key.properties`, `android/key.properties`, `*.jks`, `*.keystore` and `/release/`; `git ls-files` contains none of them.
+
+**Build (host only, no emulator or device)**
+
+- `flutter clean` (3.7 s), `flutter pub get` (2.9 s), `flutter analyze` (10.2 s, 0 issues), `flutter test --fail-fast --reporter expanded` (2 min 36 s, 2,344 tests passed).
+- `build_runner` was not rerun: `lib/core/db/app_database.g.dart` is committed, unmodified in git and matches schema version 1.
+- `flutter build apk --release` 136.8 s; `--split-per-abi` 31.4 s; `flutter build appbundle --release` 23.7 s. All under the 1,200 s cap; no command timed out and no process was left running.
+- Outputs copied to the git-ignored `release/`: universal 67,307,383 B, arm64-v8a 23,764,575 B, armeabi-v7a 21,321,127 B, x86_64 25,249,075 B, AAB 64,774,429 B.
+
+**Artifact inspection**
+
+- No INTERNET permission. Permissions: `POST_NOTIFICATIONS`, `VIBRATE`, and the self-declared signature permission `com.hasibul.studymates.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. No RECEIVE_BOOT_COMPLETED or WAKE_LOCK: the app schedules no notifications and uses `FLAG_KEEP_SCREEN_ON` instead of a wake lock.
+- Signed with the upload key, not the debug key: `CN=Hasibul Hasan, OU=Development, O=StudyMate, L=Meherpur, ST=Khulna, C=BD`, SHA-256 `22:79:94:01:FF:49:BD:8B:94:6B:4F:B9:85:D4:0D:03:36:69:5C:C2:FD:52:81:2B:E4:CF:FE:CF:62:09:E7:DD`; APK uses the v2 scheme, the AAB is JAR-verified.
+- `android:debuggable` is absent from the merged release manifest; application id, label `StudyMate`, version 1.0.0 (1), minSdk 26 and targetSdk 36 confirmed with `aapt2 dump badging`. `application-icon` entries and the adaptive `mipmap/ic_launcher` (foreground + monochrome) are in the APK.
+
+**Problems found**
+
+- The first Gradle attempt failed in the new task-graph check (`whenReady` is a receiver lambda, so `it.allTasks` did not compile). Fixed to `allTasks` and rebuilt; no behavior change.
+- Build warnings only: AGP 9 deprecation for the old `android` DSL (`android.newDsl=false`, pre-existing), a CupertinoIcons font-tree-shake warning (no `CupertinoIcons` reference in `lib/` or `pubspec.yaml`), Java 25 native-access warnings and an SDK XML v4 warning. None affected the artifacts.
+- No emulator or device was used, so the release notification-action path remains owner-tested only.
+
+- [ ] Manual release checks: install the arm64 APK on the phone and run the T-40 on-device checklist (swipe-away Pause/Stop, permission states, killed-app elapsed time, CSV/Bangla, themes, airplane mode, no debug banner).
 
 ---
 
