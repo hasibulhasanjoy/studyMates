@@ -18,7 +18,17 @@
 </p>
 
 <p align="center">
-  <a href="#how-studymate-tracks-your-day"><strong>How daily tracking works</strong></a> &nbsp;·&nbsp;
+  <a href="https://github.com/hasibulhasanjoy/studyMates/releases/download/v1.0.0/studymate-1.0.0-universal.apk">
+    <img alt="Download StudyMate 1.0.0 for Android" src="https://img.shields.io/badge/Download-StudyMate%201.0.0%20APK-5B5BD6?style=for-the-badge&logo=android&logoColor=white">
+  </a>
+</p>
+
+<p align="center">
+  <sub>Universal APK · Android 8.0+ · <a href="https://github.com/hasibulhasanjoy/studyMates/releases/tag/v1.0.0">all release files</a></sub>
+</p>
+
+<p align="center">
+ <a href="#how-studymate-tracks-your-day"><strong>How daily tracking works</strong></a> &nbsp;·&nbsp;
   <a href="#core-features"><strong>Features</strong></a> &nbsp;·&nbsp;
   <a href="#getting-started"><strong>Build it</strong></a> &nbsp;·&nbsp;
   <a href="#documentation"><strong>Docs</strong></a>
@@ -29,6 +39,25 @@
 **StudyMate 1.0.0 is here.** Organise your studies as `Plan > Subject`, start a timer, pause when you step away, and stop when you are done. StudyMate keeps the pause visible, derives every total from stored segments, and shows you your day, week and month without ever sending a byte off your phone.
 
 > No account. No cloud sync. No analytics. No ads. No `INTERNET` permission.
+
+## Download & install
+
+<p align="center">
+  <a href="https://github.com/hasibulhasanjoy/studyMates/releases/download/v1.0.0/studymate-1.0.0-universal.apk">
+    <img alt="Download StudyMate 1.0.0 for Android" src="https://img.shields.io/badge/Download-StudyMate%201.0.0%20APK-5B5BD6?style=for-the-badge&logo=android&logoColor=white">
+  </a>
+</p>
+
+Tap the button above, or scan the code with your phone camera to open the same download link.
+
+<p align="center">
+  <img src="assets/qr/studymate-1.0.0-download.png" width="240" alt="QR code linking to the StudyMate 1.0.0 APK download" />
+</p>
+
+- **File:** `studymate-1.0.0-universal.apk` — one APK for arm64-v8a, armeabi-v7a and x86_64.
+- **Requires:** Android 8.0 (API 26) or newer.
+- **Install:** open the downloaded APK and allow installs from your browser or file manager when Android asks.
+- **Replacing a debug build?** Uninstall it first. A release-signed APK cannot install over a debug-signed one, and uninstalling deletes its local data, so export a CSV first.
 
 ## Screenshots
 
@@ -51,6 +80,7 @@ Captured on a real Android device in the dark theme.
 
 ## Contents
 
+- [Download & install](#download--install)
 - [Why StudyMate](#why-studymate)
 - [Screenshots](#screenshots)
 - [Core features](#core-features)
@@ -432,7 +462,7 @@ Per-test and suite-load timeouts live in `dart_test.yaml` (60 seconds and 2 minu
 
 The current release is **1.0.0+1** (`versionName 1.0.0`, `versionCode 1`), application id `com.hasibul.studymates`, `minSdk 26`, `targetSdk 36`, `compileSdk 37`. All 42 tracked implementation tickets are complete.
 
-Release builds are signed and minified with R8. The release manifest requests only `POST_NOTIFICATIONS`, `VIBRATE` and an app-private signature permission — no `INTERNET`. APK and AAB files are intentionally not committed to the repository; build them locally with the steps above.
+Release builds are signed and minified with R8. The release manifest requests only `POST_NOTIFICATIONS`, `VIBRATE` and an app-private signature permission — no `INTERNET`. Signed APKs are published on the [Releases](https://github.com/hasibulhasanjoy/studyMates/releases) page, not committed to the repository; build them locally with the steps above.
 
 If you are replacing a debug install with the release build, uninstall the debug build first; uninstalling removes its local data, so export a CSV first if you want a copy of that history. A release-signed APK cannot install over a debug-signed one.
 
