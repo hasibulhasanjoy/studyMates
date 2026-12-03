@@ -87,8 +87,6 @@ Captured on a real Android device in the dark theme.
 - [How StudyMate tracks your day](#how-studymate-tracks-your-day)
 - [Under the hood](#under-the-hood)
 - [Project structure](#project-structure)
-- [Getting started](#getting-started)
-- [Testing](#testing)
 - [Release](#release)
 - [Documentation](#documentation)
 - [Scope](#scope)
@@ -408,61 +406,11 @@ docs/            Specs, tickets, status report, release guide
 drift_schemas/   Exported schema JSON (v1)
 ```
 
-## Getting started
-
-### Prerequisites
-
-- Flutter 3.47.9 stable (Dart 3.13.7).
-- Android SDK with a device or emulator running Android 8.0 (API 26) or newer.
-- The project targets SDK 36, compiles with SDK 37, and uses the Flutter/Dart versions above.
-
-### Run it
-
-```bash
-git clone https://github.com/hasibulhasanjoy/studyMates.git
-cd studyMates
-flutter pub get
-flutter run
-```
-
-### Build a release
-
-```bash
-flutter build apk --release                  # universal APK
-flutter build apk --release --split-per-abi  # smaller per-ABI APKs
-flutter build appbundle --release            # Play Store app bundle
-```
-
-Signed release builds require the upload keystore and `android/key.properties`. Both are git-ignored and must never be committed. The exact build, signing, verification and install steps are in [`docs/RELEASE.md`](docs/RELEASE.md).
-
-The release outputs are:
-
-- `build/app/outputs/flutter-apk/app-release.apk` — universal APK
-- `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`, `app-armeabi-v7a-release.apk`, `app-x86_64-release.apk` — per-ABI APKs from the split build
-- `build/app/outputs/bundle/release/app-release.aab` — app bundle
-
-## Testing
-
-The project ships with **2,344 automated tests** across unit, widget and in-memory-Drift integration suites, and `flutter analyze` is clean.
-
-```bash
-flutter analyze
-flutter test --fail-fast --reporter expanded
-```
-
-`--fail-fast` stops on the first failure; `--reporter expanded` shows which test is running. On Windows, `run_tests.ps1` adds an external five-minute process limit around the whole run:
-
-```powershell
-.\run_tests.ps1
-```
-
-Per-test and suite-load timeouts live in `dart_test.yaml` (60 seconds and 2 minutes). The suite covers the pure time rules (including DST and the 04:00 boundary), segment editing, recovery planning, stats aggregation, repository invariants, notification actions, routing, and cross-screen total consistency.
-
 ## Release
 
 The current release is **1.0.0+1** (`versionName 1.0.0`, `versionCode 1`), application id `com.hasibul.studymates`, `minSdk 26`, `targetSdk 36`, `compileSdk 37`. All 42 tracked implementation tickets are complete.
 
-Release builds are signed and minified with R8. The release manifest requests only `POST_NOTIFICATIONS`, `VIBRATE` and an app-private signature permission — no `INTERNET`. Signed APKs are published on the [Releases](https://github.com/hasibulhasanjoy/studyMates/releases) page, not committed to the repository; build them locally with the steps above.
+Release builds are signed and minified with R8. The release manifest requests only `POST_NOTIFICATIONS`, `VIBRATE` and an app-private signature permission — no `INTERNET`. Signed APKs are published on the [Releases](https://github.com/hasibulhasanjoy/studyMates/releases) page, not committed to the repository; build them locally with the steps in [`docs/RELEASE.md`](docs/RELEASE.md).
 
 If you are replacing a debug install with the release build, uninstall the debug build first; uninstalling removes its local data, so export a CSV first if you want a copy of that history. A release-signed APK cannot install over a debug-signed one.
 
