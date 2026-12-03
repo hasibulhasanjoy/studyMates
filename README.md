@@ -30,7 +30,6 @@
 <p align="center">
  <a href="#how-studymate-tracks-your-day"><strong>How daily tracking works</strong></a> &nbsp;·&nbsp;
   <a href="#core-features"><strong>Features</strong></a> &nbsp;·&nbsp;
-  <a href="#getting-started"><strong>Build it</strong></a> &nbsp;·&nbsp;
   <a href="#documentation"><strong>Docs</strong></a>
 </p>
 
@@ -81,8 +80,8 @@ Captured on a real Android device in the dark theme.
 ## Contents
 
 - [Download & install](#download--install)
-- [Why StudyMate](#why-studymate)
 - [Screenshots](#screenshots)
+- [Why StudyMate](#why-studymate)
 - [Core features](#core-features)
 - [How StudyMate tracks your day](#how-studymate-tracks-your-day)
 - [Under the hood](#under-the-hood)
