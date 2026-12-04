@@ -4,10 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/db/app_database.dart';
-import 'core/db/database_location.dart';
 import 'core/lifecycle/app_lifecycle_provider.dart';
-import 'core/theme/theme.dart';
 import 'core/router/app_router.dart';
+import 'core/startup/database_startup.dart';
+import 'core/startup/startup_failure_app.dart';
+import 'core/theme/theme.dart';
 import 'core/widgets/undo_snackbar_host.dart';
 import 'features/recovery/presentation/providers/launch_sequence_controller.dart';
 import 'features/timer/presentation/timer_external_change_listener.dart';
@@ -16,8 +17,14 @@ import 'features/timer/presentation/providers/timer_notification_coordinator.dar
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final db = AppDatabase(openAppConnection());
-  await db.doWhenOpened((executor) async {});
+  final AppDatabase? db = await openDatabaseForStartup();
+  if (db == null) {
+    // The database is the app: without it, show the generic failure screen
+    // instead of leaving the user on a blank window, then let them close and
+    // reopen the app to retry.
+    runApp(StartupFailureApp(onClose: closeApp));
+    return;
+  }
   runApp(
     ProviderScope(
       overrides: [appDatabaseProvider.overrideWithValue(db)],

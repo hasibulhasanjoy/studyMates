@@ -74,6 +74,15 @@ abstract final class EmptyStateCopy {
   /// The only line shown when an async read fails; the raw error is logged.
   static const String errorGeneric = 'Something went wrong. Please try again.';
 
+  /// Startup headline when the local database cannot be opened.
+  static const String startupFailureTitle =
+      'StudyMate could not open your data';
+
+  /// Startup explanation: calm, generic and free of any technical detail.
+  static const String startupFailure =
+      'Something went wrong while preparing your study data on this device. '
+      'Close the app and open it again.';
+
   // --- Action labels ------------------------------------------------------
 
   /// Opens the manual add screen from a screen that already tracks sessions.
@@ -106,6 +115,9 @@ abstract final class EmptyStateCopy {
   /// Retries a failed async read.
   static const String tryAgain = 'Try again';
 
+  /// Closes the app after a startup failure so the user can reopen it.
+  static const String closeApp = 'Close app';
+
   /// Every fixed string, for tone and spelling tests.
   static const List<String> all = <String>[
     todayIdle,
@@ -126,6 +138,8 @@ abstract final class EmptyStateCopy {
     libraryNoPlans,
     exportNoLogs,
     errorGeneric,
+    startupFailureTitle,
+    startupFailure,
     addSession,
     addPastSession,
     clearFilters,
@@ -136,5 +150,6 @@ abstract final class EmptyStateCopy {
     newSubject,
     addPlan,
     tryAgain,
+    closeApp,
   ];
 }
