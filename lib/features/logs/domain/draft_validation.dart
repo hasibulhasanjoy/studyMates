@@ -123,6 +123,7 @@ List<DraftIssue> validateDraft({
       case ValidationCode.eHasSessions:
       case ValidationCode.eDefaultPlan:
       case ValidationCode.ePlanArchived:
+      case ValidationCode.eSubjectArchived:
       case ValidationCode.eNotFound:
       case ValidationCode.eSessionNotCompleted:
       case ValidationCode.eSubjectPlanMismatch:
@@ -152,10 +153,7 @@ DraftIssue buildOverlapIssue(
       .replaceFirst('{date}', dateFormat.format(startWall))
       .replaceFirst('{start}', timeFormat.format(startWall))
       .replaceFirst('{end}', timeFormat.format(endWall));
-  return DraftIssue(
-    code: ValidationCode.eOverlap.code,
-    message: message,
-  );
+  return DraftIssue(code: ValidationCode.eOverlap.code, message: message);
 }
 
 DraftIssue _sessionIssue(ValidationCode code) =>

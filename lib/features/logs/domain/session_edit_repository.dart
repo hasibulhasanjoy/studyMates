@@ -93,15 +93,16 @@ abstract interface class SessionEditRepository {
   /// Creates a COMPLETED, MANUAL session from [draft] (T-22, FR-EDT-3).
   ///
   /// Runs in ONE database transaction: it reads the clock, normalizes the
-  /// draft (minute precision, trimmed note), checks that the plan exists and
-  /// that the subject exists and belongs to the plan (I7), then re-validates
-  /// the single segment against every stored session before inserting the
-  /// session and its one segment. A stored active session occupies
-  /// `[started_at, now]` (I6).
+  /// draft (minute precision, trimmed note), validates the plan and subject
+  /// in the same order as the timer start (`E_NOT_FOUND` for a missing plan
+  /// or subject, `E_PLAN_ARCHIVED`, `E_SUBJECT_ARCHIVED`, then
+  /// `E_SUBJECT_PLAN_MISMATCH` for I7), then re-validates the single segment
+  /// against every stored session before inserting the session and its one
+  /// segment. A stored active session occupies `[started_at, now]` (I6).
   ///
-  /// Throws [SessionEditException] with `E_NOT_FOUND` (missing plan or
-  /// subject), `E_SUBJECT_PLAN_MISMATCH`, `E_END_BEFORE_START`, `E_FUTURE`,
-  /// `E_OVERLAP` or `E_NOTE_TOO_LONG`. On any failure the transaction rolls
+  /// Throws [SessionEditException] with one of the codes above, or
+  /// `E_END_BEFORE_START`, `E_FUTURE`, `E_OVERLAP` or `E_NOTE_TOO_LONG`. On
+  /// any failure the transaction rolls
   /// back and leaves no rows. Settings are never written: `last_plan_id` and
   /// `last_subject_id` keep their values.
   Future<Session> createManualSession(ManualSessionDraft draft);

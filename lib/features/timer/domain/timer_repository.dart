@@ -22,8 +22,13 @@ abstract interface class TimerRepository {
   /// none -> RUNNING. Creates a TIMER session with one open segment [now, null).
   ///
   /// Saves last used plan/subject via settings. A null [subjectId] clears the
-  /// last subject id. Throws `E_ACTIVE_EXISTS` (I1), `E_OVERLAP` (I6),
-  /// validation/argument errors for I7 or bad input, and rolls back on failure.
+  /// last subject id.
+  ///
+  /// Validation order, shared with `createManualSession`: plan and subject
+  /// existence, then archived flags, then I7, and only then the
+  /// time-related rules. Throws `E_NOT_FOUND` (missing plan or subject),
+  /// `E_PLAN_ARCHIVED`, `E_SUBJECT_ARCHIVED`, `E_SUBJECT_PLAN_MISMATCH` (I7),
+  /// `E_ACTIVE_EXISTS` (I1) and `E_OVERLAP` (I6), and rolls back on failure.
   Future<Session> start({required String planId, String? subjectId});
 
   /// RUNNING -> PAUSED. Closes the open segment at `now`.

@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studymate/core/db/app_database.dart';
 import 'package:studymate/core/db/converters.dart' as dbconv;
+import 'package:studymate/core/db/tables.dart';
 import 'package:studymate/features/plans/domain/repository_exception.dart';
 import 'package:studymate/features/settings/data/settings_repository_impl.dart';
 import 'package:studymate/features/timer/data/drift_timer_repository.dart';
@@ -346,7 +347,7 @@ void main() {
     });
 
     test(
-      'I7 subject of another plan throws and rolls back including settings',
+      'I7 subject of another plan throws E_SUBJECT_PLAN_MISMATCH and rolls back',
       () async {
         // create another plan
         await db
@@ -376,7 +377,13 @@ void main() {
 
         await expectLater(
           repo.start(planId: planId, subjectId: 'sub-other'),
-          throwsA(isA<ArgumentError>()),
+          throwsA(
+            isA<RepositoryException>().having(
+              (e) => e.code,
+              'code',
+              ValidationCode.eSubjectPlanMismatch,
+            ),
+          ),
         );
         final after = await snapshot(db);
         expect(after, equals(before));
@@ -749,6 +756,170 @@ void main() {
       await expectLater(
         repo.watchActiveSession().first,
         throwsA(isA<StateError>()),
+      );
+    });
+  });
+
+  group('start validation order (timer flow)', () {
+    late AppDatabase db;
+    late SettingsRepositoryImpl settings;
+    late FakeClock clock;
+    late TimerRepository repo;
+    late String planId;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      await db.customStatement('PRAGMA foreign_keys = ON');
+      settings = SettingsRepositoryImpl(db);
+      clock = FakeClock(utcMs(8, 0));
+      planId = await generalPlanId(db);
+      await seedSubject(db, id: 'sub-1', planId: planId, name: 'English');
+      await db
+          .into(db.plans)
+          .insert(
+            PlansCompanion.insert(
+              id: 'plan-other',
+              name: 'Other',
+              color: 0xFF000000,
+              icon: 'book',
+              createdAt: 0,
+              updatedAt: 0,
+            ),
+          );
+      await seedSubject(
+        db,
+        id: 'sub-other',
+        planId: 'plan-other',
+        name: 'OtherSub',
+      );
+      repo = DriftTimerRepository(
+        db,
+        settings,
+        clock.call,
+        idGenerator: IdSeq(<String>[
+          for (int i = 0; i < 8; i++) ...<String>['sess-$i', 'seg-$i'],
+        ]).call,
+      );
+    });
+
+    tearDown(() async {
+      await db.close();
+    });
+
+    Future<void> archivePlan(String id) =>
+        (db.update(db.plans)..where((Plans p) => p.id.equals(id))).write(
+          const PlansCompanion(isArchived: Value<bool>(true)),
+        );
+
+    Future<void> archiveSubject(String id) =>
+        (db.update(db.subjects)..where((Subjects s) => s.id.equals(id)))
+            .write(const SubjectsCompanion(isArchived: Value<bool>(true)));
+
+    Matcher throwsCode(ValidationCode code) => throwsA(
+      isA<RepositoryException>().having((e) => e.code, 'code', code),
+    );
+
+    test('a subject of another plan is E_SUBJECT_PLAN_MISMATCH', () async {
+      final DbSnapshot before = await snapshot(db);
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-other'),
+        throwsCode(ValidationCode.eSubjectPlanMismatch),
+      );
+      expect(await snapshot(db), equals(before));
+    });
+
+    test('an archived plan is E_PLAN_ARCHIVED and writes nothing', () async {
+      await archivePlan(planId);
+      final DbSnapshot before = await snapshot(db);
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-1'),
+        throwsCode(ValidationCode.ePlanArchived),
+      );
+      await expectLater(
+        repo.start(planId: planId),
+        throwsCode(ValidationCode.ePlanArchived),
+      );
+      expect(await snapshot(db), equals(before));
+    });
+
+    test('an archived subject is E_SUBJECT_ARCHIVED and writes nothing',
+        () async {
+      await archiveSubject('sub-1');
+      final DbSnapshot before = await snapshot(db);
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-1'),
+        throwsCode(ValidationCode.eSubjectArchived),
+      );
+      expect(await snapshot(db), equals(before));
+    });
+
+    test('archiving blocks new sessions but keeps existing history', () async {
+      clock.now = utcMs(8, 0);
+      final domain.Session first = await repo.start(
+        planId: planId,
+        subjectId: 'sub-1',
+      );
+      clock.now = utcMs(8, 30);
+      final domain.Session done = await repo.stop(stopAt: utcMs(8, 30));
+      expect(done.status, domain.SessionStatus.completed);
+
+      await archivePlan(planId);
+      await archiveSubject('sub-1');
+
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-1'),
+        throwsCode(ValidationCode.ePlanArchived),
+      );
+
+      // The stored session still reads back through the normal queries.
+      final List<domain.Session> history = await repo
+          .completedSessionsStartedBetween(utcMs(7, 0), utcMs(9, 0));
+      expect(history.map((s) => s.id), <String>[first.id]);
+      expect(history.single.planId, planId);
+      expect(history.single.subjectId, 'sub-1');
+    });
+
+    test('a missing plan is E_NOT_FOUND', () async {
+      await expectLater(
+        repo.start(planId: 'gone'),
+        throwsCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('a missing subject is E_NOT_FOUND', () async {
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'gone'),
+        throwsCode(ValidationCode.eNotFound),
+      );
+    });
+
+    test('target errors take precedence over E_ACTIVE_EXISTS', () async {
+      // Same precedence as createManualSession: target errors beat I1.
+      clock.now = utcMs(8, 0);
+      await repo.start(planId: planId, subjectId: 'sub-1');
+      final List<domain.Session?> active = <domain.Session?>[];
+      final sub = repo.watchActiveSession().listen(active.add);
+      await pumpEventQueue();
+
+      await expectLater(
+        repo.start(planId: 'gone'),
+        throwsCode(ValidationCode.eNotFound),
+      );
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-other'),
+        throwsCode(ValidationCode.eSubjectPlanMismatch),
+      );
+      expect(active.single, isNotNull);
+      await sub.cancel();
+    });
+
+    test('an archived plan takes precedence over E_ACTIVE_EXISTS', () async {
+      await archivePlan(planId);
+      clock.now = utcMs(8, 0);
+      await repo.start(planId: 'plan-other', subjectId: 'sub-other');
+      await expectLater(
+        repo.start(planId: planId, subjectId: 'sub-1'),
+        throwsCode(ValidationCode.ePlanArchived),
       );
     });
   });

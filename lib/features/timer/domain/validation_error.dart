@@ -7,9 +7,10 @@ import 'session.dart';
 /// Every validation code of spec §15 plus the codes added by later tickets:
 /// `E_SEGMENT_ORDER` (overlapping or misordered segments), `E_NOTE_TOO_LONG`,
 /// `E_SESSION_NOT_COMPLETED` and `E_SUBJECT_PLAN_MISMATCH` (segment edits,
-/// ticket T-20), and `E_SESSION_NOT_ACTIVE` (finishing a session that is no
-/// longer running or paused, ticket T-25). §15 does not cover these
-/// conditions.
+/// ticket T-20), `E_SESSION_NOT_ACTIVE` (finishing a session that is no
+/// longer running or paused, ticket T-25), and `E_SUBJECT_ARCHIVED` (starting
+/// or adding a session with an archived subject, FR-SUB-4/FR-PLN-4). §15 does
+/// not cover these conditions.
 ///
 /// [code] is the spec identifier. The [message] of each code is the exact
 /// copy shown to the user; placeholders: `E_OVERLAP` fills `{date}`,
@@ -33,6 +34,10 @@ enum ValidationCode {
   ePlanArchived(
     'E_PLAN_ARCHIVED',
     'This plan is archived. Unarchive it first.',
+  ),
+  eSubjectArchived(
+    'E_SUBJECT_ARCHIVED',
+    'This subject is archived. Unarchive it first.',
   ),
   eNotFound('E_NOT_FOUND', 'This item no longer exists.'),
   eSegmentOrder(

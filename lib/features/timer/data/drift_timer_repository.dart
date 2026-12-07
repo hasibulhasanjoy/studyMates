@@ -6,6 +6,7 @@ import 'package:studymate/core/time/clock.dart';
 import 'package:studymate/features/plans/domain/repository_exception.dart';
 import 'package:studymate/features/settings/domain/settings_repository.dart';
 import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/data/session_target_validator.dart';
 import 'package:studymate/features/timer/domain/session.dart' as domain;
 import 'package:studymate/features/timer/domain/subject_selection.dart';
 import 'package:studymate/features/timer/domain/timer_exceptions.dart';
@@ -37,6 +38,12 @@ class DriftTimerRepository implements TimerRepository {
   }) async {
     final now = _clock();
     return _db.transaction(() async {
+      // Shared validation order (see [SessionTargetValidator]): plan, subject,
+      // plan/subject relationship, and only then the active-session and
+      // time-conflict rules. Manual create uses the same order.
+      await _validateTarget(planId, subjectId);
+
+      // I1: rejected while another session is active or paused.
       final active = await _loadActiveSessionInTx();
       final sessionId = _newId();
       final segmentId = _newId();
@@ -48,30 +55,6 @@ class DriftTimerRepository implements TimerRepository {
         now: now,
         active: active,
       );
-
-      // I7 + plan existence.
-      final plan = await (_db.select(
-        _db.plans,
-      )..where((p) => p.id.equals(planId))).getSingleOrNull();
-      if (plan == null) {
-        throw RepositoryException(ValidationCode.eNotFound, 'Plan not found.');
-      }
-      if (subjectId != null) {
-        final subject = await (_db.select(
-          _db.subjects,
-        )..where((s) => s.id.equals(subjectId))).getSingleOrNull();
-        if (subject == null) {
-          throw RepositoryException(
-            ValidationCode.eNotFound,
-            'Subject not found.',
-          );
-        }
-        if (subject.planId != planId) {
-          throw ArgumentError(
-            'Subject $subjectId does not belong to plan $planId (I7).',
-          );
-        }
-      }
 
       // I6: no completed session has started_at <= now < ended_at.
       final overlappingCompleted =
@@ -165,14 +148,20 @@ class DriftTimerRepository implements TimerRepository {
         throw const InvalidTransitionException(from: 'none', action: 'stop');
       }
       if (selection != null) {
-        final plan = await (_db.select(_db.plans)
-          ..where((row) => row.id.equals(selection.planId))).getSingleOrNull();
+        final plan = await (_db.select(
+          _db.plans,
+        )..where((row) => row.id.equals(selection.planId))).getSingleOrNull();
         if (plan == null) {
-          throw RepositoryException(ValidationCode.eNotFound, 'Plan not found.');
+          throw RepositoryException(
+            ValidationCode.eNotFound,
+            'Plan not found.',
+          );
         }
         if (selection.subjectId != null) {
-          final subject = await (_db.select(_db.subjects)
-            ..where((row) => row.id.equals(selection.subjectId!))).getSingleOrNull();
+          final subject =
+              await (_db.select(_db.subjects)
+                    ..where((row) => row.id.equals(selection.subjectId!)))
+                  .getSingleOrNull();
           if (subject == null) {
             throw RepositoryException(
               ValidationCode.eNotFound,
@@ -227,6 +216,20 @@ class DriftTimerRepository implements TimerRepository {
       // Segments removed by FK cascade (PRAGMA foreign_keys = ON).
       final _ = now;
     });
+  }
+
+  /// Wraps [SessionTargetValidator] in [RepositoryException] (the exception
+  /// [TimerRepository.start] documents).
+  Future<void> _validateTarget(String planId, String? subjectId) async {
+    try {
+      await SessionTargetValidator.validate(
+        db: _db,
+        planId: planId,
+        subjectId: subjectId,
+      );
+    } on SessionTargetError catch (e) {
+      throw RepositoryException(e.code, e.code.template);
+    }
   }
 
   Future<void> _persistTransition(

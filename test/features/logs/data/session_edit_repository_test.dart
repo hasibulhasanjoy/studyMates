@@ -1641,6 +1641,17 @@ void main() {
       clock.now = ms(23, 0);
     });
 
+    Future<void> archivePlan(String id) async {
+      await (db.update(db.plans)..where((Plans p) => p.id.equals(id))).write(
+        const PlansCompanion(isArchived: Value<bool>(true)),
+      );
+    }
+
+    Future<void> archiveSubject(String id) async {
+      await (db.update(db.subjects)..where((Subjects s) => s.id.equals(id)))
+          .write(const SubjectsCompanion(isArchived: Value<bool>(true)));
+    }
+
     ManualSessionDraft manualDraft({
       String? planId,
       String? subjectId,
@@ -1704,6 +1715,77 @@ void main() {
 
       expect(created.subjectId, isNull);
       expect(created.segments, hasLength(1));
+    });
+
+    test('rejects an archived plan with E_PLAN_ARCHIVED (FR-PLN-4)', () async {
+      await archivePlan('plan-2');
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            planId: 'plan-2',
+            subjectId: 'sub-2',
+            start: ms(20, 0),
+            end: ms(21, 0),
+          ),
+        ),
+        editCode(ValidationCode.ePlanArchived),
+      );
+    });
+
+    test('rejects an archived subject with E_SUBJECT_ARCHIVED (FR-SUB-4)',
+        () async {
+      await archiveSubject('sub-1');
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(subjectId: 'sub-1', start: ms(20, 0), end: ms(21, 0)),
+        ),
+        editCode(ValidationCode.eSubjectArchived),
+      );
+    });
+
+    test('archived rows stay readable in existing history', () async {
+      await archivePlan(general);
+      await archiveSubject('sub-1');
+
+      final SessionSnapshot? snapshot = await repo.getSnapshot('s1');
+      expect(snapshot, isNotNull);
+      expect(snapshot!.planId, general);
+      expect(snapshot.subjectId, 'sub-1');
+      expect(snapshot.segments, hasLength(2));
+    });
+
+    test('target errors take precedence over time errors (timer parity)',
+        () async {
+      // s1 occupies 08:00-10:00, so 09:00-09:30 also overlaps it.
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(planId: 'gone', start: ms(9, 0), end: ms(9, 30)),
+        ),
+        editCode(ValidationCode.eNotFound),
+      );
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            planId: 'plan-2',
+            subjectId: 'sub-1',
+            start: ms(9, 0),
+            end: ms(9, 30),
+          ),
+        ),
+        editCode(ValidationCode.eSubjectPlanMismatch),
+      );
+      await archivePlan('plan-2');
+      await expectUnchanged(
+        () => repo.createManualSession(
+          manualDraft(
+            planId: 'plan-2',
+            subjectId: 'sub-2',
+            start: ms(9, 0),
+            end: ms(9, 30),
+          ),
+        ),
+        editCode(ValidationCode.ePlanArchived),
+      );
     });
 
     test('rejects an overlap with a completed session and writes nothing',

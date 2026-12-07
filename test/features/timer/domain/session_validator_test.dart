@@ -447,9 +447,10 @@ void main() {
         'This subject does not belong to the selected plan.',
       );
       expect(
-        ValidationCode.eNotFound.template,
-        'This item no longer exists.',
+        ValidationCode.eSubjectArchived.template,
+        'This subject is archived. Unarchive it first.',
       );
+      expect(ValidationCode.eNotFound.template, 'This item no longer exists.');
     });
 
     test('spec identifiers are the uppercase table keys', () {
@@ -465,6 +466,7 @@ void main() {
         'eSegmentOrder': 'E_SEGMENT_ORDER',
         'eDefaultPlan': 'E_DEFAULT_PLAN',
         'ePlanArchived': 'E_PLAN_ARCHIVED',
+        'eSubjectArchived': 'E_SUBJECT_ARCHIVED',
         'eNotFound': 'E_NOT_FOUND',
         'eNoteTooLong': 'E_NOTE_TOO_LONG',
         'eSessionNotCompleted': 'E_SESSION_NOT_COMPLETED',

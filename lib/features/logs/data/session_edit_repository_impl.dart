@@ -10,6 +10,7 @@ import 'package:studymate/features/logs/domain/manual_session_draft.dart';
 import 'package:studymate/features/logs/domain/pending_undo.dart';
 import 'package:studymate/features/logs/domain/session_edit_repository.dart';
 import 'package:studymate/features/timer/data/session_mappers.dart';
+import 'package:studymate/features/timer/data/session_target_validator.dart';
 import 'package:studymate/features/timer/domain/segment.dart';
 import 'package:studymate/features/timer/domain/session.dart' as domain;
 import 'package:studymate/features/timer/domain/session_validator.dart';
@@ -65,22 +66,13 @@ final class DriftSessionEditRepository implements SessionEditRepository {
     return _db.transaction(() async {
       final ManualSessionDraft normalized = draft.normalized();
 
-      final PlanRow? plan = await _plan(normalized.planId);
-      if (plan == null) {
-        throw const SessionEditException(ValidationCode.eNotFound);
-      }
+      // Same validation order as TimerRepository.start: plan, subject, the
+      // plan/subject relationship, then the time rules below.
+      await _validateTarget(
+        planId: normalized.planId,
+        subjectId: normalized.subjectId,
+      );
       final String? subjectId = normalized.subjectId;
-      if (subjectId != null) {
-        final SubjectRow? subject = await _subject(subjectId);
-        if (subject == null) {
-          throw const SessionEditException(ValidationCode.eNotFound);
-        }
-        if (subject.planId != normalized.planId) {
-          throw const SessionEditException(
-            ValidationCode.eSubjectPlanMismatch,
-          );
-        }
-      }
 
       final List<EditedSegment> segments = <EditedSegment>[
         EditedSegment(
@@ -592,6 +584,23 @@ final class DriftSessionEditRepository implements SessionEditRepository {
               ]))
             .get();
     return (row: row, segments: segments);
+  }
+
+  /// Wraps [SessionTargetValidator] in [SessionEditException] (the exception
+  /// [SessionEditRepository.createManualSession] documents).
+  Future<void> _validateTarget({
+    required String planId,
+    String? subjectId,
+  }) async {
+    try {
+      await SessionTargetValidator.validate(
+        db: _db,
+        planId: planId,
+        subjectId: subjectId,
+      );
+    } on SessionTargetError catch (e) {
+      throw SessionEditException(e.code);
+    }
   }
 
   Future<PlanRow?> _plan(String planId) {

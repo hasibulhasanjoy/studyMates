@@ -43,6 +43,17 @@ Session _fakeSession({required String planId, String? subjectId}) {
   );
 }
 
+Plan _plan() => Plan(
+  id: 'p1',
+  name: 'BCS',
+  color: 0xFF5B5BD6,
+  icon: 'book',
+  isArchived: false,
+  isDefault: false,
+  createdAt: 0,
+  updatedAt: 0,
+);
+
 void main() {
   group('startSessionControllerProvider', () {
     late _MockTimerRepository repo;
@@ -147,6 +158,101 @@ void main() {
       final rejected = result as Rejected;
       expect(rejected.code, 'E_ACTIVE_EXISTS');
       expect(rejected.message, 'Finish or discard your current session first.');
+    });
+
+    test('E_NOT_FOUND -> Rejected with specific copy', () async {
+      final plan = _plan();
+      when(() => repo.start(planId: 'p1', subjectId: null)).thenAnswer((
+        _,
+      ) async {
+        throw RepositoryException(ValidationCode.eNotFound, 'Plan not found.');
+      });
+
+      final result = await start(StartTarget(plan: plan, subject: null));
+
+      expect(result, isA<Rejected>());
+      final rejected = result as Rejected;
+      expect(rejected.code, 'E_NOT_FOUND');
+      expect(
+        rejected.message,
+        'The selected plan or subject no longer exists.',
+      );
+    });
+
+    test('E_OVERLAP -> Rejected with specific copy, no placeholders', () async {
+      final plan = _plan();
+      when(() => repo.start(planId: 'p1', subjectId: null))
+          .thenAnswer((_) async {
+            throw RepositoryException(
+              ValidationCode.eOverlap,
+              ValidationCode.eOverlap.template,
+            );
+          });
+
+      final result = await start(StartTarget(plan: plan, subject: null));
+
+      expect(result, isA<Rejected>());
+      final rejected = result as Rejected;
+      expect(rejected.code, 'E_OVERLAP');
+      expect(rejected.message, 'This time conflicts with another session.');
+      expect(rejected.message, isNot(contains('{')));
+    });
+
+    test('E_SUBJECT_PLAN_MISMATCH -> Rejected with §15 copy', () async {
+      final plan = _plan();
+      when(() => repo.start(planId: 'p1', subjectId: null))
+          .thenAnswer((_) async {
+            throw RepositoryException(
+              ValidationCode.eSubjectPlanMismatch,
+              'ignored',
+            );
+          });
+
+      final result = await start(StartTarget(plan: plan, subject: null));
+
+      expect(result, isA<Rejected>());
+      final rejected = result as Rejected;
+      expect(rejected.code, 'E_SUBJECT_PLAN_MISMATCH');
+      expect(
+        rejected.message,
+        'This subject does not belong to the selected plan.',
+      );
+    });
+
+    test('E_PLAN_ARCHIVED -> Rejected with specific copy', () async {
+      final plan = _plan();
+      when(() => repo.start(planId: 'p1', subjectId: null))
+          .thenAnswer((_) async {
+            throw RepositoryException(
+              ValidationCode.ePlanArchived,
+              ValidationCode.ePlanArchived.template,
+            );
+          });
+
+      final result = await start(StartTarget(plan: plan, subject: null));
+
+      expect(result, isA<Rejected>());
+      final rejected = result as Rejected;
+      expect(rejected.code, 'E_PLAN_ARCHIVED');
+      expect(rejected.message, 'This plan is archived. Unarchive it first.');
+    });
+
+    test('E_SUBJECT_ARCHIVED -> Rejected with specific copy', () async {
+      final plan = _plan();
+      when(() => repo.start(planId: 'p1', subjectId: null))
+          .thenAnswer((_) async {
+            throw RepositoryException(
+              ValidationCode.eSubjectArchived,
+              ValidationCode.eSubjectArchived.template,
+            );
+          });
+
+      final result = await start(StartTarget(plan: plan, subject: null));
+
+      expect(result, isA<Rejected>());
+      final rejected = result as Rejected;
+      expect(rejected.code, 'E_SUBJECT_ARCHIVED');
+      expect(rejected.message, 'This subject is archived. Unarchive it first.');
     });
 
     test('unknown error -> generic message (D11)', () async {

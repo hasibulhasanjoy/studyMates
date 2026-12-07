@@ -152,8 +152,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                           }
                           final elapsed = ref.watch(elapsedProvider);
                           return ActiveSessionCard(
-                            isRunning:
-                                session.status == SessionStatus.running,
+                            isRunning: session.status == SessionStatus.running,
                             elapsed: elapsed,
                             onOpen: () => context.push(AppRoutes.focus),
                           );
@@ -251,15 +250,13 @@ class _StartCardWrapper extends ConsumerWidget {
     switch (result) {
       case Started():
         context.push(AppRoutes.focus);
-      case Rejected(code: 'E_ACTIVE_EXISTS', message: final message):
+      // Rejections carry specific copy for every known failure
+      // (`E_ACTIVE_EXISTS`, `E_NOT_FOUND`, `E_OVERLAP`, archived or mismatched
+      // plan/subject); the controller only uses generic copy for unexpected
+      // errors (D11).
+      case Rejected(:final message):
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
-      case Rejected():
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Couldn't start the session. Try again."),
-          ),
-        );
     }
   }
 }

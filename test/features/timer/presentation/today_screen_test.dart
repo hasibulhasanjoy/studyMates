@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -10,12 +11,16 @@ import 'package:studymate/core/db/app_database.dart';
 import 'package:studymate/core/theme/app_theme.dart';
 import 'package:studymate/core/theme/tokens.dart';
 import 'package:studymate/core/widgets/empty_state_copy.dart';
+import 'package:studymate/features/plans/domain/plan.dart';
+import 'package:studymate/features/plans/domain/repository_exception.dart';
 import 'package:studymate/features/recovery/presentation/widgets/pending_session_banner.dart';
 import 'package:studymate/features/settings/presentation/settings_providers.dart';
 import 'package:studymate/features/timer/data/timer_providers.dart';
 import 'package:studymate/features/timer/domain/segment.dart';
 import 'package:studymate/features/timer/domain/session.dart';
 import 'package:studymate/features/timer/domain/timer_repository.dart';
+import 'package:studymate/features/timer/domain/validation_error.dart';
+import 'package:studymate/features/timer/presentation/providers/start_selection_provider.dart';
 import 'package:studymate/features/timer/presentation/providers/today_providers.dart';
 import 'package:studymate/features/timer/presentation/today_screen.dart';
 
@@ -32,6 +37,7 @@ Future<void> pumpScreen(
   required TimerRepository repo,
   required int dayStartMinutes,
   int? thresholdHours,
+  List<Override> overrides = const <Override>[],
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
   await db.select(db.plans).get(); // seed default plan
@@ -48,6 +54,7 @@ Future<void> pumpScreen(
         if (thresholdHours != null)
           unfinishedThresholdHoursProvider.overrideWithValue(thresholdHours),
         timerRepositoryProvider.overrideWithValue(repo),
+        ...overrides,
       ],
       child: MaterialApp(
         theme: lightTheme,
@@ -130,6 +137,61 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('start rejection shows specific copy, not the generic fallback', (
+      WidgetTester tester,
+    ) async {
+      final repo = _MockTimerRepository();
+      when(() => repo.watchActiveSession())
+          .thenAnswer((_) => Stream.value(null));
+      when(() => repo.watchCompletedSessionsStartedBetween(any(), any()))
+          .thenAnswer((_) => Stream.value(const []));
+      when(
+        () => repo.start(planId: 'p1', subjectId: null),
+      ).thenAnswer((_) async {
+        throw RepositoryException(
+          ValidationCode.eSubjectPlanMismatch,
+          'repository detail is ignored',
+        );
+      });
+
+      const Plan plan = Plan(
+        id: 'p1',
+        name: 'BCS',
+        color: 0xFF5B5BD6,
+        icon: 'book',
+        isArchived: false,
+        isDefault: true,
+        createdAt: 0,
+        updatedAt: 0,
+      );
+      await pumpScreen(
+        tester,
+        repo: repo,
+        dayStartMinutes: 0,
+        overrides: <Override>[
+          startTargetProvider.overrideWithValue(
+            const StartTarget(plan: plan, subject: null),
+          ),
+        ],
+      );
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.text('This subject does not belong to the selected plan.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text("Couldn't start the session. Try again."),
+        findsNothing,
+      );
+
+      await unmountScreen(tester);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('loading state shows dash and empty list', (
       WidgetTester tester,
