@@ -171,6 +171,31 @@ void main() {
     expect(bar('a:no-subject').widthFactor, closeTo(20 / 60, 1e-9));
   });
 
+  testWidgets('each bar paints a visible fill of the exact fraction', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(harness(fixture));
+
+    Finder fill(String id) => find.descendant(
+      of: find.byKey(ValueKey<String>('stats-percent-bar-$id')),
+      matching: find.byType(ColoredBox),
+    );
+
+    // A fraction without pixels is an invisible bar: the fill has to be as
+    // tall as the track and as wide as the share it represents.
+    expect(tester.getSize(fill('a')).height, kStatsPercentBarHeight);
+    expect(tester.getSize(fill('b')).height, kStatsPercentBarHeight);
+    expect(tester.getSize(fill('a')).width, greaterThan(0));
+    expect(
+      tester.getSize(fill('a')).width / tester.getSize(fill('b')).width,
+      closeTo(0.6 / 0.4, 1e-6),
+    );
+    expect(
+      tester.widget<ColoredBox>(fill('a')).color,
+      const Color(0xFF5B5BD6),
+    );
+  });
+
   testWidgets('an empty breakdown renders nothing', (
     WidgetTester tester,
   ) async {

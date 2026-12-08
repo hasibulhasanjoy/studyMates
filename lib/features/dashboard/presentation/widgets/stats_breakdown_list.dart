@@ -193,6 +193,9 @@ class _PercentBar extends StatelessWidget {
             child: FractionallySizedBox(
               key: ValueKey<String>('stats-percent-bar-$rowId'),
               widthFactor: widthFactor,
+              // Without a height factor the childless ColoredBox gets a loose
+              // height and collapses to 0px, leaving only the empty track.
+              heightFactor: 1,
               child: ColoredBox(color: color),
             ),
           ),
